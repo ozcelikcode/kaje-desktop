@@ -1,0 +1,65 @@
+// Kaje Desktop — Durum rozeti (neutral / success / warning / danger / accent)
+
+import { Theme } from "../theme.slint";
+import { Icon } from "icons.slint";
+
+export component Badge inherits Rectangle {
+    in property <string> text: "";
+    // "neutral" | "success" | "warning" | "danger" | "accent"
+    in property <string> variant: "neutral";
+    in property <string> icon: "";
+
+    private property <color> fg-color: root.variant == "success"
+        ? Theme.success
+        : (root.variant == "warning"
+            ? Theme.warning
+            : (root.variant == "danger"
+                ? Theme.danger
+                : (root.variant == "accent" ? Theme.accent : Theme.text-muted)));
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-width: badge-content.preferred-width;
+    border-radius: Theme.radius-sm;
+    border-width: Theme.border-width;
+    border-color: root.variant == "success"
+        ? Theme.success-border
+        : (root.variant == "warning"
+            ? Theme.warning-border
+            : (root.variant == "danger"
+                ? Theme.danger-border
+                : (root.variant == "accent" ? Theme.accent-border : Theme.border)));
+    background: root.variant == "success"
+        ? Theme.success-soft
+        : (root.variant == "warning"
+            ? Theme.warning-soft
+            : (root.variant == "danger"
+                ? Theme.danger-soft
+                : (root.variant == "accent" ? Theme.accent-soft : Theme.surface)));
+
+    badge-content := HorizontalLayout {
+        padding-left: Theme.space-8;
+        padding-right: Theme.space-8;
+        padding-top: Theme.space-4;
+        padding-bottom: Theme.space-4;
+        spacing: Theme.space-4;
+        alignment: center;
+
+        if root.icon != "" : VerticalLayout {
+            alignment: center;
+            Icon {
+                name: root.icon;
+                size: Theme.icon-sm;
+                icon-color: root.fg-color;
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: root.fg-color;
+            font-size: Theme.font-caption;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+        }
+    }
+}

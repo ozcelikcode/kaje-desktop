@@ -1,0 +1,96 @@
+// Kaje Desktop — Yoğun liste satırı (≥ 32 px hedef, durum vurgusu, odak halkası)
+
+import { Theme } from "../theme.slint";
+
+export component ListRow inherits Rectangle {
+    in property <bool> selected: false;
+    // "neutral" | "warning" | "danger" | "success"
+    in property <string> status: "neutral";
+    in property <bool> interactive: true;
+    in property <bool> show-divider: true;
+    callback clicked;
+
+    private property <bool> hovered: touch.has-hover && root.interactive;
+    private property <bool> focused: focus-scope.has-focus && root.interactive;
+
+    min-height: Theme.row-height;
+    background: root.selected
+        ? Theme.accent-soft
+        : (root.status == "danger"
+            ? Theme.danger-soft
+            : (root.status == "warning"
+                ? Theme.warning-soft
+                : (root.hovered ? Theme.surface-hover : transparent)));
+
+    animate background {
+        duration: Theme.motion-fast;
+    }
+
+    accessible-role: list-item;
+    accessible-action-default => {
+        if (root.interactive) {
+            root.clicked();
+        }
+    }
+
+    focus-scope := FocusScope {
+        enabled: root.interactive;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.interactive;
+        mouse-cursor: root.interactive ? pointer : default;
+        clicked => {
+            focus-scope.focus();
+            root.clicked();
+        }
+    }
+
+    // Durum veya seçim sol şeridi (2 px)
+    if root.selected || root.status == "danger" || root.status == "warning" || root.status == "success" : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: Theme.nav-indicator-width;
+        height: parent.height;
+        background: root.selected
+            ? Theme.accent
+            : (root.status == "danger"
+                ? Theme.danger
+                : (root.status == "warning" ? Theme.warning : Theme.success));
+    }
+
+    // Odak çerçevesi (2 px accent)
+    if root.focused : Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-width: Theme.focus-ring;
+        border-color: Theme.accent;
+        background: transparent;
+    }
+
+    // Alt 1 px ayraç
+    if root.show-divider : Rectangle {
+        x: 0px;
+        y: parent.height - Theme.border-width;
+        width: parent.width;
+        height: Theme.border-width;
+        background: Theme.border;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.space-12;
+        padding-right: Theme.space-12;
+        padding-top: Theme.space-8;
+        padding-bottom: Theme.space-8;
+        spacing: Theme.space-8;
+
+        @children
+    }
+}

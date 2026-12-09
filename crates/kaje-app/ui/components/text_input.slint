@@ -1,0 +1,120 @@
+// Kaje Desktop — Metin giriş bileşeni (2 px accent odak halkası, hata/yardım metni)
+
+import { Theme } from "../theme.slint";
+import { Icon } from "icons.slint";
+import { NativeTextInput } from "text_input_base.slint";
+
+export component TextInput inherits VerticalLayout {
+    in-out property <string> text: "";
+    in property <string> label: "";
+    in property <string> placeholder: "";
+    in property <string> helper-text: "";
+    in property <string> error-text: "";
+    in property <string> leading-icon: "";
+    in property <bool> enabled: true;
+    in property <bool> read-only: false;
+    in property <bool> monospace: false;
+    in property <bool> force-focus: false;
+    out property <bool> has-focus: field.has-focus;
+    callback edited(string);
+    callback accepted(string);
+
+    public function focus-input() {
+        field.focus();
+    }
+
+    alignment: start;
+    spacing: Theme.space-4;
+
+    if root.label != "" : Text {
+        text: root.label;
+        color: Theme.text;
+        font-size: Theme.font-body;
+        font-weight: Theme.weight-medium;
+        overflow: elide;
+    }
+
+    box := Rectangle {
+        min-height: Theme.control-height;
+        border-radius: Theme.radius;
+        background: root.enabled ? Theme.bg : Theme.surface;
+        border-width: (field.has-focus || root.force-focus) ? Theme.focus-ring : Theme.border-width;
+        border-color: root.error-text != ""
+            ? Theme.danger
+            : ((field.has-focus || root.force-focus) ? Theme.accent : Theme.border);
+        opacity: root.enabled ? 1.0 : 0.6;
+
+        animate border-color {
+            duration: Theme.motion-fast;
+        }
+
+        HorizontalLayout {
+            padding-left: Theme.space-12;
+            padding-right: Theme.space-12;
+            padding-top: Theme.space-4;
+            padding-bottom: Theme.space-4;
+            spacing: Theme.space-8;
+
+            if root.leading-icon != "" : VerticalLayout {
+                alignment: center;
+                Icon {
+                    name: root.leading-icon;
+                    size: Theme.icon-sm;
+                    icon-color: (field.has-focus || root.force-focus) ? Theme.accent : Theme.text-muted;
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+
+                if root.text == "" && root.placeholder != "" : Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: root.placeholder;
+                    color: Theme.text-muted;
+                    font-size: root.monospace ? Theme.font-mono : Theme.font-body;
+                    font-family: root.monospace ? Theme.font-mono-family : "";
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                field := NativeTextInput {
+                    width: parent.width;
+                    height: parent.height;
+                    text <=> root.text;
+                    color: Theme.text;
+                    selection-background-color: Theme.accent-soft;
+                    selection-foreground-color: Theme.text;
+                    font-size: root.monospace ? Theme.font-mono : Theme.font-body;
+                    font-family: root.monospace ? Theme.font-mono-family : "";
+                    vertical-alignment: center;
+                    single-line: true;
+                    enabled: root.enabled;
+                    read-only: root.read-only;
+                    accessible-label: root.label != "" ? root.label : root.placeholder;
+                    edited => {
+                        root.edited(self.text);
+                    }
+                    accepted => {
+                        root.accepted(self.text);
+                    }
+                }
+            }
+        }
+    }
+
+    if root.error-text != "" : Text {
+        text: root.error-text;
+        color: Theme.danger;
+        font-size: Theme.font-caption;
+        wrap: word-wrap;
+    }
+
+    if root.error-text == "" && root.helper-text != "" : Text {
+        text: root.helper-text;
+        color: Theme.text-muted;
+        font-size: Theme.font-caption;
+        wrap: word-wrap;
+    }
+}

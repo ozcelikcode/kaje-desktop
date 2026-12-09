@@ -1,0 +1,213 @@
+// Kaje Desktop — Sol gezinme çubuğu (Linear tarzı dar ray, 2 px accent gösterge)
+
+import { Theme } from "../theme.slint";
+import { Icon } from "icons.slint";
+
+export component NavItem inherits Rectangle {
+    in property <string> label: "";
+    in property <string> icon: "";
+    in property <string> shortcut: "";
+    in property <bool> active: false;
+    callback clicked;
+
+    private property <bool> hovered: touch.has-hover;
+    private property <bool> focused: focus-scope.has-focus;
+
+    height: Theme.control-height;
+    border-radius: Theme.radius;
+    background: root.active
+        ? Theme.surface-active
+        : (root.hovered ? Theme.surface-hover : transparent);
+    border-width: root.focused ? Theme.focus-ring : 0px;
+    border-color: root.focused ? Theme.accent : transparent;
+
+    animate background {
+        duration: Theme.motion-fast;
+    }
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    focus-scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            focus-scope.focus();
+            root.clicked();
+        }
+    }
+
+    // Aktif öğe sol vurgu çubuğu (2 px accent)
+    if root.active : Rectangle {
+        x: 0px;
+        y: Theme.space-4;
+        width: Theme.nav-indicator-width;
+        height: parent.height - Theme.space-8;
+        border-radius: Theme.radius-sm;
+        background: Theme.accent;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.space-12;
+        padding-right: Theme.space-8;
+        spacing: Theme.space-8;
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                name: root.icon;
+                size: Theme.icon-md;
+                icon-color: root.active ? Theme.accent : Theme.text-muted;
+            }
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            color: root.active ? Theme.text : Theme.text-muted;
+            font-size: Theme.font-body;
+            font-weight: root.active ? Theme.weight-semibold : Theme.weight-regular;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        if root.shortcut != "" : Text {
+            text: root.shortcut;
+            color: Theme.text-muted;
+            font-size: Theme.font-caption;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component SideNav inherits Rectangle {
+    in-out property <int> current-page: 0;
+
+    width: Theme.nav-width;
+    background: Theme.surface;
+
+    // Sağ 1 px ayraç
+    Rectangle {
+        x: parent.width - Theme.border-width;
+        y: 0px;
+        width: Theme.border-width;
+        height: parent.height;
+        background: Theme.border;
+    }
+
+    VerticalLayout {
+        padding-left: Theme.space-8;
+        padding-right: Theme.space-8;
+        padding-top: Theme.space-12;
+        padding-bottom: Theme.space-12;
+        spacing: Theme.space-4;
+
+        // Uygulama başlığı (sade, süssüz)
+        HorizontalLayout {
+            height: Theme.control-height;
+            padding-left: Theme.space-8;
+            padding-right: Theme.space-8;
+            spacing: Theme.space-8;
+
+            Text {
+                text: "Kaje Desktop";
+                color: Theme.text;
+                font-size: Theme.font-body;
+                font-weight: Theme.weight-semibold;
+                vertical-alignment: center;
+            }
+        }
+
+        Rectangle {
+            height: Theme.space-8;
+            background: transparent;
+        }
+
+        NavItem {
+            label: "Sıralama";
+            icon: "list-ordered";
+            shortcut: "Ctrl+1";
+            active: root.current-page == 0;
+            clicked => {
+                root.current-page = 0;
+            }
+        }
+
+        NavItem {
+            label: "KJ Arama";
+            icon: "search";
+            shortcut: "Ctrl+2";
+            active: root.current-page == 1;
+            clicked => {
+                root.current-page = 1;
+            }
+        }
+
+        NavItem {
+            label: "Depo";
+            icon: "folder";
+            shortcut: "Ctrl+3";
+            active: root.current-page == 2;
+            clicked => {
+                root.current-page = 2;
+            }
+        }
+
+        NavItem {
+            label: "Bülten Planı";
+            icon: "calendar";
+            shortcut: "Ctrl+4";
+            active: root.current-page == 3;
+            clicked => {
+                root.current-page = 3;
+            }
+        }
+
+        NavItem {
+            label: "Ayarlar";
+            icon: "settings";
+            shortcut: "Ctrl+5";
+            active: root.current-page == 4;
+            clicked => {
+                root.current-page = 4;
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: transparent;
+        }
+
+        // Alt ayraç ve tema geçişi
+        Rectangle {
+            height: Theme.border-width;
+            background: Theme.border;
+        }
+
+        Rectangle {
+            height: Theme.space-4;
+            background: transparent;
+        }
+
+        NavItem {
+            label: Theme.dark ? "Açık tema" : "Koyu tema";
+            icon: Theme.dark ? "sun" : "moon";
+            active: false;
+            clicked => {
+                Theme.dark = !Theme.dark;
+            }
+        }
+    }
+}
