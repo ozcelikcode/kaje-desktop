@@ -131,8 +131,7 @@ impl IndexCache {
         let mut temp = NamedTempFile::new_in(dir).map_err(save_error)?;
         temp.write_all(&bytes).map_err(save_error)?;
         temp.as_file().sync_all().map_err(save_error)?;
-        temp.persist(path)
-            .map_err(|error| save_error(error.error))?;
+        crate::fs_retry::persist(temp, path).map_err(save_error)?;
         Ok(())
     }
 
