@@ -1,39 +1,23 @@
-use std::{
-    collections::BTreeMap,
-    fs,
-    path::{Path, PathBuf},
-};
+mod common;
 
+use std::fs;
+
+use common::{nfc, sample_docx_by_nfc_name, sample_golden_paths};
 use kaje_core::docx::{ParagraphKind, read_docx_file};
 use serde_json::Value;
-use unicode_normalization::UnicodeNormalization;
 
 #[test]
 fn seven_documents_match_mammoth() {
-    let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let samples_dir = crate_dir.join("../../samples/word");
-    let golden_dir = crate_dir.join("tests/golden");
-    let mut samples = BTreeMap::new();
-    for path in paths(&samples_dir, "docx") {
-        let name = path.file_name().unwrap().to_str().unwrap();
-        assert!(
-            samples
-                .insert(name.nfc().collect::<String>(), path)
-                .is_none()
-        );
-    }
+    let mut samples = sample_docx_by_nfc_name();
     assert_eq!(samples.len(), 7);
 
     let mut differences = Vec::new();
-    for golden_path in paths(&golden_dir, "json") {
+    for golden_path in sample_golden_paths() {
         let golden: Value =
             serde_json::from_str(&fs::read_to_string(&golden_path).unwrap()).unwrap();
-        if golden_path.file_name().unwrap() == "text_cases.json" {
-            continue;
-        }
 
         let source = golden["source_file"].as_str().unwrap();
-        let path = samples.remove(&source.nfc().collect::<String>()).unwrap();
+        let path = samples.remove(&nfc(source)).unwrap();
         let expected = golden
             .get("ranking_mammoth_lines")
             .unwrap_or(&golden["mammoth_lines"])
@@ -87,14 +71,4 @@ fn seven_documents_match_mammoth() {
 
     assert!(samples.is_empty(), "Karşılığı eksik örnekler: {samples:?}");
     assert!(differences.is_empty(), "{}", differences.join("\n"));
-}
-
-fn paths(directory: &Path, extension: &str) -> Vec<PathBuf> {
-    let mut paths: Vec<_> = fs::read_dir(directory)
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == extension))
-        .collect();
-    paths.sort();
-    paths
 }
