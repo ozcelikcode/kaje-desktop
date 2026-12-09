@@ -179,6 +179,16 @@ pub fn list_dir(path: &Path) -> Result<Vec<Entry>, RepoError> {
     Ok(entries)
 }
 
+/// `list_dir` ile aynı ad kuralı: çöp kutusu, kilit, `~$`, kopya ve nokta ile başlayan adlar.
+pub(crate) fn is_skipped_name(name: &OsStr) -> bool {
+    is_system_name(name) || name.as_encoded_bytes().starts_with(b".")
+}
+
+/// `list_dir` ile aynı bilgi kuralı: bağlantı ve gizli/sistem öğeleri atlanır.
+pub(crate) fn is_link_or_hidden(metadata: &fs::Metadata) -> bool {
+    is_link(metadata) || is_hidden(metadata)
+}
+
 #[cfg(windows)]
 fn is_hidden(metadata: &fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
