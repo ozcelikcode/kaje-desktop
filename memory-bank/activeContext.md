@@ -27,6 +27,6 @@ Proje iskeleti kuruldu: AGENTS.md, memory-bank, ADR-0001, eski kaynak `legacy/we
 - Eksik `***` kurtarma uyarısı arayüzde gösterilmeli mi? (Faz 4 kararı.)
 
 ## Açık sorular
-- Japonya KJ'si (04 Şubat, `***` eksik → FAS bloğuna karışıyor): kullanıcı cevabı bekleniyor.
+- ~~Japonya KJ'si~~ → karar: ayrı haber + karışma tespit algoritması (D20, görev 016).
 - XML çıktı dosyasının Windows'taki varsayılan konumu?
 - Doğru (beklenen) XML örnekleri.

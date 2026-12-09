@@ -13,6 +13,11 @@ Bu dosyadaki maddeler kullanıcının açık kararlarıdır. Değiştirmek için
 - Sıralamada aynı başlık iki kez geçerse KJ **yalnız bir kez** eklenir (eski koddaki yeniden kullanma kaldırılır).
 - XML başlığındaki `<bulletin>` alanı o anki saat değil, sıralamanın ait olduğu bültenin başlangıç saatidir, biçim `HH:MM:SS` (ör. `13:00:00`) (eski kodda `new Date()` saati yazılıyordu; düzeltilecek — port-notes'a işlenecek).
 
+### Karışan haberler (kullanıcı kararı 2026-12-09)
+- Haber dosyasında ayraç (`***`) unutulup iki haber tek blokta birleşirse **ayrı haber sayılır** (ör. 04 Şubat: Japonya kar haberi FAS bloğuna karışmış).
+- Sistem karışmayı **kendisi tespit eder** ve dengeli davranır: güven yüksekse **otomatik ayırır** ve bunu bilgi olarak gösterir (geri alınabilir); güven orta ise kullanıcıya **öneri** sunar ("Bu blokta iki haber karışmış olabilir — Böl / Birleşik bırak"); düşükse dokunmaz.
+- Ayrılan haber sıralamada yoksa XML'e yazılmaz.
+
 ## 2. Bülten saat kuralı (KRİTİK)
 Sadece **sıralama dosyaları** saatlidir. Haber dosyaları saatsizdir.
 
