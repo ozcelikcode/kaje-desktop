@@ -361,6 +361,11 @@ Kullanıcının grafik sistemine verdiği metin buradan gelir: her blok `innerTe
 ---
 
 ## 12. Uygulama sırasında eklenen bilinçli değişiklikler (müdür, 2026-12-09)
+- **D17 — kalite Missing:** Eşleşen bloğun bütün KJ satırları XML yazma kuralına takılırsa satır kalite sınıfı `Missing` olur (legacy: başarılı/uyarı). Eksik listesi, XML ve kalite her zaman tutarlı. Kullanıcı satırı görür, manuel KJ ekleyebilir (008).
+- **D18 — yazma kuralı son metne:** >3 karakter + harf kuralı NFC + büyük harf sonrası XML'e yazılacak metne uygulanır (008 özellik testiyle bulundu).
+- **D19 — başlık kaçışı:** XML başlık alanları da kaçıştan geçer (legacy geçirmiyordu).
+- **D-NFC genişletme:** paragraf metni çıkarımdan önce NFC'ye çevrilir (006).
+- **Yeni raporlama alanları:** `skipped_kj_lines` (kısa/harfsiz ALT_KJ), `headless_kj_groups` (başlıksız blok KJ devri).
 - **D16 — tekrar başlık:** `resolvePanel3Matches` 3. aşaması (satır 1030–1043, aynı başlıklı ikinci satıra önceki eşleşmeyi `reused:true` ile vermek) **kaldırılır**. Sıralamada aynı başlık iki kez geçerse KJ yalnız ilk satıra yazılır; ikinci satır eşleşmesiz kalır ve 'tekrar eden başlık' bilgisiyle raporlanır (eksik sayılmaz). Kullanıcı kararı.
 - **D-NFC:** `tr_lower`/`tr_upper` girdiyi önce NFC'ye çevirir. Eski JS NFD "Ş"yi `s ` gibi bozuyordu; yeni sürüm doğru harfi korur. DOCX metni pratikte NFC olduğundan golden farkı yok (003 raporu).
 - **D-UPPER:** `tr_upper` yeni; ÜST/ALT KJ XML'e her zaman Türkçe büyük harf yazılır (kullanıcı kararı).
