@@ -13,11 +13,32 @@ import {
     MixFinding,
 } from "pages/ranking_page.slint";
 import { SearchPage } from "pages/search_page.slint";
-import { RepoPage } from "pages/repo_page.slint";
+import {
+    RepoPage,
+    RepoRootItem,
+    TreeNode,
+    RepoEntry,
+    TrashItem,
+    EditLine,
+} from "pages/repo_page.slint";
 import { SchedulePage } from "pages/schedule_page.slint";
 import { SettingsPage } from "pages/settings_page.slint";
 
-export { Theme, NewsFile, KjBlock, Token, RankingRow, Suggestion, Banner, MixFinding }
+export {
+    Theme,
+    NewsFile,
+    KjBlock,
+    Token,
+    RankingRow,
+    Suggestion,
+    Banner,
+    MixFinding,
+    RepoRootItem,
+    TreeNode,
+    RepoEntry,
+    TrashItem,
+    EditLine,
+}
 
 export component AppWindow inherits Window {
     title: "Kaje Desktop";
@@ -93,6 +114,67 @@ export component AppWindow inherits Window {
     callback can-drop-files(data-transfer) -> bool;
     callback files-dropped(string, data-transfer);
 
+    // ── Depo sayfası veri sözleşmesi (Faz 5 / görev 020 & --load-data) ───
+    in property <[RepoRootItem]> roots: [];
+    in-out property <string> current-root: "";
+    in property <[TreeNode]> tree: [];
+    in property <string> current-path: "";
+    in property <[string]> breadcrumb: [];
+    in property <[RepoEntry]> entries: [];
+    in-out property <int> selected-entry: -1;
+    in property <string> preview-kind: "none";
+    in property <image> preview-image;
+    in property <int> pdf-page: 1;
+    in property <int> pdf-page-count: 0;
+    in property <[EditLine]> edit-lines: [];
+    in property <string> edit-file-name: "";
+    in property <string> editing-banner: "";
+    // RankingPage `busy` ile çakışmayı önlemek için `repo-busy` olarak açılır
+    in property <bool> repo-busy: false;
+    in property <string> busy-label: "";
+    in property <string> error-text: "";
+    in property <[TrashItem]> trash: [];
+    in-out property <bool> trash-open: false;
+    in property <string> template-preview: "";
+
+    // Depo etkileşim durumları (onaylar, yeni klasör, satır içi adlandırma)
+    in-out property <bool> delete-confirm-open: false;
+    in-out property <string> purge-confirm-id: "";
+    in-out property <bool> new-folder-open: false;
+    in-out property <string> new-folder-name: "";
+    in-out property <int> rename-index: -1;
+    in-out property <string> rename-text: "";
+
+    // Depo geri çağrıları
+    callback select-root(string);
+    callback toggle-node(string);
+    callback open-folder(string);
+    callback select-entry(int);
+    callback open-entry(int);
+    callback add-files();
+    callback add-folder();
+    // RankingPage `files-dropped(string, data-transfer)` ile çakışmayı önler
+    callback repo-files-dropped([string]);
+    callback new-folder(string);
+    callback rename-entry(int, string);
+    callback delete-entry(int);
+    callback restore-trash(string);
+    callback purge-trash(string);
+    callback open-in-word(int);
+    callback open-default(int);
+    callback convert-doc(int);
+    callback edit-line(int, string);
+    callback add-kj-line-after(int);
+    callback delete-line(int);
+    callback save-edits();
+    callback discard-edits();
+    callback pdf-prev();
+    callback pdf-next();
+    callback retry-root();
+    callback refresh();
+    callback can-drop-repo-files(data-transfer) -> bool;
+    callback drop-repo-transfer(data-transfer);
+
     forward-focus: key-handler;
 
     key-handler := FocusScope {
@@ -134,6 +216,75 @@ export component AppWindow inherits Window {
                         root.copy-xml();
                     }
                     return accept;
+                }
+                if (root.current-page == 2 && (event.text == "s" || event.text == "S")) {
+                    if (root.preview-kind == "text" && !root.repo-busy) {
+                        root.save-edits();
+                        return accept;
+                    }
+                }
+            }
+
+            if (root.current-page == 2) {
+                if (event.text == Key.Escape) {
+                    if (root.purge-confirm-id != "") {
+                        root.purge-confirm-id = "";
+                        return accept;
+                    }
+                    if (root.delete-confirm-open) {
+                        root.delete-confirm-open = false;
+                        return accept;
+                    }
+                    if (root.rename-index >= 0) {
+                        root.rename-index = -1;
+                        return accept;
+                    }
+                    if (root.new-folder-open) {
+                        root.new-folder-open = false;
+                        root.new-folder-name = "";
+                        return accept;
+                    }
+                    if (root.trash-open) {
+                        root.trash-open = false;
+                        return accept;
+                    }
+                    if (root.preview-kind == "text") {
+                        root.discard-edits();
+                        return accept;
+                    }
+                }
+                if (!root.repo-busy && !root.trash-open && !root.delete-confirm-open && root.purge-confirm-id == "" && root.rename-index < 0 && !root.new-folder-open && root.entries.length > 0) {
+                    if (event.text == Key.UpArrow) {
+                        root.selected-entry = root.selected-entry <= 0 ? 0 : root.selected-entry - 1;
+                        root.select-entry(root.selected-entry);
+                        return accept;
+                    }
+                    if (event.text == Key.DownArrow) {
+                        root.selected-entry = root.selected-entry < 0
+                            ? 0
+                            : min(root.entries.length - 1, root.selected-entry + 1);
+                        root.select-entry(root.selected-entry);
+                        return accept;
+                    }
+                    if (event.text == Key.Return) {
+                        if (root.selected-entry >= 0 && root.selected-entry < root.entries.length) {
+                            root.open-entry(root.selected-entry);
+                            return accept;
+                        }
+                    }
+                    if (event.text == Key.F2) {
+                        if (root.selected-entry >= 0 && root.selected-entry < root.entries.length) {
+                            root.rename-index = root.selected-entry;
+                            root.rename-text = root.entries[root.selected-entry].name;
+                            return accept;
+                        }
+                    }
+                    if (event.text == Key.Delete) {
+                        if (root.selected-entry >= 0 && root.selected-entry < root.entries.length) {
+                            root.delete-confirm-open = true;
+                            return accept;
+                        }
+                    }
                 }
             }
 
@@ -292,6 +443,114 @@ export component AppWindow inherits Window {
                 if root.current-page == 2 : RepoPage {
                     width: parent.width;
                     height: parent.height;
+                    roots: root.roots;
+                    current-root <=> root.current-root;
+                    tree: root.tree;
+                    current-path: root.current-path;
+                    breadcrumb: root.breadcrumb;
+                    entries: root.entries;
+                    selected-entry <=> root.selected-entry;
+                    preview-kind: root.preview-kind;
+                    preview-image: root.preview-image;
+                    pdf-page: root.pdf-page;
+                    pdf-page-count: root.pdf-page-count;
+                    edit-lines: root.edit-lines;
+                    edit-file-name: root.edit-file-name;
+                    editing-banner: root.editing-banner;
+                    busy: root.repo-busy;
+                    busy-label: root.busy-label;
+                    error-text: root.error-text;
+                    trash: root.trash;
+                    trash-open <=> root.trash-open;
+                    template-preview: root.template-preview;
+                    delete-confirm-open <=> root.delete-confirm-open;
+                    purge-confirm-id <=> root.purge-confirm-id;
+                    new-folder-open <=> root.new-folder-open;
+                    new-folder-name <=> root.new-folder-name;
+                    rename-index <=> root.rename-index;
+                    rename-text <=> root.rename-text;
+
+                    select-root(id) => {
+                        root.select-root(id);
+                    }
+                    toggle-node(path) => {
+                        root.toggle-node(path);
+                    }
+                    open-folder(path) => {
+                        root.open-folder(path);
+                    }
+                    select-entry(idx) => {
+                        root.select-entry(idx);
+                    }
+                    open-entry(idx) => {
+                        root.open-entry(idx);
+                    }
+                    add-files => {
+                        root.add-files();
+                    }
+                    add-folder => {
+                        root.add-folder();
+                    }
+                    files-dropped(paths) => {
+                        root.repo-files-dropped(paths);
+                    }
+                    new-folder(name) => {
+                        root.new-folder(name);
+                    }
+                    rename-entry(idx, name) => {
+                        root.rename-entry(idx, name);
+                    }
+                    delete-entry(idx) => {
+                        root.delete-entry(idx);
+                    }
+                    restore-trash(id) => {
+                        root.restore-trash(id);
+                    }
+                    purge-trash(id) => {
+                        root.purge-trash(id);
+                    }
+                    open-in-word(idx) => {
+                        root.open-in-word(idx);
+                    }
+                    open-default(idx) => {
+                        root.open-default(idx);
+                    }
+                    convert-doc(idx) => {
+                        root.convert-doc(idx);
+                    }
+                    edit-line(idx, text) => {
+                        root.edit-line(idx, text);
+                    }
+                    add-kj-line-after(idx) => {
+                        root.add-kj-line-after(idx);
+                    }
+                    delete-line(idx) => {
+                        root.delete-line(idx);
+                    }
+                    save-edits => {
+                        root.save-edits();
+                    }
+                    discard-edits => {
+                        root.discard-edits();
+                    }
+                    pdf-prev => {
+                        root.pdf-prev();
+                    }
+                    pdf-next => {
+                        root.pdf-next();
+                    }
+                    retry-root => {
+                        root.retry-root();
+                    }
+                    refresh => {
+                        root.refresh();
+                    }
+                    can-drop-repo-files(data) => {
+                        root.can-drop-repo-files(data)
+                    }
+                    drop-repo-transfer(data) => {
+                        root.drop-repo-transfer(data);
+                    }
                 }
 
                 if root.current-page == 3 : SchedulePage {

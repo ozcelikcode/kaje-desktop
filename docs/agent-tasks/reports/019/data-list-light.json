@@ -1,0 +1,523 @@
+{
+  "current-page": 2,
+  "dark": false,
+  "roots": [
+    {
+      "id": "local",
+      "label": "Yerel depo",
+      "path": "C:\\KajeDepo",
+      "network": false,
+      "reachable": true
+    },
+    {
+      "id": "net",
+      "label": "\\\\sunucu\\paylasim",
+      "path": "\\\\sunucu\\paylasim",
+      "network": true,
+      "reachable": true
+    }
+  ],
+  "current-root": "net",
+  "tree": [
+    {
+      "path": "\\\\sunucu\\paylasim\\2026",
+      "name": "2026",
+      "depth": 0,
+      "expanded": true,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT",
+      "name": "02 ŞUBAT",
+      "depth": 1,
+      "expanded": true,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04",
+      "name": "04",
+      "depth": 2,
+      "expanded": true,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA",
+      "name": "13 SIRALAMA",
+      "depth": 3,
+      "expanded": true,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA\\KJ",
+      "name": "KJ",
+      "depth": 4,
+      "expanded": false,
+      "has-children": false,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA\\Tasarım",
+      "name": "Tasarım",
+      "depth": 4,
+      "expanded": false,
+      "has-children": false,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\15 GÜN ORTASI",
+      "name": "15 GÜN ORTASI",
+      "depth": 3,
+      "expanded": false,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\19 ANA HABER",
+      "name": "19 ANA HABER",
+      "depth": 3,
+      "expanded": false,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\05",
+      "name": "05",
+      "depth": 2,
+      "expanded": false,
+      "has-children": true,
+      "loading": false
+    }
+  ],
+  "current-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA",
+  "breadcrumb": [
+    "2026",
+    "02 ŞUBAT",
+    "04",
+    "13 SIRALAMA"
+  ],
+  "entries": [
+    {
+      "path": "f/Arşiv",
+      "name": "Arşiv",
+      "is-dir": true,
+      "kind": "folder",
+      "size-label": "",
+      "modified-label": "03 Şub",
+      "editing": ""
+    },
+    {
+      "path": "f/Grafik Ham",
+      "name": "Grafik Ham",
+      "is-dir": true,
+      "kind": "folder",
+      "size-label": "",
+      "modified-label": "10:12",
+      "editing": ""
+    },
+    {
+      "path": "f/KJ",
+      "name": "KJ",
+      "is-dir": true,
+      "kind": "folder",
+      "size-label": "",
+      "modified-label": "12:25",
+      "editing": ""
+    },
+    {
+      "path": "f/Son Dakika",
+      "name": "Son Dakika",
+      "is-dir": true,
+      "kind": "folder",
+      "size-label": "",
+      "modified-label": "12:10",
+      "editing": ""
+    },
+    {
+      "path": "f/Tasarım",
+      "name": "Tasarım",
+      "is-dir": true,
+      "kind": "folder",
+      "size-label": "",
+      "modified-label": "11:40",
+      "editing": ""
+    },
+    {
+      "path": "f/04 ŞUBAT 2026.docx",
+      "name": "04 ŞUBAT 2026.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "48 KB",
+      "modified-label": "12:18",
+      "editing": "Ayşe Y. düzenliyor"
+    },
+    {
+      "path": "f/04-SUBAT-13-SIRALAMA.docx",
+      "name": "04-SUBAT-13-SIRALAMA.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "16 KB",
+      "modified-label": "12:24",
+      "editing": ""
+    },
+    {
+      "path": "f/04-SUBAT-15-SIRALAMA.docx",
+      "name": "04-SUBAT-15-SIRALAMA.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "15 KB",
+      "modified-label": "12:05",
+      "editing": ""
+    },
+    {
+      "path": "f/04-SUBAT-19-ANA-HABER.docx",
+      "name": "04-SUBAT-19-ANA-HABER.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "54 KB",
+      "modified-label": "11:58",
+      "editing": "Birisi düzenliyor"
+    },
+    {
+      "path": "f/05 ŞUBAT 2026 TASLAK.docx",
+      "name": "05 ŞUBAT 2026 TASLAK.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "23 KB",
+      "modified-label": "11:50",
+      "editing": ""
+    },
+    {
+      "path": "f/acilis-jenerik-plan.pdf",
+      "name": "acilis-jenerik-plan.pdf",
+      "is-dir": false,
+      "kind": "pdf",
+      "size-label": "412 KB",
+      "modified-label": "11:44",
+      "editing": ""
+    },
+    {
+      "path": "f/akom-kar-haritasi.png",
+      "name": "akom-kar-haritasi.png",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "980 KB",
+      "modified-label": "11:40",
+      "editing": ""
+    },
+    {
+      "path": "f/alt-bant-sablon-v3.psd",
+      "name": "alt-bant-sablon-v3.psd",
+      "is-dir": false,
+      "kind": "other",
+      "size-label": "34,2 MB",
+      "modified-label": "11:32",
+      "editing": ""
+    },
+    {
+      "path": "f/ankara-baglanti-notlari.txt",
+      "name": "ankara-baglanti-notlari.txt",
+      "is-dir": false,
+      "kind": "txt",
+      "size-label": "4 KB",
+      "modified-label": "11:28",
+      "editing": ""
+    },
+    {
+      "path": "f/arsiv-bulten-2025.doc",
+      "name": "arsiv-bulten-2025.doc",
+      "is-dir": false,
+      "kind": "doc",
+      "size-label": "62 KB",
+      "modified-label": "11:15",
+      "editing": ""
+    },
+    {
+      "path": "f/avrupa-borsa-kapanis.png",
+      "name": "avrupa-borsa-kapanis.png",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "640 KB",
+      "modified-label": "11:08",
+      "editing": ""
+    },
+    {
+      "path": "f/bulten-akis-dokumani.pdf",
+      "name": "bulten-akis-dokumani.pdf",
+      "is-dir": false,
+      "kind": "pdf",
+      "size-label": "562 KB",
+      "modified-label": "10:55",
+      "editing": ""
+    },
+    {
+      "path": "f/canli-yayin-konuk-kj.docx",
+      "name": "canli-yayin-konuk-kj.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "19 KB",
+      "modified-label": "10:49",
+      "editing": ""
+    },
+    {
+      "path": "f/dis-haberler-ajandasi.docx",
+      "name": "dis-haberler-ajandasi.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "31 KB",
+      "modified-label": "10:42",
+      "editing": ""
+    },
+    {
+      "path": "f/ege-gocmen-harita-grafik.png",
+      "name": "ege-gocmen-harita-grafik.png",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "1,4 MB",
+      "modified-label": "10:36",
+      "editing": ""
+    },
+    {
+      "path": "f/ekonomi-enflasyon-grafik.jpg",
+      "name": "ekonomi-enflasyon-grafik.jpg",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "810 KB",
+      "modified-label": "10:30",
+      "editing": ""
+    },
+    {
+      "path": "f/ekran-alt-bant-akis.pdf",
+      "name": "ekran-alt-bant-akis.pdf",
+      "is-dir": false,
+      "kind": "pdf",
+      "size-label": "490 KB",
+      "modified-label": "10:25",
+      "editing": ""
+    },
+    {
+      "path": "f/fas-sel-bolge-harita.webp",
+      "name": "fas-sel-bolge-harita.webp",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "520 KB",
+      "modified-label": "10:18",
+      "editing": ""
+    },
+    {
+      "path": "f/gece-bulteni-ozet.txt",
+      "name": "gece-bulteni-ozet.txt",
+      "is-dir": false,
+      "kind": "txt",
+      "size-label": "7 KB",
+      "modified-label": "10:12",
+      "editing": ""
+    },
+    {
+      "path": "f/gundem-kj-notlari.txt",
+      "name": "gundem-kj-notlari.txt",
+      "is-dir": false,
+      "kind": "txt",
+      "size-label": "6 KB",
+      "modified-label": "10:05",
+      "editing": ""
+    },
+    {
+      "path": "f/hafta-basi-dosya.docx",
+      "name": "hafta-basi-dosya.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "28 KB",
+      "modified-label": "09:58",
+      "editing": ""
+    },
+    {
+      "path": "f/hava-durumu-ikon-paketi.ai",
+      "name": "hava-durumu-ikon-paketi.ai",
+      "is-dir": false,
+      "kind": "other",
+      "size-label": "14,8 MB",
+      "modified-label": "09:50",
+      "editing": ""
+    },
+    {
+      "path": "f/istanbul-trafik-yogunluk.png",
+      "name": "istanbul-trafik-yogunluk.png",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "1,1 MB",
+      "modified-label": "09:44",
+      "editing": ""
+    },
+    {
+      "path": "f/japonya-kar-harita.png",
+      "name": "japonya-kar-harita.png",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "890 KB",
+      "modified-label": "09:38",
+      "editing": ""
+    },
+    {
+      "path": "f/kj-dil-kurallari-kilavuz.pdf",
+      "name": "kj-dil-kurallari-kilavuz.pdf",
+      "is-dir": false,
+      "kind": "pdf",
+      "size-label": "1,2 MB",
+      "modified-label": "09:30",
+      "editing": ""
+    },
+    {
+      "path": "f/kultura-sanat-bulten.docx",
+      "name": "kultura-sanat-bulten.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "22 KB",
+      "modified-label": "09:24",
+      "editing": ""
+    },
+    {
+      "path": "f/meclis-komisyon-kj.docx",
+      "name": "meclis-komisyon-kj.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "18 KB",
+      "modified-label": "09:16",
+      "editing": ""
+    },
+    {
+      "path": "f/merkez-bankasi-rezerv-tablo.png",
+      "name": "merkez-bankasi-rezerv-tablo.png",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "430 KB",
+      "modified-label": "09:10",
+      "editing": ""
+    },
+    {
+      "path": "f/muhabir-saha-listesi.txt",
+      "name": "muhabir-saha-listesi.txt",
+      "is-dir": false,
+      "kind": "txt",
+      "size-label": "5 KB",
+      "modified-label": "09:02",
+      "editing": ""
+    },
+    {
+      "path": "f/ogle-bulteni-eski-sablon.doc",
+      "name": "ogle-bulteni-eski-sablon.doc",
+      "is-dir": false,
+      "kind": "doc",
+      "size-label": "44 KB",
+      "modified-label": "08:55",
+      "editing": ""
+    },
+    {
+      "path": "f/rehberde-gundem-not.docx",
+      "name": "rehberde-gundem-not.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "14 KB",
+      "modified-label": "08:48",
+      "editing": ""
+    },
+    {
+      "path": "f/saglik-bakanligi-duyuru.pdf",
+      "name": "saglik-bakanligi-duyuru.pdf",
+      "is-dir": false,
+      "kind": "pdf",
+      "size-label": "310 KB",
+      "modified-label": "08:40",
+      "editing": ""
+    },
+    {
+      "path": "f/son-dakika-kirmizi-bant.psd",
+      "name": "son-dakika-kirmizi-bant.psd",
+      "is-dir": false,
+      "kind": "other",
+      "size-label": "19,4 MB",
+      "modified-label": "08:32",
+      "editing": ""
+    },
+    {
+      "path": "f/spor-derbi-kadro-grafik.png",
+      "name": "spor-derbi-kadro-grafik.png",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "1,6 MB",
+      "modified-label": "08:25",
+      "editing": ""
+    },
+    {
+      "path": "f/studyo-led-arka-plan.tiff",
+      "name": "studyo-led-arka-plan.tiff",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "42,1 MB",
+      "modified-label": "08:15",
+      "editing": ""
+    },
+    {
+      "path": "f/tarim-rekolte-raporu.pdf",
+      "name": "tarim-rekolte-raporu.pdf",
+      "is-dir": false,
+      "kind": "pdf",
+      "size-label": "780 KB",
+      "modified-label": "08:08",
+      "editing": ""
+    },
+    {
+      "path": "f/yurt-disi-temsilciler.txt",
+      "name": "yurt-disi-temsilciler.txt",
+      "is-dir": false,
+      "kind": "txt",
+      "size-label": "3 KB",
+      "modified-label": "08:00",
+      "editing": ""
+    }
+  ],
+  "selected-entry": 5,
+  "preview-kind": "none",
+  "pdf-page": 1,
+  "pdf-page-count": 0,
+  "edit-lines": [],
+  "edit-file-name": "",
+  "editing-banner": "",
+  "repo-busy": false,
+  "busy-label": "",
+  "error-text": "",
+  "trash": [
+    {
+      "id": "tr-1",
+      "name": "03 ŞUBAT 2026 YEDEK.docx",
+      "original-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\03\\19 ANA HABER",
+      "deleted-by": "Ayşe Y.",
+      "deleted-at": "04 Şub 11:42"
+    },
+    {
+      "id": "tr-2",
+      "name": "eski-harita-taslak-v1.psd",
+      "original-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA\\Tasarım",
+      "deleted-by": "Mehmet K.",
+      "deleted-at": "04 Şub 10:15"
+    },
+    {
+      "id": "tr-3",
+      "name": "deneme-siralama.txt",
+      "original-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA\\KJ",
+      "deleted-by": "Selin D.",
+      "deleted-at": "03 Şub 18:20"
+    }
+  ],
+  "trash-open": false,
+  "template-preview": "2026/02/04/13 SIRALAMA/KJ",
+  "delete-confirm-open": false,
+  "purge-confirm-id": "",
+  "new-folder-open": false,
+  "new-folder-name": "",
+  "rename-index": -1,
+  "rename-text": ""
+}

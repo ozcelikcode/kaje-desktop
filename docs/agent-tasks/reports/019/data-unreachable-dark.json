@@ -1,0 +1,68 @@
+{
+  "current-page": 2,
+  "dark": true,
+  "roots": [
+    {
+      "id": "local",
+      "label": "Yerel depo",
+      "path": "C:\\KajeDepo",
+      "network": false,
+      "reachable": true
+    },
+    {
+      "id": "net",
+      "label": "\\\\sunucu\\paylasim",
+      "path": "\\\\sunucu\\paylasim",
+      "network": true,
+      "reachable": false
+    }
+  ],
+  "current-root": "net",
+  "tree": [],
+  "current-path": "\\\\sunucu\\paylasim",
+  "breadcrumb": [
+    "\\\\sunucu\\paylasim"
+  ],
+  "entries": [],
+  "selected-entry": -1,
+  "preview-kind": "none",
+  "pdf-page": 1,
+  "pdf-page-count": 0,
+  "edit-lines": [],
+  "edit-file-name": "",
+  "editing-banner": "",
+  "repo-busy": false,
+  "busy-label": "",
+  "error-text": "\\\\sunucu\\paylasim şu anda erişilemiyor. Ağ bağlantısını kontrol edin.",
+  "trash": [
+    {
+      "id": "tr-1",
+      "name": "03 ŞUBAT 2026 YEDEK.docx",
+      "original-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\03\\19 ANA HABER",
+      "deleted-by": "Ayşe Y.",
+      "deleted-at": "04 Şub 11:42"
+    },
+    {
+      "id": "tr-2",
+      "name": "eski-harita-taslak-v1.psd",
+      "original-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA\\Tasarım",
+      "deleted-by": "Mehmet K.",
+      "deleted-at": "04 Şub 10:15"
+    },
+    {
+      "id": "tr-3",
+      "name": "deneme-siralama.txt",
+      "original-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA\\KJ",
+      "deleted-by": "Selin D.",
+      "deleted-at": "03 Şub 18:20"
+    }
+  ],
+  "trash-open": false,
+  "template-preview": "2026/02/04/13 SIRALAMA/KJ",
+  "delete-confirm-open": false,
+  "purge-confirm-id": "",
+  "new-folder-open": false,
+  "new-folder-name": "",
+  "rename-index": -1,
+  "rename-text": ""
+}
