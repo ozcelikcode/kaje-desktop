@@ -10,6 +10,7 @@ export component TextInput inherits VerticalLayout {
     in property <string> placeholder: "";
     in property <string> helper-text: "";
     in property <string> error-text: "";
+    in property <bool> invalid: false;
     in property <string> leading-icon: "";
     in property <bool> enabled: true;
     in property <bool> read-only: false;
@@ -39,7 +40,7 @@ export component TextInput inherits VerticalLayout {
         border-radius: Theme.radius;
         background: root.enabled ? Theme.bg : Theme.surface;
         border-width: (field.has-focus || root.force-focus) ? Theme.focus-ring : Theme.border-width;
-        border-color: root.error-text != ""
+        border-color: (root.error-text != "" || root.invalid)
             ? Theme.danger
             : ((field.has-focus || root.force-focus) ? Theme.accent : Theme.border);
         opacity: root.enabled ? 1.0 : 0.6;

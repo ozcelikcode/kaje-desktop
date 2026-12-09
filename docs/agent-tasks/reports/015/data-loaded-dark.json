@@ -1,0 +1,701 @@
+{
+  "current-page": 0,
+  "dark": true,
+  "news-files": [
+    {
+      "name": "04 ŞUBAT 2026.docx",
+      "detail": "23 haber, 64 KJ",
+      "warning": ""
+    },
+    {
+      "name": "04 ŞUBAT DÜNYA.docx",
+      "detail": "9 haber, 18 KJ",
+      "warning": ""
+    }
+  ],
+  "blocks": [
+    {
+      "headline": "EGE'DE GÖÇMEN FACİASI",
+      "kj-count": 1,
+      "lines": [
+        "EGE'DE GÖÇMEN FACİASI - YUNANİSTAN SAHİL GÜVENLİK GEMİSİ, GÖÇMENLERİ TAŞIYAN BOTLA ÇARPIŞTI: 14 ÖLÜ"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "1"
+    },
+    {
+      "headline": "FAS'TA SEL FELAKETİ",
+      "kj-count": 2,
+      "lines": [
+        "FAS'TA SEL FELAKETİ - ŞİDDETLİ YAĞIŞLAR SONRASI KASR EL-KEBİR KENTİ SULAR ALTINDA KALDI: 40 ÖLÜ",
+        "JAPONYA'DA KAR YAĞIŞI 3 METREYİ BULDU - REKOR KAR YAĞIŞI SONRASI 30 KİŞİ ÖLDÜ, 290 KİŞİ YARALANDI"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "2"
+    },
+    {
+      "headline": "İNSAN HAKLARI İZLEME ÖRGÜTÜ'NDE SKANDAL",
+      "kj-count": 5,
+      "lines": [
+        "İNSAN HAKLARI İZLEME ÖRGÜTÜ'NDE SKANDAL - HRW YÖNETİMİ, FİLİSTİN RAPORUNU ENGELLEDİ",
+        "HRW YÖNETİMİNE TEPKİ - ÖRGÜTÜN İKİ KİLİT İSMİ SKANDAL KARAR SONRASI İSTİFA ETTİ",
+        "İSTİFA EDEN YETKİLİLER - YÖNETİMİ SİYASİ BASKIYA BOYUN EĞMEKLE SUÇLADI"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "3"
+    },
+    {
+      "headline": "DSÖ'DEN KANSER RAPORU",
+      "kj-count": 3,
+      "lines": [
+        "DSÖ'DEN KANSER RAPORU - DÜNYA SAĞLIK ÖRGÜTÜ, 4 ŞUBAT DÜNYA KANSER GÜNÜ RAPORU YAYIMLADI",
+        "DSÖ'DEN KANSER RAPORU - DÜNYA GENELİNDEKİ KANSER VAKALARININ 4'TE 1'İ ÖNLENEBİLİR",
+        "ERKEN TANI VURGUSU - TÜTÜN VE HAVA KİRLİLİĞİ BAŞLICA RİSK FAKTÖRLERİ ARASINDA"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "5"
+    },
+    {
+      "headline": "UNİCEF'TEN GÜNEY SUDAN AÇIKLAMASI",
+      "kj-count": 3,
+      "lines": [
+        "UNİCEF'TEN GÜNEY SUDAN AÇIKLAMASI - ÜLKEDEKİ İNSANİ KRİZ HAKKINDA AÇIKLAMA YAPILDI",
+        "GÜNEY SUDAN'A YARDIM ÇAĞRISI - 450 BİNDEN FAZLA ÇOCUK YETERSİZ BESLENME RİSKİ ALTINDA"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "6"
+    },
+    {
+      "headline": "İSPANYA'DA SOSYAL MEDYA YASAĞI",
+      "kj-count": 3,
+      "lines": [
+        "İSPANYA'DA SOSYAL MEDYA YASAĞI - 16 YAŞIN ALTINDAKİ ÇOCUKLARA ERİŞİM YASAĞI GETİRİLİYOR",
+        "SANCHEZ: ÇOCUKLARIMIZI DİJİTAL VAHŞİ BATI'DAN KORUYACAĞIZ"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "7"
+    },
+    {
+      "headline": "KENTSEL DÖNÜŞÜMDE YENİ DÖNEM",
+      "kj-count": 3,
+      "lines": [
+        "KENTSEL DÖNÜŞÜMDE YENİ DÖNEM - BAŞKANLIK YÖNETMELİĞİNDE DEĞİŞİKLİK YAPILDI",
+        "YIKIM KARARI SÜRECİ HIZLANDIRILDI - RİSKLİ BİNALARDA SÜREÇ YENİDEN DÜZENLENDİ"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "8"
+    },
+    {
+      "headline": "ERDOĞAN'DAN BÖLGESEL DEĞERLENDİRME",
+      "kj-count": 4,
+      "lines": [
+        "ERDOĞAN'DAN BÖLGESEL DEĞERLENDİRME - CUMHURBAŞKANI ERDOĞAN MÜLAKAT VERDİ",
+        "TÜRKİYE, BÖLGEMİZİN YENİ BİR SAVAŞA TANIK OLMASINI KESİNLİKLE İSTEMİYOR"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "14"
+    },
+    {
+      "headline": "BM'DEN GAZZE AÇIKLAMASI",
+      "kj-count": 4,
+      "lines": [
+        "BM'DEN GAZZE AÇIKLAMASI - GUTERRES: GAZZE, FİLİSTİN DEVLETİ'NİN AYRILMAZ BİR PARÇASIDIR",
+        "GUTERRES'TEN ÜYELERE ÇAĞRI - BATI ŞERİA'DA 37 BİNDEN FAZLA FİLİSTİNLİ YERİNDEN EDİLDİ"
+      ],
+      "source": "04 ŞUBAT DÜNYA.docx",
+      "used-by": "22"
+    },
+    {
+      "headline": "TİCARİ ARAÇ SÜRÜCÜSÜNE YENİ SİSTEM",
+      "kj-count": 2,
+      "lines": [
+        "TİCARİ ARAÇ SÜRÜCÜSÜNE YENİ SİSTEM - SRC'DE UYGULAMALI SINAV KALDIRILDI",
+        "YENİ SİSTEMDE SINAVDA GEÇME NOTU 70'TEN 60'A DÜŞÜRÜLDÜ, SINAV HAKKI 8'E ÇIKARILDI"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "20"
+    },
+    {
+      "headline": "İKİ DÜZENLEMEDE SON RÖTUŞLAR",
+      "kj-count": 3,
+      "lines": [
+        "İKİ DÜZENLEMEDE SON RÖTUŞLAR - DOĞUM İZNİ VE SOSYAL MEDYA DÜZENLEMESİNDE SONA GELİNDİ",
+        "TEKLİFLE DOĞUM İZNİ SÜRESİ 16 HAFTADAN 24 HAFTAYA KADAR UZATILACAK"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "21"
+    },
+    {
+      "headline": "CENAZELER ÇIKARILAMIYOR",
+      "kj-count": 2,
+      "lines": [
+        "CENAZELER ÇIKARILAMIYOR - İŞGAL ABLUKASI ENKAZ ÇALIŞMALARINI DURDURDU",
+        "SİVİL SAVUNMA EKİPLERİ YAKIT VE EKİPMAN SIKINTISI YAŞIYOR"
+      ],
+      "source": "04 ŞUBAT DÜNYA.docx",
+      "used-by": "13"
+    }
+  ],
+  "rows": [
+    {
+      "order": "1",
+      "header": "EGE'DE GÖÇMEN FACİASI",
+      "tokens": [
+        {
+          "text": "EGE'DE",
+          "matched": true
+        },
+        {
+          "text": "GÖÇMEN",
+          "matched": true
+        },
+        {
+          "text": "FACİASI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 0,
+      "note": ""
+    },
+    {
+      "order": "2",
+      "header": "FAS'TA SEL FELAKETİ",
+      "tokens": [
+        {
+          "text": "FAS'TA",
+          "matched": true
+        },
+        {
+          "text": "SEL",
+          "matched": true
+        },
+        {
+          "text": "FELAKETİ",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 1,
+      "note": ""
+    },
+    {
+      "order": "3",
+      "header": "İNSAN HAKLARI ÖRGÜTÜNDE FİLİSTİN SKANDALI",
+      "tokens": [
+        {
+          "text": "İNSAN",
+          "matched": true
+        },
+        {
+          "text": "HAKLARI",
+          "matched": true
+        },
+        {
+          "text": "ÖRGÜTÜNDE",
+          "matched": false
+        },
+        {
+          "text": "FİLİSTİN",
+          "matched": false
+        },
+        {
+          "text": "SKANDALI",
+          "matched": true
+        }
+      ],
+      "quality": "review",
+      "block-index": 2,
+      "note": ""
+    },
+    {
+      "order": "4",
+      "header": "GAZZE ATEŞKES GÖRÜŞMELERİNDE SON DURUM VE ARACILIK GİRİŞİMLERİ",
+      "tokens": [],
+      "quality": "missing",
+      "block-index": -1,
+      "note": ""
+    },
+    {
+      "order": "5",
+      "header": "DSÖ'DEN KANSER RAPORU",
+      "tokens": [
+        {
+          "text": "DSÖ'DEN",
+          "matched": true
+        },
+        {
+          "text": "KANSER",
+          "matched": true
+        },
+        {
+          "text": "RAPORU",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 3,
+      "note": ""
+    },
+    {
+      "order": "6",
+      "header": "UNİCEF'TEN GÜNEY SUDAN AÇIKLAMASI",
+      "tokens": [
+        {
+          "text": "UNİCEF'TEN",
+          "matched": true
+        },
+        {
+          "text": "GÜNEY",
+          "matched": true
+        },
+        {
+          "text": "SUDAN",
+          "matched": true
+        },
+        {
+          "text": "AÇIKLAMASI",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 4,
+      "note": ""
+    },
+    {
+      "order": "7",
+      "header": "İSPANYA'DA SOSYAL MEDYA YASAĞI",
+      "tokens": [
+        {
+          "text": "İSPANYA'DA",
+          "matched": true
+        },
+        {
+          "text": "SOSYAL",
+          "matched": true
+        },
+        {
+          "text": "MEDYA",
+          "matched": true
+        },
+        {
+          "text": "YASAĞI",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 5,
+      "note": ""
+    },
+    {
+      "order": "8",
+      "header": "KENTSEL DÖNÜŞÜMDE YENİ DÖNEM",
+      "tokens": [
+        {
+          "text": "KENTSEL",
+          "matched": true
+        },
+        {
+          "text": "DÖNÜŞÜMDE",
+          "matched": true
+        },
+        {
+          "text": "YENİ",
+          "matched": true
+        },
+        {
+          "text": "DÖNEM",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 6,
+      "note": ""
+    },
+    {
+      "order": "9",
+      "header": "KADDAFİ'NİN OĞLU LİBYA'DA ÖLDÜRÜLDÜ",
+      "tokens": [
+        {
+          "text": "KADDAFİ'NİN",
+          "matched": true
+        },
+        {
+          "text": "OĞLU",
+          "matched": true
+        },
+        {
+          "text": "LİBYA'DA",
+          "matched": false
+        },
+        {
+          "text": "ÖLDÜRÜLDÜ",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": -1,
+      "note": ""
+    },
+    {
+      "order": "10",
+      "header": "FAS'TA SEL FELAKETİ",
+      "tokens": [],
+      "quality": "duplicate",
+      "block-index": -1,
+      "note": "Tekrar: 2. satır"
+    },
+    {
+      "order": "11",
+      "header": "SÜRPRİZ BİR İSİM DAHA GÖZALTINDA",
+      "tokens": [
+        {
+          "text": "SÜRPRİZ",
+          "matched": true
+        },
+        {
+          "text": "BİR",
+          "matched": false
+        },
+        {
+          "text": "İSİM",
+          "matched": true
+        },
+        {
+          "text": "DAHA",
+          "matched": false
+        },
+        {
+          "text": "GÖZALTINDA",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": -1,
+      "note": ""
+    },
+    {
+      "order": "12",
+      "header": "SUÇA KARIŞAN ÇOCUKLAR",
+      "tokens": [
+        {
+          "text": "SUÇA",
+          "matched": true
+        },
+        {
+          "text": "KARIŞAN",
+          "matched": true
+        },
+        {
+          "text": "ÇOCUKLAR",
+          "matched": true
+        }
+      ],
+      "quality": "manual",
+      "block-index": -1,
+      "note": "Manuel KJ (2 satır)"
+    },
+    {
+      "order": "13",
+      "header": "CENAZELER ÇIKARILAMIYOR",
+      "tokens": [
+        {
+          "text": "CENAZELER",
+          "matched": true
+        },
+        {
+          "text": "ÇIKARILAMIYOR",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 11,
+      "note": ""
+    },
+    {
+      "order": "14",
+      "header": "ERDOĞAN'DAN BÖLGESEL DEĞERLENDİRME",
+      "tokens": [
+        {
+          "text": "ERDOĞAN'DAN",
+          "matched": true
+        },
+        {
+          "text": "BÖLGESEL",
+          "matched": true
+        },
+        {
+          "text": "DEĞERLENDİRME",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 7,
+      "note": ""
+    },
+    {
+      "order": "15",
+      "header": "HAVALAR İYİCE SOĞUDU",
+      "tokens": [
+        {
+          "text": "HAVALAR",
+          "matched": true
+        },
+        {
+          "text": "İYİCE",
+          "matched": false
+        },
+        {
+          "text": "SOĞUDU",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": -1,
+      "note": ""
+    },
+    {
+      "order": "16",
+      "header": "HÜDA PAR'DAN ANLAMLI PANEL",
+      "tokens": [
+        {
+          "text": "HÜDA",
+          "matched": true
+        },
+        {
+          "text": "PAR'DAN",
+          "matched": true
+        },
+        {
+          "text": "ANLAMLI",
+          "matched": false
+        },
+        {
+          "text": "PANEL",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": -1,
+      "note": ""
+    },
+    {
+      "order": "17",
+      "header": "İŞGALCİDEN BİR İTİRAF DAHA",
+      "tokens": [
+        {
+          "text": "İŞGALCİDEN",
+          "matched": true
+        },
+        {
+          "text": "BİR",
+          "matched": false
+        },
+        {
+          "text": "İTİRAF",
+          "matched": true
+        },
+        {
+          "text": "DAHA",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": -1,
+      "note": ""
+    },
+    {
+      "order": "18",
+      "header": "BATI'DAN İTHAL EDİLEN YAŞAM TARZI",
+      "tokens": [
+        {
+          "text": "BATI'DAN",
+          "matched": false
+        },
+        {
+          "text": "İTHAL",
+          "matched": true
+        },
+        {
+          "text": "EDİLEN",
+          "matched": true
+        },
+        {
+          "text": "YAŞAM",
+          "matched": false
+        },
+        {
+          "text": "TARZI",
+          "matched": false
+        }
+      ],
+      "quality": "low",
+      "block-index": -1,
+      "note": ""
+    },
+    {
+      "order": "19",
+      "header": "GELİR TAMAMLAYICI AİLE DESTEK SİSTEMİ",
+      "tokens": [
+        {
+          "text": "GELİR",
+          "matched": true
+        },
+        {
+          "text": "TAMAMLAYICI",
+          "matched": true
+        },
+        {
+          "text": "AİLE",
+          "matched": false
+        },
+        {
+          "text": "DESTEK",
+          "matched": false
+        },
+        {
+          "text": "SİSTEMİ",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": -1,
+      "note": ""
+    },
+    {
+      "order": "20",
+      "header": "TİCARİ ARAÇ SÜRÜCÜSÜNE YENİ SİSTEM",
+      "tokens": [
+        {
+          "text": "TİCARİ",
+          "matched": true
+        },
+        {
+          "text": "ARAÇ",
+          "matched": true
+        },
+        {
+          "text": "SÜRÜCÜSÜNE",
+          "matched": false
+        },
+        {
+          "text": "YENİ",
+          "matched": false
+        },
+        {
+          "text": "SİSTEM",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 9,
+      "note": ""
+    },
+    {
+      "order": "21",
+      "header": "İKİ DÜZENLEMEDE SON RÖTUŞLAR",
+      "tokens": [
+        {
+          "text": "İKİ",
+          "matched": true
+        },
+        {
+          "text": "DÜZENLEMEDE",
+          "matched": true
+        },
+        {
+          "text": "SON",
+          "matched": false
+        },
+        {
+          "text": "RÖTUŞLAR",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 10,
+      "note": ""
+    },
+    {
+      "order": "22",
+      "header": "BM'DEN GAZZE AÇIKLAMASI",
+      "tokens": [
+        {
+          "text": "BM'DEN",
+          "matched": true
+        },
+        {
+          "text": "GAZZE",
+          "matched": true
+        },
+        {
+          "text": "AÇIKLAMASI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 8,
+      "note": ""
+    },
+    {
+      "order": "23",
+      "header": "DOĞU'DA KAR YAĞIŞI ULAŞIMI ETKİLEDİ",
+      "tokens": [
+        {
+          "text": "DOĞU'DA",
+          "matched": false
+        },
+        {
+          "text": "KAR",
+          "matched": true
+        },
+        {
+          "text": "YAĞIŞI",
+          "matched": true
+        },
+        {
+          "text": "ULAŞIMI",
+          "matched": false
+        },
+        {
+          "text": "ETKİLEDİ",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": -1,
+      "note": ""
+    }
+  ],
+  "ranking-file-name": "13 SIRALAMA.docx",
+  "ranking-status": "Uyumlu",
+  "banners": [],
+  "xml-text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bulletin>\n<id>04821</id>\n<date>2026-02-04</date>\n<type>NEWS</type>\n<bulletin>13:00:00</bulletin>\n<items>\n\n<news>\n<no>1</no>\n<ÜST_KJ>EGE'DE GÖÇMEN FACİASI</ÜST_KJ>\n<ALT_KJ>YUNANİSTAN SAHİL GÜVENLİK GEMİSİ, GÖÇMENLERİ TAŞIYAN BOTLA ÇARPIŞTI: 14 ÖLÜ</ALT_KJ>\n</news>\n\n<news>\n<no>2</no>\n<ÜST_KJ>FAS'TA SEL FELAKETİ</ÜST_KJ>\n<ALT_KJ>ŞİDDETLİ YAĞIŞLAR SONRASI KASR EL-KEBİR KENTİ SULAR ALTINDA KALDI: 40 ÖLÜ</ALT_KJ>\n</news>\n\n<news>\n<no>3</no>\n<ÜST_KJ>İNSAN HAKLARI İZLEME ÖRGÜTÜ'NDE SKANDAL</ÜST_KJ>\n<ALT_KJ>HRW YÖNETİMİ, FİLİSTİN RAPORUNU ENGELLEDİ</ALT_KJ>\n</news>\n\n<news>\n<no>5</no>\n<ÜST_KJ>DSÖ'DEN KANSER RAPORU</ÜST_KJ>\n<ALT_KJ>DÜNYA SAĞLIK ÖRGÜTÜ, 4 ŞUBAT DÜNYA KANSER GÜNÜ RAPORU YAYIMLADI</ALT_KJ>\n</news>\n\n<news>\n<no>6</no>\n<ÜST_KJ>UNİCEF'TEN GÜNEY SUDAN AÇIKLAMASI</ÜST_KJ>\n<ALT_KJ>UNİCEF SUDAN TEMSİLCİSİ ÜLKEDEKİ İNSANİ KRİZ HAKKINDA AÇIKLAMA YAPTI</ALT_KJ>\n</news>\n\n</items>\n</bulletin>",
+  "summary-title": "21/23 satır aktarıldı",
+  "missing-count": 1,
+  "review-count": 2,
+  "saved-label": "Kaydedildi 13:02",
+  "saved-path": "Belgeler\\KajeDesktop\\cikti.xml",
+  "clock": "12:32",
+  "next-bulletin": "13:00 Günün İçinden",
+  "selected-row": 0,
+  "suggestions": [],
+  "busy": false,
+  "side-panel-open": false,
+  "all-blocks-open": false,
+  "row-search-query": "",
+  "only-missing": false,
+  "block-filter-query": "",
+  "filtered-blocks": [],
+  "has-filtered-blocks": false,
+  "manual-pair-count": 1,
+  "manual-ust-0": "",
+  "manual-alt-0": "",
+  "manual-ust-1": "",
+  "manual-alt-1": "",
+  "manual-ust-2": "",
+  "manual-alt-2": "",
+  "manual-ust-3": "",
+  "manual-alt-3": "",
+  "manual-error": ""
+}

@@ -11,14 +11,18 @@ export component EmptyState inherits Rectangle {
     in property <string> action-label: "";
     in property <string> action-icon: "";
     in property <string> action-variant: "secondary";
+    in property <bool> align-top: false;
     callback action-clicked;
 
     background: transparent;
 
     VerticalLayout {
-        padding: Theme.space-24;
+        padding-left: Theme.space-24;
+        padding-right: Theme.space-24;
+        padding-top: root.align-top ? Theme.space-48 : Theme.space-24;
+        padding-bottom: Theme.space-24;
         spacing: Theme.space-12;
-        alignment: center;
+        alignment: root.align-top ? start : center;
 
         HorizontalLayout {
             alignment: start;
