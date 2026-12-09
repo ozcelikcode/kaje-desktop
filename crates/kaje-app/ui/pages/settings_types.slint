@@ -1,0 +1,34 @@
+// Kaje Desktop — Bülten Planı ve Ayarlar sayfaları veri sözleşmesi (Rust tarafı görev 025'te bağlanır)
+
+export struct BulletinRow {
+    id: string,
+    name: string,
+    start: string, // "08:00"
+    end: string,
+    aliases: string, // "SABAH, 08"
+    error: string,
+}
+
+export struct ExceptionChangeRow {
+    // "add" | "remove" | "reschedule"
+    kind: string,
+    bulletin-id: string,
+    name: string,
+    start: string,
+    end: string,
+    error: string,
+}
+
+export struct ExceptionRow {
+    date: string, // "23.04.2026"
+    weekday-label: string,
+    changes: [ExceptionChangeRow],
+    error: string,
+}
+
+export struct RepoRootRow {
+    label: string,
+    path: string,
+    network: bool,
+    error: string,
+}

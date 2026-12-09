@@ -1,0 +1,34 @@
+{
+  "current-page": 3,
+  "day-names": [
+    "Pazartesi",
+    "Salı",
+    "Çarşamba",
+    "Perşembe",
+    "Cuma",
+    "Cumartesi",
+    "Pazar"
+  ],
+  "active-day": 6,
+  "today-index": 2,
+  "day-bulletins": [],
+  "bulletin-choices": [
+    "Hayırlı Sabahlar",
+    "Öğle Arası",
+    "Günün İçinden",
+    "Gün Ortası",
+    "Dünya Bülteni",
+    "5 Bülteni",
+    "Ana Haber'e Doğru",
+    "Ana Haber"
+  ],
+  "exceptions": [],
+  "plan-error": "",
+  "schedule-dirty": false,
+  "schedule-status-text": "Kaydedildi 14:32",
+  "schedule-reset-confirm-open": false,
+  "schedule-add-exception-open": false,
+  "schedule-new-exception-date": "",
+  "schedule-scroll-to-exceptions": false,
+  "dark": true
+}

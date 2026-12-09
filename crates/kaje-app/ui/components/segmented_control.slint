@@ -1,0 +1,104 @@
+// Kaje Desktop — Bölümlü seçim kontrolü (shadcn/ui tarzı, yalnız Theme token'ları)
+
+import { Theme } from "../theme.slint";
+
+export component SegmentedControl inherits Rectangle {
+    in property <[string]> options: [];
+    in-out property <int> current-index: 0;
+    in property <bool> enabled: true;
+    in property <string> accessible-name: "";
+    callback selected(int);
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    background: Theme.surface;
+    border-radius: Theme.radius;
+    border-width: Theme.border-width;
+    border-color: Theme.border;
+    opacity: root.enabled ? 1.0 : 0.52;
+
+    HorizontalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-4;
+        alignment: start;
+
+        for option[idx] in root.options : Rectangle {
+            private property <bool> is-selected: root.current-index == idx;
+            private property <bool> is-hovered: seg-touch.has-hover && root.enabled;
+            private property <bool> is-focused: seg-focus.has-focus && root.enabled;
+
+            min-height: Theme.control-height;
+            min-width: max(Theme.control-height, seg-label.preferred-width + Theme.space-24);
+            border-radius: Theme.radius-sm;
+            background: is-selected
+                ? Theme.bg
+                : (is-hovered ? Theme.surface-hover : transparent);
+            border-width: is-focused
+                ? Theme.focus-ring
+                : (is-selected ? Theme.border-width : 0px);
+            border-color: is-focused
+                ? Theme.accent
+                : (is-selected ? Theme.border-strong : transparent);
+
+            animate background, border-color {
+                duration: Theme.motion-fast;
+            }
+
+            accessible-role: radio-button;
+            accessible-label: option;
+            accessible-checked: is-selected;
+            accessible-enabled: root.enabled;
+            accessible-action-default => {
+                if (root.enabled) {
+                    root.current-index = idx;
+                    root.selected(idx);
+                }
+            }
+
+            seg-focus := FocusScope {
+                enabled: root.enabled;
+                key-pressed(event) => {
+                    if (event.text == Key.Return || event.text == " ") {
+                        root.current-index = idx;
+                        root.selected(idx);
+                        return accept;
+                    }
+                    if (event.text == Key.LeftArrow && idx > 0) {
+                        root.current-index = idx - 1;
+                        root.selected(idx - 1);
+                        return accept;
+                    }
+                    if (event.text == Key.RightArrow && idx + 1 < root.options.length) {
+                        root.current-index = idx + 1;
+                        root.selected(idx + 1);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            seg-touch := TouchArea {
+                enabled: root.enabled;
+                mouse-cursor: root.enabled ? pointer : default;
+                clicked => {
+                    seg-focus.focus();
+                    root.current-index = idx;
+                    root.selected(idx);
+                }
+            }
+
+            seg-label := Text {
+                x: Theme.space-12;
+                y: 0px;
+                width: parent.width - Theme.space-24;
+                height: parent.height;
+                text: option;
+                color: is-selected ? Theme.text : Theme.text-muted;
+                font-size: Theme.font-body;
+                font-weight: is-selected ? Theme.weight-semibold : Theme.weight-regular;
+                vertical-alignment: center;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}

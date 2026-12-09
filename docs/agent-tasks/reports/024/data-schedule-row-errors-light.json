@@ -1,0 +1,123 @@
+{
+  "current-page": 3,
+  "day-names": [
+    "Pazartesi",
+    "Salı",
+    "Çarşamba",
+    "Perşembe",
+    "Cuma",
+    "Cumartesi",
+    "Pazar"
+  ],
+  "active-day": 2,
+  "today-index": 2,
+  "day-bulletins": [
+    {
+      "id": "sabah",
+      "name": "Hayırlı Sabahlar",
+      "start": "08:00",
+      "end": "10:50",
+      "aliases": "HAYIRLI SABAHLAR, SABAH, 08, 8",
+      "error": ""
+    },
+    {
+      "id": "ogle",
+      "name": "Öğle Arası",
+      "start": "12:00",
+      "end": "12:25",
+      "aliases": "ÖĞLE ARASI, OGLEN, 12, 12 BÜLTENİ",
+      "error": ""
+    },
+    {
+      "id": "gunun-icinden",
+      "name": "Günün İçinden",
+      "start": "14:40",
+      "end": "13:00",
+      "aliases": "GÜNÜN İÇİNDEN, 13, 13 SIRALAMA",
+      "error": "Başlangıç bitişten önce olmalı"
+    },
+    {
+      "id": "gun-ortasi",
+      "name": "Gün Ortası",
+      "start": "15:00",
+      "end": "15:25",
+      "aliases": "GÜN ORTASI, 15, 15 SIRALAMA",
+      "error": ""
+    },
+    {
+      "id": "dunya",
+      "name": "Dünya Bülteni",
+      "start": "16:00",
+      "end": "16:25",
+      "aliases": "DÜNYA BÜLTENİ, DÜNYA, 16, 16 SIRALAMA",
+      "error": ""
+    },
+    {
+      "id": "bes",
+      "name": "5 Bülteni",
+      "start": "17:00",
+      "end": "17:25",
+      "aliases": "5 BÜLTENİ, 17, 17 SIRALAMA",
+      "error": ""
+    },
+    {
+      "id": "ana-habere-dogru",
+      "name": "Ana Haber'e Doğru",
+      "start": "18:30",
+      "end": "19:15",
+      "aliases": "ANA HABERE DOĞRU, ANA HABERE, 18, 18 SIRALAMA",
+      "error": "Ana Haber ile çakışıyor"
+    },
+    {
+      "id": "ana-haber",
+      "name": "Ana Haber",
+      "start": "19:00",
+      "end": "19:50",
+      "aliases": "ANA HABER, 19, ANA HABER SIRALAMA",
+      "error": ""
+    }
+  ],
+  "bulletin-choices": [
+    "Hayırlı Sabahlar",
+    "Öğle Arası",
+    "Günün İçinden",
+    "Gün Ortası",
+    "Dünya Bülteni",
+    "5 Bülteni",
+    "Ana Haber'e Doğru",
+    "Ana Haber"
+  ],
+  "exceptions": [
+    {
+      "date": "23.04.2026",
+      "weekday-label": "Perşembe",
+      "error": "",
+      "changes": [
+        {
+          "kind": "add",
+          "bulletin-id": "23-nisan-ozel",
+          "name": "23 Nisan Özel Yayını",
+          "start": "10:00",
+          "end": "11:30",
+          "error": ""
+        },
+        {
+          "kind": "reschedule",
+          "bulletin-id": "ogle",
+          "name": "Öğle Arası",
+          "start": "12:30",
+          "end": "12:55",
+          "error": ""
+        }
+      ]
+    }
+  ],
+  "plan-error": "Kaydetmeden önce bülten saatlerindeki 2 hatayı düzeltin.",
+  "schedule-dirty": true,
+  "schedule-status-text": "",
+  "schedule-reset-confirm-open": false,
+  "schedule-add-exception-open": false,
+  "schedule-new-exception-date": "",
+  "schedule-scroll-to-exceptions": false,
+  "dark": false
+}
