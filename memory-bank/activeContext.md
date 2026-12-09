@@ -32,4 +32,4 @@ Proje iskeleti kuruldu: AGENTS.md, memory-bank, ADR-0001, eski kaynak `legacy/we
 - Doğru (beklenen) XML örnekleri.
 
 - Karışma ağırlıkları tek gerçek örnekle ayarlandı; yeni gerçek karışma örnekleri gelince yeniden ayarla (016 raporu).
-- Sıradaki: 014 bağlama (GPT 6.2 Sol high).
+- Faz 4 bitti. Açık: Windows'ta .exe ile elle deneme (diyalog, pano, kilitli XML). Risk: farklı klasörlerden aynı adlı haber dosyalarında karışma kararı çakışması (MixFindingId dosya adına bağlı) — Faz 5'te tam yolla düzelt. Sıradaki: Faz 5 Depo.

@@ -28,6 +28,7 @@
 - 2026-12-09 — **Faz 4 / 013 oturum modeli** (Opus 5.5 medium, task/013-session): `session.rs` RankingSession (uyarı, öneriler, pick_block, manuel KJ D9, özet, filtre); 160 test. İmza sapmaları onaylandı (PickOutcome, SessionError, Clock, aralık dışı Err). Müdür doğruladı.
 - 2026-12-09 — **Faz 4 / 015 sıralama ekranı** (Neon high + fix-1): veri sözleşmesi `ranking_types.slint`, yan panel, öneriler, tüm KJ, manuel KJ, banner'lar, karışma şeridi, DropArea, klavye. Müdür ekran görüntüleriyle kabul etti. main `dfc616a`.
 - 2026-12-09 — **016 karışma tespiti (D20)** (Opus medium; 5 saatlik kota bitince kaldığı yerden sürdü): `mixing.rs` yapısal + içerik + sıralama sinyalleri, AUTO 0,80 / SUGGEST 0,50. 04 Şubat Japonya → Suggest 0,75 (sıralamada Japonya satırı varsa Auto 0,90). Gerçek örneklerde yanlış pozitif yok; 5 sentetik senaryo `tests/fixtures/karisma/`. Session: `mix_findings`, `apply_split`, `reject_split`, `undo_auto_split`. 169 test. Müdür doğruladı.
+- 2026-12-09 — **Faz 4 / 014 bağlama** (GPT 6.2 Sol high): rfd 0.18.0, arboard 3.7.0, tempfile 3.27.0; arka plan okuma, atomik XML yazımı, settings.toml, canlı saat. 178 test. main `b69a760` (test dosya adı NFC/NFD düzeltmesi müdürden). Windows'ta pencere/diyalog/pano elle denenmedi.
 - Değerlendirme: GPT 6.2 Sol ve Opus ikisi de ilk denemede kabul ölçütlerini karşıladı; Hydrogen CI'da bir sürüm davranışını kaçırdı (küçük).
 
 ## Müdür kararları (golden açık noktaları, 2026-12-09)
