@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - name: Configure Git on Windows
+        if: runner.os == 'Windows'
+        run: |
+          git config --system core.longpaths true
+          git config --system core.quotepath false
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Cache Cargo and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --workspace
+
+  build-windows:
+    name: Build Windows release
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - name: Configure Git on Windows
+        run: |
+          git config --system core.longpaths true
+          git config --system core.quotepath false
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Cache Cargo and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release -p kaje-app
+
+      - name: Upload Windows release binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: kaje-desktop-windows-x86_64
+          path: target/release/kaje-desktop.exe
+          if-no-files-found: error

@@ -12,6 +12,10 @@
 - 2026-12-09 — Kullanıcı cevapları işlendi: saat kontrolü UYARI (RET değil), KJ büyük harf, tekrar başlık tek KJ, XML etiket harfi ayardan, `<bulletin>` HH:MM:SS, pdfium onaylı.
 - 2026-12-09 — **Faz 0 / 001 workspace** (GPT 6.2 Sol high, codex): Cargo workspace (resolver 3, edition 2024, Rust 1.100.1), kaje-core / kaje-platform / kaje-app, Slint 1.19.1 fluent. Müdür doğruladı: build, test, clippy -D warnings, fmt, Windows hedefi lib derlemesi, kaje-core'da slint yok. Pencere ekran görüntüsü alınamadı (Remote Control; ekran izni yok) — Faz 3'te ilk arayüz kabulünde yapılacak.
 - 2026-12-09 — **Faz 0 / 002 golden harness** (Opus 5.5 medium): `tools/golden-harness/run.mjs` eski kaje.js'i jsdom'da değiştirmeden çalıştırır; 7 örnek + text_cases.json → `crates/kaje-core/tests/golden/`. Müdür yeniden çalıştırdı: deterministik, legacy değişmedi. 04 Şubat: 23/23 satır eşleşti, 64 XML öğesi.
+- 2026-12-09 — **Faz 0 / 005 CI** (Hydrogen high, agy): `.github/workflows/ci.yml` (windows+macos: fmt, clippy, test; Windows release exe artifact). Müdür düzeltmesi: `rustup show` → `rustup toolchain install` (rustup ≥1.28 otomatik kurmuyor). Action sürümleri gh api ile doğrulandı. İlk gerçek koşu push sonrası kontrol edilecek.
+- 2026-12-09 — **Faz 1 / 003 metin yardımcıları** (Opus 5.5 medium, worktree task/003-text): `text.rs` — 567 golden vaka 0 fark, 43 birim test; `tr_upper` (yeni). Müdür doğruladı.
+- 2026-12-09 — **Faz 1 / 004 DOCX okuyucu** (GPT 6.2 Sol high, worktree task/004-docx): `docx.rs` (zip 9.9.0 + roxmltree 0.21.2) — 7 örnekte 654 paragraf mammoth golden ile 0 fark; 64 MiB / 1M düğüm sınırı. Müdür doğruladı.
+- Değerlendirme: GPT 6.2 Sol ve Opus ikisi de ilk denemede kabul ölçütlerini karşıladı; Hydrogen CI'da bir sürüm davranışını kaçırdı (küçük).
 
 ## Müdür kararları (golden açık noktaları, 2026-12-09)
 - Dosya adında bülten yoksa `<bulletin>` = yükleme anındaki **beklenen bültenin** başlangıç saati (12:32'de yüklenirse 13:00:00).
