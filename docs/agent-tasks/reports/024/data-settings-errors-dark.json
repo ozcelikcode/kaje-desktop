@@ -1,0 +1,34 @@
+{
+  "current-page": 4,
+  "repo-roots": [
+    {
+      "label": "Yerel Depo",
+      "path": "C:\\Kullanicilar\\Operator\\Belgeler\\KajeDepo",
+      "network": false,
+      "error": ""
+    },
+    {
+      "label": "Yedek Ağ",
+      "path": "",
+      "network": true,
+      "error": "Depo klasör yolu boş olamaz; geçerli bir yerel veya UNC yolu seçin."
+    }
+  ],
+  "folder-template": "{yıl}/{bilinmeyen}/{gün}/{bülten}",
+  "month-names": true,
+  "settings-template-preview": "",
+  "template-error": "Geçersiz değişken: {bilinmeyen}. İzin verilenler: {yıl}, {ay}, {gün}, {bülten}, {tür}.",
+  "xml-output-path": "cikti\\haberler.xml",
+  "xml-output-error": "XML çıktı dosyası mutlak (tam) yol olmalıdır (ör. C:\\...\\cikti.xml).",
+  "xml-type": "KJ",
+  "tag-uppercase": false,
+  "theme-index": 0,
+  "rescan-minutes": "5000",
+  "rescan-error": "Yeniden tarama sıklığı 0 ile 1440 dakika arasında olmalıdır.",
+  "settings-dirty": true,
+  "settings-status-text": "",
+  "config-warning": "",
+  "version-label": "Kaje Desktop 0.1.0-beta",
+  "settings-scroll-to-about": false,
+  "dark": true
+}
