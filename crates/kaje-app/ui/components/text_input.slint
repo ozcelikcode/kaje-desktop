@@ -36,6 +36,7 @@ export component TextInput inherits VerticalLayout {
     }
 
     box := Rectangle {
+        min-width: 0px;
         min-height: Theme.control-height;
         border-radius: Theme.radius;
         background: root.enabled ? Theme.bg : Theme.surface;
@@ -67,6 +68,7 @@ export component TextInput inherits VerticalLayout {
 
             Rectangle {
                 horizontal-stretch: 1;
+                min-width: 0px;
                 clip: true;
 
                 if root.text == "" && root.placeholder != "" : Text {

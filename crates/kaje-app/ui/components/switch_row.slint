@@ -1,0 +1,114 @@
+// Kaje Desktop — Anahtar (toggle switch) satırı (≥ 32 px hedef, 2 px accent odak halkası)
+
+import { Theme } from "../theme.slint";
+
+export component SwitchRow inherits Rectangle {
+    in property <string> label: "";
+    in property <string> description: "";
+    in-out property <bool> checked: false;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+
+    private property <bool> is-hovered: switch-touch.has-hover && root.enabled;
+    private property <bool> is-focused: switch-focus.has-focus && root.enabled;
+
+    min-height: Theme.control-height;
+    background: transparent;
+    border-radius: Theme.radius;
+    opacity: root.enabled ? 1.0 : 0.52;
+
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-description: root.description;
+    accessible-checked: root.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+
+    switch-focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.checked = !root.checked;
+                root.toggled(root.checked);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    switch-touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            switch-focus.focus();
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+
+    HorizontalLayout {
+        spacing: Theme.space-16;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Theme.space-4;
+
+            Text {
+                text: root.label;
+                color: Theme.text;
+                font-size: Theme.font-body;
+                font-weight: Theme.weight-medium;
+                wrap: word-wrap;
+            }
+
+            if root.description != "" : Text {
+                text: root.description;
+                color: Theme.text-muted;
+                font-size: Theme.font-caption;
+                wrap: word-wrap;
+            }
+        }
+
+        // Anahtar kapsayıcısı (≥ 32 px tıklama yüksekliği)
+        VerticalLayout {
+            alignment: center;
+            min-height: Theme.control-height;
+
+            Rectangle {
+                width: Theme.control-height + Theme.space-8;
+                height: Theme.icon-lg + Theme.space-4;
+                border-radius: Theme.radius;
+                background: root.checked ? Theme.accent : Theme.surface;
+                border-width: root.is-focused ? Theme.focus-ring : Theme.border-width;
+                border-color: root.is-focused
+                    ? Theme.accent
+                    : (root.checked ? Theme.accent : (root.is-hovered ? Theme.border-strong : Theme.border));
+
+                animate background, border-color {
+                    duration: Theme.motion-fast;
+                }
+
+                Rectangle {
+                    width: Theme.icon-md;
+                    height: Theme.icon-md;
+                    y: (parent.height - self.height) / 2;
+                    x: root.checked
+                        ? parent.width - self.width - Theme.space-4
+                        : Theme.space-4;
+                    border-radius: Theme.radius-sm;
+                    background: root.checked ? Theme.bg : Theme.text-muted;
+
+                    animate x {
+                        duration: Theme.motion-fast;
+                    }
+                }
+            }
+        }
+    }
+}
