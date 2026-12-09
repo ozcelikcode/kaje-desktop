@@ -3,7 +3,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc,
-        atomic::{AtomicI32, Ordering},
+        atomic::{AtomicI32, AtomicUsize, Ordering},
         mpsc,
     },
     thread,
@@ -11,6 +11,7 @@ use std::{
 };
 
 use kaje_core::lock::REFRESH_INTERVAL;
+use kaje_platform::Settings;
 use rfd::AsyncFileDialog;
 use slint::{ComponentHandle, Model, Timer, TimerMode, Weak, winit_030::WinitWindowAccessor};
 
@@ -18,11 +19,7 @@ use super::{
     Command, Repository,
     view::{View, edit_line},
 };
-use crate::{
-    AppWindow,
-    actions::{load_settings, log_failure},
-    ranking_view::slint_index,
-};
+use crate::{AppWindow, actions::log_failure, ranking_view::slint_index};
 
 enum Job {
     Command(Command),
@@ -32,7 +29,13 @@ enum Job {
 }
 
 #[derive(Clone)]
-struct Sender(mpsc::Sender<Job>, Arc<AtomicI32>);
+struct Sender(mpsc::Sender<Job>, Arc<Pending>);
+
+#[derive(Default)]
+struct Pending {
+    selection: AtomicI32,
+    reloads: AtomicUsize,
+}
 
 // Slint aynı çift tıklamada hem select-entry hem open-entry gönderebilir.
 const NO_SELECTION_JOB: i32 = -1;
@@ -49,12 +52,12 @@ impl Sender {
     fn request(&self, window: &AppWindow, command: Command) {
         if window.get_repo_busy()
             && !matches!(command, Command::OpenEntry(index) if index >= 0
-                && self.1.compare_exchange(index, PROMOTED_TO_OPEN, Ordering::Relaxed, Ordering::Relaxed).is_ok())
+                && self.1.selection.compare_exchange(index, PROMOTED_TO_OPEN, Ordering::Relaxed, Ordering::Relaxed).is_ok())
         {
             return;
         }
         if let Command::SelectEntry(index) = command {
-            self.1.store(index, Ordering::Relaxed);
+            self.1.selection.store(index, Ordering::Relaxed);
         }
         if !matches!(command, Command::Edit(..)) {
             window.set_repo_busy(true);
@@ -106,8 +109,17 @@ impl Drop for Binding {
     }
 }
 
-pub(crate) fn bind(window: &AppWindow) -> io::Result<Binding> {
-    bind_repository(window, || Repository::from_settings(load_settings().0))
+pub(crate) fn bind(window: &AppWindow, settings: Settings) -> io::Result<Binding> {
+    bind_repository(window, || Repository::from_settings(settings))
+}
+
+pub(crate) fn reload_settings(binding: &Binding, window: &AppWindow, settings: Settings) {
+    binding.sender.1.reloads.fetch_add(1, Ordering::Relaxed);
+    window.set_repo_busy(true);
+    window.set_busy_label("Depo ayarları güncelleniyor…".into());
+    binding
+        .sender
+        .send(window, Job::Command(Command::ReloadSettings(settings)));
 }
 
 pub(super) fn bind_repository(
@@ -116,8 +128,11 @@ pub(super) fn bind_repository(
 ) -> io::Result<Binding> {
     let (worker, jobs) = mpsc::channel();
     let (done, stopped) = mpsc::channel();
-    let sender = Sender(worker, Arc::new(AtomicI32::new(NO_SELECTION_JOB)));
-    let pending_selection = sender.1.clone();
+    let pending = Arc::new(Pending {
+        selection: AtomicI32::new(NO_SELECTION_JOB),
+        ..Pending::default()
+    });
+    let sender = Sender(worker, pending.clone());
     let weak = window.as_weak();
     window.set_repo_busy(true);
     window.set_busy_label("Depo kökleri denetleniyor…".into());
@@ -126,14 +141,15 @@ pub(super) fn bind_repository(
         .spawn(move || {
             let mut repo = initialize();
             let view = View::new(&repo, &repo.start_error);
+            let startup = pending.clone();
             let mut connected = deliver(&weak, move |window| {
                 view.apply(window);
-                window.set_repo_busy(false);
+                window.set_repo_busy(startup.reloads.load(Ordering::Relaxed) != 0);
             });
             while connected {
                 match jobs.recv() {
                     Ok(Job::Command(command)) => {
-                        connected = run(&mut repo, &weak, &pending_selection, command)
+                        connected = run(&mut repo, &weak, &pending, command)
                     }
                     Ok(Job::Page(active)) => {
                         if let Err(error) = repo.change_page(active) {
@@ -199,7 +215,7 @@ fn publish_editing_banner(repo: &Repository, weak: &Weak<AppWindow>) -> bool {
 fn run(
     repo: &mut Repository,
     weak: &Weak<AppWindow>,
-    pending_selection: &Arc<AtomicI32>,
+    pending: &Arc<Pending>,
     command: Command,
 ) -> bool {
     let selects_entry = matches!(command, Command::SelectEntry(_));
@@ -223,17 +239,28 @@ fn run(
             | Command::Refresh
             | Command::Retry
             | Command::Reveal(_)
+            | Command::ReloadSettings(_)
     );
     let renamed_path = rename
         .and_then(|index| usize::try_from(index).ok())
         .and_then(|index| repo.entries.get(index))
         .map(|(entry, _)| entry.path.clone());
 
+    let reload = matches!(command, Command::ReloadSettings(_));
     let result = repo.run(command);
-    let error = result.err().map_or_else(String::new, |error| {
-        log_failure(&format!("Depo işlemi: {error:?}"));
-        error.to_string()
-    });
+    let error = result.err().map_or_else(
+        || {
+            if reload {
+                repo.start_error.clone()
+            } else {
+                String::new()
+            }
+        },
+        |error| {
+            log_failure(&format!("Depo işlemi: {error:?}"));
+            error.to_string()
+        },
+    );
     if let Some((index, requested)) = edit {
         let row = repo
             .draft
@@ -272,10 +299,10 @@ fn run(
     let view = View::new(repo, if inline_error.is_empty() { &error } else { "" });
     let inline_error = inline_error.to_owned();
     let preview_error = repo.preview.error().to_owned();
-    let pending_selection = pending_selection.clone();
+    let pending = pending.clone();
     deliver(weak, move |window| {
         if selects_entry
-            && pending_selection.swap(NO_SELECTION_JOB, Ordering::Relaxed) == PROMOTED_TO_OPEN
+            && pending.selection.swap(NO_SELECTION_JOB, Ordering::Relaxed) == PROMOTED_TO_OPEN
         {
             return;
         }
@@ -289,7 +316,10 @@ fn run(
             });
             window.set_repo_rename_error(inline_error.into());
         }
-        window.set_repo_busy(false);
+        if reload {
+            pending.reloads.fetch_sub(1, Ordering::Relaxed);
+        }
+        window.set_repo_busy(pending.reloads.load(Ordering::Relaxed) != 0);
     })
 }
 

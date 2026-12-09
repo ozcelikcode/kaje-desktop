@@ -84,7 +84,21 @@ impl Engine {
                 .as_ref()
                 .map(|converter| converter as &dyn DocConverter),
         };
-        let report = scan(&self.roots, &mut self.cache, &opts, progress, cancel);
+        // Windows UNC paths are kept in settings on macOS. They must never
+        // be looked up as paths relative to the working directory.
+        let (native, unsupported): (Vec<_>, Vec<_>) = self
+            .roots
+            .iter()
+            .cloned()
+            .partition(|root| root.path.is_absolute());
+        let mut report = scan(&native, &mut self.cache, &opts, progress, cancel);
+        report.unreachable.extend(unsupported.iter().map(|root| {
+            format!(
+                "{} ({}): Windows ağ yolu bu sistemde açılamıyor.",
+                root.label,
+                root.path.display()
+            )
+        }));
         for (path, reason) in &report.skipped {
             log_failure(&format!("Arama taraması: {} — {reason}", path.display()));
         }

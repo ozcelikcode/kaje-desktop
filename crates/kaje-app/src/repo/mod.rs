@@ -6,7 +6,7 @@ mod view;
 #[cfg(test)]
 pub(crate) mod tests;
 
-pub(crate) use actions::bind;
+pub(crate) use actions::{Binding, bind, reload_settings};
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -23,12 +23,12 @@ use kaje_core::{
         self, Entry, FileKind, FolderKind, FolderTemplate, MonthFormat, RepoError, RepoRoot,
         RepoRootKind, TrashItem,
     },
-    schedule::{Clock, SystemClock, expected_bulletin},
+    schedule::{Clock, ScheduleConfig, SystemClock, expected_bulletin},
 };
 use kaje_platform::{PlatformError, Settings, convert_doc_to_docx, open_with_default};
 use thiserror::Error;
 
-use crate::{actions::log_failure, state::default_schedule};
+use crate::actions::log_failure;
 use edit::{Draft, EditError, User};
 use preview::{PdfPreview, Preview, PreviewError};
 
@@ -127,6 +127,7 @@ enum Command {
     ListTrash,
     /// Arama sonucundan gelen dosyanın klasörünü açar ve dosyayı seçer.
     Reveal(PathBuf),
+    ReloadSettings(Settings),
 }
 
 struct RootState {
@@ -136,6 +137,10 @@ struct RootState {
 
 impl RootState {
     fn probe(&mut self) {
+        if !self.root.path.is_absolute() {
+            self.problem = Some("Windows ağ yolu bu sistemde açılamıyor.".into());
+            return;
+        }
         let result = if Settings::is_default_repo_path(&self.root.path) {
             repo::probe_root_with(&self.root, PROBE_TIMEOUT, |path| {
                 fs::create_dir_all(path)?;
@@ -169,77 +174,29 @@ struct Repository {
     user: User,
     template_preview: String,
     start_error: String,
+    pending_roots: Option<Vec<RepoRoot>>,
 }
 
 impl Repository {
     fn from_settings(settings: Settings) -> Self {
-        let roots = settings
-            .repo_roots
-            .into_iter()
-            .enumerate()
-            .map(|(index, item)| {
-                let network = is_unc(&item.path);
-                RepoRoot {
-                    id: index.to_string(),
-                    label: item.label,
-                    path: item.path,
-                    kind: if network {
-                        RepoRootKind::Network
-                    } else {
-                        RepoRootKind::Local
-                    },
-                }
-            })
-            .collect();
         Self::new(
-            roots,
+            configured_roots(&settings),
             &settings.folder_template,
+            month_format(&settings),
             User::current(),
             PdfPreview::installed(),
         )
     }
 
-    fn new(roots: Vec<RepoRoot>, pattern: &str, user: User, pdf: PdfPreview) -> Self {
-        let mut roots: Vec<_> = roots
-            .into_iter()
-            .map(|root| RootState {
-                root,
-                problem: Some("Depo kökü yoklanamadı. Yeniden deneyin.".into()),
-            })
-            .collect();
-        // Bir UNC yoklamasının zaman aşımı diğer kökleri geciktirmesin.
-        for batch in roots.chunks_mut(8) {
-            std::thread::scope(|scope| {
-                for root in batch {
-                    if let Err(error) =
-                        std::thread::Builder::new().spawn_scoped(scope, || root.probe())
-                    {
-                        log_failure(&format!("Depo yoklaması başlatılamadı: {error:?}"));
-                    }
-                }
-            });
-        }
-        let first = roots
-            .iter()
-            .position(|root| root.problem.is_none())
-            .or_else(|| (!roots.is_empty()).then_some(0));
-        let now = SystemClock.now();
-        let schedule = default_schedule();
-        let bulletin = expected_bulletin(now, &schedule.week, &schedule.exceptions)
-            .map_or_else(|| "Bülten".to_owned(), |slot| slot.bulletin.name.clone());
-        let template = FolderTemplate::new(pattern, MonthFormat::Number);
-        let (template_preview, start_error) = match template {
-            Ok(template) => (
-                repo::render(&template, now.date(), &bulletin, FolderKind::News)
-                    .display()
-                    .to_string(),
-                String::new(),
-            ),
-            Err(error) => {
-                log_failure(&format!("Klasör şablonu: {error:?}"));
-                (String::new(), error.to_string())
-            }
-        };
+    fn new(
+        roots: Vec<RepoRoot>,
+        pattern: &str,
+        month_format: MonthFormat,
+        user: User,
+        pdf: PdfPreview,
+    ) -> Self {
+        let roots = probe_roots(roots);
+        let first = first_root(&roots);
         let mut state = Self {
             roots,
             root_index: None,
@@ -256,9 +213,11 @@ impl Repository {
             leases: BTreeSet::new(),
             page_active: true,
             user,
-            template_preview,
-            start_error,
+            template_preview: String::new(),
+            start_error: String::new(),
+            pending_roots: None,
         };
+        state.update_template(pattern, month_format);
         if let Some(first) = first
             && let Err(error) = state.activate_root(first)
         {
@@ -270,6 +229,87 @@ impl Repository {
                 "Depo kökü bulunamadı. Ayar dosyasına bir depo kökü ekleyin.".into();
         }
         state
+    }
+
+    fn update_template(&mut self, pattern: &str, month_format: MonthFormat) {
+        let now = SystemClock.now();
+        let schedule = ScheduleConfig::default();
+        let bulletin = expected_bulletin(now, &schedule.week, &schedule.exceptions)
+            .map_or_else(|| "Bülten".to_owned(), |slot| slot.bulletin.name.clone());
+        let template = FolderTemplate::new(pattern, month_format);
+        let (template_preview, start_error) = match template {
+            Ok(template) => (
+                repo::render(&template, now.date(), &bulletin, FolderKind::News)
+                    .display()
+                    .to_string(),
+                String::new(),
+            ),
+            Err(error) => {
+                log_failure(&format!("Klasör şablonu: {error:?}"));
+                (String::new(), error.to_string())
+            }
+        };
+        self.template_preview = template_preview;
+        if !start_error.is_empty() {
+            self.start_error = start_error;
+        }
+    }
+
+    fn reload_roots(&mut self, roots: Vec<RepoRoot>) -> Result<(), Error> {
+        let active = self.active_root().ok().map(|root| root.root.path.clone());
+        let retained = active.and_then(|path| roots.iter().position(|root| root.path == path));
+        if retained.is_none()
+            && let Err(error) = self.leave_selection()
+        {
+            self.pending_roots = Some(roots);
+            return Err(error);
+        }
+        if roots.iter().eq(self.roots.iter().map(|root| &root.root)) {
+            self.pending_roots = None;
+            return Ok(());
+        }
+        let mut previous = std::mem::take(&mut self.roots);
+        let mut replacement = Vec::with_capacity(roots.len());
+        let mut new = Vec::new();
+        for root in roots {
+            if let Some(index) = previous.iter().position(|item| item.root.path == root.path) {
+                let mut cached = previous.swap_remove(index);
+                cached.root = root;
+                replacement.push(Some(cached));
+            } else {
+                new.push(root);
+                replacement.push(None);
+            }
+        }
+        let mut probed = probe_roots(new).into_iter();
+        self.roots = replacement
+            .into_iter()
+            .filter_map(|cached| cached.or_else(|| probed.next()))
+            .collect();
+        self.pending_roots = None;
+        if let Some(index) = retained {
+            self.root_index = Some(index);
+            return Ok(());
+        }
+        self.root_index = None;
+        self.current = None;
+        self.folders.clear();
+        self.entries.clear();
+        self.trash.clear();
+        self.listing_ready = false;
+        if let Some(index) = first_root(&self.roots) {
+            self.activate_root(index)?;
+        } else {
+            self.start_error = "Depo kökü bulunamadı. Ayarlardan bir depo kökü ekleyin.".into();
+        }
+        Ok(())
+    }
+
+    fn apply_pending_roots(&mut self) -> Result<(), Error> {
+        if let Some(roots) = self.pending_roots.take() {
+            self.reload_roots(roots)?;
+        }
+        Ok(())
     }
 
     fn run(&mut self, command: Command) -> Result<(), Error> {
@@ -377,9 +417,13 @@ impl Repository {
                     return self.refresh_after(Err(error));
                 }
                 let released = self.finish_editor();
-                self.refresh_after(released)
+                self.refresh_after(released)?;
+                self.apply_pending_roots()
             }
-            Command::Discard => self.finish_editor(),
+            Command::Discard => {
+                self.finish_editor()?;
+                self.apply_pending_roots()
+            }
             Command::PdfStep(direction) => {
                 if let (Some(path), Preview::Pdf { page, .. }) =
                     (self.selected.clone(), &self.preview)
@@ -406,6 +450,11 @@ impl Repository {
             Command::Refresh => self.refresh(),
             Command::ListTrash => self.list_trash(),
             Command::Reveal(path) => self.reveal(&path),
+            Command::ReloadSettings(settings) => {
+                self.start_error.clear();
+                self.update_template(&settings.folder_template, month_format(&settings));
+                self.reload_roots(configured_roots(&settings))
+            }
         }
     }
 
@@ -818,14 +867,57 @@ fn directories(entries: impl IntoIterator<Item = Entry>) -> Vec<PathBuf> {
         .collect()
 }
 
-#[cfg(windows)]
-pub(crate) fn is_unc(path: &Path) -> bool {
-    use std::path::{Component, Prefix};
-    matches!(path.components().next(), Some(Component::Prefix(prefix))
-        if matches!(prefix.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..)))
+fn month_format(settings: &Settings) -> MonthFormat {
+    if settings.month_names {
+        MonthFormat::TurkishName
+    } else {
+        MonthFormat::Number
+    }
 }
 
-#[cfg(not(windows))]
-pub(crate) fn is_unc(_: &Path) -> bool {
-    false
+pub(crate) fn configured_roots(settings: &Settings) -> Vec<RepoRoot> {
+    settings
+        .repo_roots
+        .iter()
+        .enumerate()
+        .map(|(index, item)| RepoRoot {
+            id: index.to_string(),
+            label: item.label.clone(),
+            path: item.path.clone(),
+            kind: if kaje_platform::is_unc(&item.path) {
+                RepoRootKind::Network
+            } else {
+                RepoRootKind::Local
+            },
+        })
+        .collect()
+}
+
+fn first_root(roots: &[RootState]) -> Option<usize> {
+    roots
+        .iter()
+        .position(|root| root.problem.is_none())
+        .or_else(|| (!roots.is_empty()).then_some(0))
+}
+
+fn probe_roots(roots: Vec<RepoRoot>) -> Vec<RootState> {
+    let mut roots: Vec<_> = roots
+        .into_iter()
+        .map(|root| RootState {
+            root,
+            problem: Some("Depo kökü yoklanamadı. Yeniden deneyin.".into()),
+        })
+        .collect();
+    // Bir UNC yoklamasının zaman aşımı diğer kökleri geciktirmesin.
+    for batch in roots.chunks_mut(8) {
+        std::thread::scope(|scope| {
+            for root in batch {
+                if let Err(error) = std::thread::Builder::new().spawn_scoped(scope, || root.probe())
+                {
+                    log_failure(&format!("Depo yoklaması başlatılamadı: {error:?}"));
+                }
+            }
+        });
+    }
+    roots
 }
