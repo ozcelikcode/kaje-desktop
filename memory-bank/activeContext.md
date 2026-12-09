@@ -32,4 +32,7 @@ Proje iskeleti kuruldu: AGENTS.md, memory-bank, ADR-0001, eski kaynak `legacy/we
 - Doğru (beklenen) XML örnekleri.
 
 - Karışma ağırlıkları tek gerçek örnekle ayarlandı; yeni gerçek karışma örnekleri gelince yeniden ayarla (016 raporu).
-- Faz 4 bitti. Açık: Windows'ta .exe ile elle deneme (diyalog, pano, kilitli XML). Risk: farklı klasörlerden aynı adlı haber dosyalarında karışma kararı çakışması (MixFindingId dosya adına bağlı) — Faz 5'te tam yolla düzelt. Sıradaki: Faz 5 Depo.
+- Faz 4 bitti. Açık: Windows'ta .exe ile elle deneme (diyalog, pano, kilitli XML). Risk: farklı klasörlerden aynı adlı haber dosyalarında karışma kararı çakışması (MixFindingId dosya adına bağlı) — Faz 5'te tam yolla düzelt. Faz 5 bitti. Sıradaki: Faz 6 KJ indeksi + Arama.
+- Windows elle test listesi (Faz 4–5): dosya diyaloğu, pano, kilitli XML hedefi, UNC erişimi/zaman aşımı, Explorer'dan bırakma, Word açıkken kaydetme, kilit yaşam döngüsü, Word `~$` ad okuma (7 karakter kuralı ve UTF-16 alanı doğrulanmadı), pdfium DLL yükleme, `.doc` dönüşümü (Word zaten açıkken COM mevcut oturumu verirse dönüşüm reddediliyor).
+- Teknik borç: `docx_write.rs` paragraf yürüyüşü `docx.rs` ile tekrarlı (çalışma zamanı indeks kontrolü var) — birleştirilmeli.
+- Ders: brief'te "çekirdeğe dokunma" kuralı GPT'yi tamamen durdurdu; bağlama brieflerinde küçük, eklemeli çekirdek değişikliğine izin ver.
