@@ -1,14 +1,17 @@
 //! İşletim sistemine bağlı Kaje Desktop işlevleri.
 
+pub mod config;
 pub mod open;
 mod settings;
 pub mod word;
 
 use std::{io, path::PathBuf};
 
+pub use config::{ConfigError, ConfigStore, Loaded};
 pub use open::open_with_default;
 pub use settings::{
-    Settings, SettingsError, TagCaseSetting, config_dir, default_output_path, write_atomic,
+    CURRENT_SETTINGS_VERSION, RepoRootSetting, Settings, SettingsError, TagCaseSetting,
+    ThemeSetting, cache_dir, config_dir, default_output_path, write_atomic,
 };
 use thiserror::Error;
 pub use word::convert_doc_to_docx;
