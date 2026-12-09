@@ -12,6 +12,8 @@ publish = false
 slint = "=1.19.1"
 slint-build = "=1.19.1"
 thiserror = "=2.0.21"
+chrono = { version = "=0.4.45", default-features = false, features = ["clock", "std", "serde"] }
+serde = { version = "=1.0.230", features = ["derive"] }
 roxmltree = "=0.21.2"
 serde_json = "=1.0.157"
 unicode-normalization = "=0.1.26"
