@@ -357,3 +357,13 @@ Kullanıcının grafik sistemine verdiği metin buradan gelir: her blok `innerTe
 - Q9 — Yazdır ve "Word olarak kaydet" taşınsın mı?
 - Q10 — DSF "iki taraflı tarama" amacı neydi?
 - Q11 — Gemini anahtarı iptal edildi mi?
+
+---
+
+## 12. Uygulama sırasında eklenen bilinçli değişiklikler (müdür, 2026-12-09)
+- **D-NFC:** `tr_lower`/`tr_upper` girdiyi önce NFC'ye çevirir. Eski JS NFD "Ş"yi `s ` gibi bozuyordu; yeni sürüm doğru harfi korur. DOCX metni pratikte NFC olduğundan golden farkı yok (003 raporu).
+- **D-UPPER:** `tr_upper` yeni; ÜST/ALT KJ XML'e her zaman Türkçe büyük harf yazılır (kullanıcı kararı).
+- **NEL (U+0085):** JS boşluk saymaz; Rust `is_js_whitespace` de saymaz (parite).
+- **Stem (§2.4):** ilk uygun ek kesilir, koşulu tutmayan ek atlanır (`evlerinden`→`evler`) — JS ile aynı.
+- **`parts.upper || line` geri dönüşü:** `split_kj` içinde değil, çağıran modülde (extract/ranking) uygulanacak.
+- **DOCX kalınlık:** run `w:b` → karakter stili (basedOn) → paragraf stili; `Strong` stil adı kalın sayılır. 7 örnekte mammoth ile 0 fark (004 raporu). İç içe liste/numbering.xml çözümü örneklerde yok — risk notu.
