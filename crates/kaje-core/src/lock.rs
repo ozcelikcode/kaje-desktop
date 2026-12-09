@@ -29,6 +29,8 @@ const LOCK_SUFFIX: &str = ".kaje-lock";
 const MAX_LOCK_BYTES: u64 = 64 * 1024;
 const MAX_OWNER_BYTES: u64 = 4 * 1024;
 const MAX_ATTEMPTS: usize = 4;
+/// Geçici çekişme hatası (Windows `PermissionDenied`) için en fazla yeniden deneme.
+const MAX_TRANSIENT_RETRIES: usize = 20;
 
 #[derive(Debug, Error)]
 pub enum LockError {
@@ -130,31 +132,37 @@ pub fn acquire_with(
     };
     // Kilit yalnız atomik oluşturmayla alınır; bayat kilit önce kaldırılır.
     let mut replaced = None;
-    for _ in 0..MAX_ATTEMPTS {
-        if create_with_content(&lock, &info)? {
-            return Ok(replaced.map_or(LockOutcome::Acquired, LockOutcome::Stale));
-        }
-        match read_lock(&lock)? {
-            Stored::Missing => {}
-            Stored::Valid(existing) if existing.is_owned_by(user, machine) => {
-                info.started_at = existing.started_at;
-                replace_with_content(&lock, &info)?;
-                return Ok(LockOutcome::Acquired);
+    let mut attempts = 0;
+    let mut transient = 0;
+    while attempts < MAX_ATTEMPTS {
+        match try_acquire(
+            &lock,
+            &mut info,
+            user,
+            machine,
+            now,
+            stale_after,
+            &mut replaced,
+        ) {
+            Ok(Some(outcome)) => return Ok(outcome),
+            Ok(None) => attempts += 1,
+            Err(error) if is_transient(&error) && transient < MAX_TRANSIENT_RETRIES => {
+                transient += 1;
+                backoff(transient);
             }
-            Stored::Valid(existing) if !existing.is_stale(now, stale_after) => {
-                return Ok(LockOutcome::HeldBy(existing));
-            }
-            Stored::Valid(existing) => {
-                if take_away(&lock, Some(&existing.token))? {
-                    replaced = Some(existing);
-                }
-            }
-            Stored::Corrupt => {
-                take_away(&lock, None)?;
-            }
+            Err(error) => return Err(error),
         }
     }
-    match read_lock(&lock)? {
+    let stored = loop {
+        match read_lock(&lock) {
+            Err(error) if is_transient(&error) && transient < MAX_TRANSIENT_RETRIES => {
+                transient += 1;
+                backoff(transient);
+            }
+            other => break other?,
+        }
+    };
+    match stored {
         Stored::Valid(existing) if existing.token == info.token => Ok(LockOutcome::Acquired),
         Stored::Valid(existing) => Ok(LockOutcome::HeldBy(existing)),
         Stored::Missing | Stored::Corrupt => Err(LockError::Io {
@@ -162,6 +170,56 @@ pub fn acquire_with(
             source: io::Error::other("kilit sürekli değişiyor"),
         }),
     }
+}
+
+/// Tek deneme: sonuç kesinse `Some`, kilit arada değiştiyse `None` (yeniden dene).
+fn try_acquire(
+    lock: &Path,
+    info: &mut LockInfo,
+    user: &str,
+    machine: &str,
+    now: NaiveDateTime,
+    stale_after: TimeDelta,
+    replaced: &mut Option<LockInfo>,
+) -> Result<Option<LockOutcome>, LockError> {
+    if create_with_content(lock, info)? {
+        return Ok(Some(
+            replaced
+                .take()
+                .map_or(LockOutcome::Acquired, LockOutcome::Stale),
+        ));
+    }
+    match read_lock(lock)? {
+        Stored::Missing => {}
+        Stored::Valid(existing) if existing.is_owned_by(user, machine) => {
+            info.started_at = existing.started_at;
+            replace_with_content(lock, info)?;
+            return Ok(Some(LockOutcome::Acquired));
+        }
+        Stored::Valid(existing) if !existing.is_stale(now, stale_after) => {
+            return Ok(Some(LockOutcome::HeldBy(existing)));
+        }
+        Stored::Valid(existing) => {
+            if take_away(lock, Some(&existing.token))? {
+                *replaced = Some(existing);
+            }
+        }
+        Stored::Corrupt => {
+            take_away(lock, None)?;
+        }
+    }
+    Ok(None)
+}
+
+/// Windows'ta başka bir süreç kilit dosyasını o anda yeniden adlandırırken ya da silerken
+/// (silme beklemede) açma/oluşturma `PermissionDenied` döner; bu bir çekişmedir, kısa
+/// beklemeyle yeniden denenir.
+fn is_transient(error: &LockError) -> bool {
+    matches!(error, LockError::Io { source, .. } if source.kind() == io::ErrorKind::PermissionDenied)
+}
+
+fn backoff(attempt: usize) {
+    std::thread::sleep(std::time::Duration::from_millis(5 * attempt as u64));
 }
 
 /// Bayat ya da bozuk kilidi atomik olarak kenara alır ve siler. Bu arada başkası yeni bir
