@@ -1,0 +1,97 @@
+name: Windows beta release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release-windows:
+    name: Publish Windows x64 beta
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    env:
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: 'true'
+      EXE_PATH: target/x86_64-pc-windows-msvc/release/kaje-desktop.exe
+    concurrency:
+      group: windows-release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Require a version tag
+        run: |
+          if ($env:GITHUB_REF_TYPE -ne 'tag' -or $env:GITHUB_REF_NAME -notlike 'v*') {
+            throw 'Bir v* sürüm etiketi seçin.'
+          }
+
+      - name: Checkout tagged source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+
+      - name: Cache Cargo and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Match tag to package version
+        run: |
+          $metadata = cargo metadata --format-version 1 --no-deps --locked | ConvertFrom-Json
+          $version = ($metadata.packages | Where-Object name -eq 'kaje-app').version
+          if ($env:GITHUB_REF_NAME -cne "v$version") {
+            throw "Etiket kaje-app sürümüyle eşleşmiyor. Beklenen etiket v$version."
+          }
+          "ZIP_PATH=$(Join-Path 'dist' "KajeDesktop-$version-win-x64.zip")" >> $env:GITHUB_ENV
+
+      - name: Run Windows tests
+        run: cargo test --workspace --locked
+
+      - name: Build Windows release binary
+        env:
+          CARGO_BUILD_TARGET: x86_64-pc-windows-msvc
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release -p kaje-app --locked
+
+      - name: Verify embedded Windows version information
+        run: |
+          $info = [Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path $env:EXE_PATH).Path)
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          if ($info.FileVersion -cne $version -or $info.ProductVersion -cne $version -or
+              $info.ProductName -cne 'Kaje Desktop' -or $info.FileDescription -cne 'KJ sıralama ve arama' -or
+              $info.CompanyName) {
+            throw 'Windows sürüm bilgileri beklenen değerlerle eşleşmiyor.'
+          }
+
+      - name: Install license generator
+        run: cargo install cargo-about --version '=0.9.3' --locked
+
+      - name: Fetch locked dependencies for license scanning
+        run: cargo fetch --locked
+
+      - name: Generate third-party license notices
+        run: |
+          $notices = Join-Path $env:RUNNER_TEMP 'THIRD_PARTY_LICENSES.html'
+          cargo about generate --locked --offline --fail --output-file $notices packaging/about.hbs
+
+      - name: Package portable Windows ZIP
+        env:
+          PDFIUM_URL: https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8179/pdfium-win-x64.tgz
+          PDFIUM_SHA256: 836a77c9053f624839c66010cddea7b675628a36b8831d2330178bb169d241b6
+        run: |
+          $notices = Join-Path $env:RUNNER_TEMP 'THIRD_PARTY_LICENSES.html'
+          python packaging/windows/package.py $env:EXE_PATH $notices $env:ZIP_PATH
+
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME $env:ZIP_PATH --verify-tag --prerelease --title "Kaje Desktop $env:GITHUB_REF_NAME" --notes-file packaging/release-notes-beta.md

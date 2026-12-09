@@ -1,0 +1,16 @@
+Kaje Desktop — Windows x64 beta
+
+ZIP'in tamamını bir klasöre çıkarın. Bu klasörde kaje-desktop.exe dosyasını çalıştırın. pdfium.dll aynı klasörde kalmalıdır.
+
+Beta sürümü imzasızdır. GitHub Releases'tan indirdiğiniz kopyada Windows SmartScreen uyarısı çıkarsa “Ek bilgi” → “Yine de çalıştır” seçeneğini kullanın.
+
+Ayarlar ve günlük
+
+Ayarlar: %APPDATA%\KajeDesktop\settings.toml
+Günlük: %APPDATA%\KajeDesktop\kaje.log
+Hata bildirirken kaje.log dosyasını ekleyin.
+
+Made with Slint — Arayüz Slint ile geliştirildi. https://slint.dev/
+Üçüncü taraf lisansları: THIRD_PARTY_LICENSES.html ve licenses klasörü.
+
+Bilinen eksikler
