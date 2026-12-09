@@ -1,13 +1,126 @@
+// Kaje Desktop — Ana uygulama penceresi (kabuk, sol gezinme, 5 sayfa, klavye kısayolları)
+
+import { Theme } from "theme.slint";
+import { SideNav } from "components/side_nav.slint";
+import { RankingPage } from "pages/ranking_page.slint";
+import { SearchPage } from "pages/search_page.slint";
+import { RepoPage } from "pages/repo_page.slint";
+import { SchedulePage } from "pages/schedule_page.slint";
+import { SettingsPage } from "pages/settings_page.slint";
+
+export { Theme }
+
 export component AppWindow inherits Window {
     title: "Kaje Desktop";
-    preferred-width: 480px;
-    preferred-height: 270px;
+    min-width: Theme.min-window-width;
+    min-height: Theme.min-window-height;
+    preferred-width: Theme.default-window-width;
+    preferred-height: Theme.default-window-height;
+    background: Theme.bg;
 
-    Text {
+    in-out property <int> current-page: 0;
+    in-out property <bool> dark <=> Theme.dark;
+    in-out property <string> ranking-state: "loaded";
+    in-out property <bool> ranking-warning: false;
+    in-out property <bool> ranking-inspector: false;
+
+    callback open-file-requested;
+    callback copy-xml-requested;
+
+    forward-focus: key-handler;
+
+    key-handler := FocusScope {
         width: parent.width;
         height: parent.height;
-        text: "Kaje Desktop — iskelet";
-        horizontal-alignment: center;
-        vertical-alignment: center;
+
+        key-pressed(event) => {
+            if (event.modifiers.control) {
+                if (event.text == "1") {
+                    root.current-page = 0;
+                    return accept;
+                }
+                if (event.text == "2") {
+                    root.current-page = 1;
+                    return accept;
+                }
+                if (event.text == "3") {
+                    root.current-page = 2;
+                    return accept;
+                }
+                if (event.text == "4") {
+                    root.current-page = 3;
+                    return accept;
+                }
+                if (event.text == "5") {
+                    root.current-page = 4;
+                    return accept;
+                }
+                if (event.text == "k" || event.text == "K") {
+                    root.current-page = 1;
+                    return accept;
+                }
+                if (event.text == "o" || event.text == "O") {
+                    root.open-file-requested();
+                    return accept;
+                }
+                if (event.modifiers.shift && (event.text == "c" || event.text == "C")) {
+                    root.copy-xml-requested();
+                    return accept;
+                }
+            }
+            reject
+        }
+
+        HorizontalLayout {
+            width: parent.width;
+            height: parent.height;
+            spacing: 0px;
+
+            SideNav {
+                current-page <=> root.current-page;
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.bg;
+
+                if root.current-page == 0 : RankingPage {
+                    width: parent.width;
+                    height: parent.height;
+                    demo-state <=> root.ranking-state;
+                    has-bulletin-warning <=> root.ranking-warning;
+                    inspector-open <=> root.ranking-inspector;
+                    add-news-file => {
+                        root.open-file-requested();
+                    }
+                    add-ranking-file => {
+                        root.open-file-requested();
+                    }
+                    copy-xml => {
+                        root.copy-xml-requested();
+                    }
+                }
+
+                if root.current-page == 1 : SearchPage {
+                    width: parent.width;
+                    height: parent.height;
+                }
+
+                if root.current-page == 2 : RepoPage {
+                    width: parent.width;
+                    height: parent.height;
+                }
+
+                if root.current-page == 3 : SchedulePage {
+                    width: parent.width;
+                    height: parent.height;
+                }
+
+                if root.current-page == 4 : SettingsPage {
+                    width: parent.width;
+                    height: parent.height;
+                }
+            }
+        }
     }
 }

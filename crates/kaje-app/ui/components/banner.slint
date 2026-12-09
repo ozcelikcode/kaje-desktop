@@ -1,0 +1,103 @@
+// Kaje Desktop — Satır içi uyarı/bilgi şeridi (akışı kesmeyen, modal olmayan)
+
+import { Theme } from "../theme.slint";
+import { Icon } from "icons.slint";
+import { Button } from "button.slint";
+
+export component Banner inherits Rectangle {
+    // "warning" | "danger" | "success" | "info"
+    in property <string> variant: "warning";
+    in property <string> message: "";
+    in property <string> detail: "";
+    in property <string> action-label: "";
+    in property <bool> dismissible: false;
+    callback action-clicked;
+    callback dismissed;
+
+    private property <color> tone-color: root.variant == "danger"
+        ? Theme.danger
+        : (root.variant == "success"
+            ? Theme.success
+            : (root.variant == "info" ? Theme.accent : Theme.warning));
+
+    private property <string> icon-name: root.variant == "danger"
+        ? "danger"
+        : (root.variant == "success"
+            ? "check"
+            : (root.variant == "info" ? "info" : "warning"));
+
+    vertical-stretch: 0;
+    min-height: Theme.row-height;
+    background: root.variant == "danger"
+        ? Theme.danger-soft
+        : (root.variant == "success"
+            ? Theme.success-soft
+            : (root.variant == "info" ? Theme.accent-soft : Theme.warning-soft));
+    border-width: Theme.border-width;
+    border-color: root.variant == "danger"
+        ? Theme.danger-border
+        : (root.variant == "success"
+            ? Theme.success-border
+            : (root.variant == "info" ? Theme.accent-border : Theme.warning-border));
+    border-radius: Theme.radius;
+
+    HorizontalLayout {
+        padding-left: Theme.space-12;
+        padding-right: Theme.space-12;
+        padding-top: Theme.space-8;
+        padding-bottom: Theme.space-8;
+        spacing: Theme.space-8;
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                name: root.icon-name;
+                size: Theme.icon-md;
+                icon-color: root.tone-color;
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Theme.space-4;
+
+            Text {
+                text: root.message;
+                color: Theme.text;
+                font-size: Theme.font-body;
+                font-weight: Theme.weight-medium;
+                wrap: word-wrap;
+            }
+
+            if root.detail != "" : Text {
+                text: root.detail;
+                color: Theme.text-muted;
+                font-size: Theme.font-caption;
+                wrap: word-wrap;
+            }
+        }
+
+        if root.action-label != "" : VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.action-label;
+                variant: "secondary";
+                clicked => {
+                    root.action-clicked();
+                }
+            }
+        }
+
+        if root.dismissible : VerticalLayout {
+            alignment: center;
+            Button {
+                icon: "x";
+                variant: "ghost";
+                clicked => {
+                    root.dismissed();
+                }
+            }
+        }
+    }
+}

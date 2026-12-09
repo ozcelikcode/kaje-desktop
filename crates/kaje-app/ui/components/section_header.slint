@@ -1,0 +1,62 @@
+// Kaje Desktop — Bölüm ve sütun başlığı (tek tip nötr hiyerarşi, 1 px ayraç)
+
+import { Theme } from "../theme.slint";
+
+export component SectionHeader inherits Rectangle {
+    in property <string> title: "";
+    in property <string> subtitle: "";
+    in property <bool> show-divider: true;
+    // "normal" | "danger" | "warning" | "success" — yalnız XML durum başlığı gibi gerçek durum için
+    in property <string> subtitle-tone: "normal";
+
+    min-height: Theme.header-height;
+    background: Theme.bg;
+
+    if root.show-divider : Rectangle {
+        x: 0px;
+        y: parent.height - Theme.border-width;
+        width: parent.width;
+        height: Theme.border-width;
+        background: Theme.border;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.space-12;
+        padding-right: Theme.space-12;
+        padding-top: Theme.space-8;
+        padding-bottom: Theme.space-8;
+        spacing: Theme.space-8;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Theme.space-4;
+
+            Text {
+                text: root.title;
+                color: Theme.text;
+                font-size: Theme.font-body;
+                font-weight: Theme.weight-semibold;
+                overflow: elide;
+            }
+
+            if root.subtitle != "" : Text {
+                text: root.subtitle;
+                color: root.subtitle-tone == "danger"
+                    ? Theme.danger
+                    : (root.subtitle-tone == "warning"
+                        ? Theme.warning
+                        : (root.subtitle-tone == "success" ? Theme.success : Theme.text-muted));
+                font-size: Theme.font-caption;
+                font-weight: root.subtitle-tone == "normal" ? Theme.weight-regular : Theme.weight-medium;
+                overflow: elide;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.space-8;
+            alignment: center;
+            @children
+        }
+    }
+}

@@ -1,0 +1,106 @@
+// Kaje Desktop — Düğme bileşeni (primary / secondary / ghost / danger)
+
+import { Theme } from "../theme.slint";
+import { Icon } from "icons.slint";
+
+export component Button inherits Rectangle {
+    in property <string> text: "";
+    // "primary" | "secondary" | "ghost" | "danger"
+    in property <string> variant: "secondary";
+    in property <string> icon: "";
+    in property <bool> enabled: true;
+    in property <bool> force-focus: false;
+    callback clicked;
+
+    private property <bool> hovered: touch.has-hover && root.enabled;
+    private property <bool> pressed: touch.pressed && root.enabled;
+    private property <bool> focused: (focus-scope.has-focus || root.force-focus) && root.enabled;
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-height: Theme.control-height;
+    min-width: max(Theme.control-height, content.preferred-width);
+    border-radius: Theme.radius;
+    background: root.variant == "primary"
+        ? (root.pressed ? Theme.primary-pressed : (root.hovered ? Theme.primary-hover : Theme.primary))
+        : (root.variant == "danger"
+            ? (root.pressed ? Theme.danger-pressed : (root.hovered ? Theme.danger-hover : Theme.danger))
+            : (root.variant == "ghost"
+                ? (root.pressed ? Theme.surface-active : (root.hovered ? Theme.surface-hover : transparent))
+                : (root.pressed ? Theme.surface-active : (root.hovered ? Theme.surface : Theme.bg))));
+
+    border-width: root.focused
+        ? Theme.focus-ring
+        : (root.variant == "secondary" ? Theme.border-width : 0px);
+    border-color: root.focused
+        ? Theme.accent
+        : (root.variant == "secondary"
+            ? (root.hovered ? Theme.border-strong : Theme.border)
+            : transparent);
+
+    opacity: root.enabled ? 1.0 : 0.48;
+
+    animate background, border-color {
+        duration: Theme.motion-fast;
+    }
+
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+
+    property <color> fg-color: root.variant == "primary"
+        ? Theme.primary-fg
+        : (root.variant == "danger" ? Theme.danger-fg : Theme.text);
+
+    focus-scope := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            focus-scope.focus();
+            root.clicked();
+        }
+    }
+
+    content := HorizontalLayout {
+        padding-left: root.text != "" ? Theme.space-12 : Theme.space-8;
+        padding-right: root.text != "" ? Theme.space-12 : Theme.space-8;
+        padding-top: Theme.space-4;
+        padding-bottom: Theme.space-4;
+        spacing: Theme.space-8;
+        alignment: center;
+
+        if root.icon != "" : VerticalLayout {
+            alignment: center;
+            Icon {
+                name: root.icon;
+                size: Theme.icon-sm;
+                icon-color: root.fg-color;
+            }
+        }
+
+        if root.text != "" : Text {
+            text: root.text;
+            color: root.fg-color;
+            font-size: Theme.font-body;
+            font-weight: Theme.weight-medium;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}

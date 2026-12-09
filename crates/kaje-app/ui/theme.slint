@@ -1,0 +1,105 @@
+// Kaje Desktop — Tasarım token'ları (docs/DESIGN.md bağlayıcı kaynak)
+// Ham renk ve piksel değerleri yalnızca bu dosyada tanımlanır.
+
+export global Theme {
+    in-out property <bool> dark: false;
+    in-out property <bool> reduced-motion: false;
+
+    // ── Renkler (DESIGN.md) ──────────────────────────────────────────────
+    out property <color> bg: root.dark ? #09090B : #FFFFFF;
+    out property <color> surface: root.dark ? #18181B : #F4F4F5;
+    out property <color> border: root.dark ? #27272A : #E4E4E7;
+    out property <color> text: root.dark ? #FAFAFA : #09090B;
+    out property <color> text-muted: root.dark ? #A1A1AA : #52525B;
+    out property <color> primary: root.dark ? #FAFAFA : #18181B;
+    out property <color> primary-fg: root.bg;
+    out property <color> accent: root.dark ? #3B82F6 : #2563EB;
+    out property <color> success: root.dark ? #22C55E : #15803D;
+    out property <color> warning: root.dark ? #F59E0B : #B45309;
+    out property <color> danger: root.dark ? #EF4444 : #B91C1C;
+
+    // ── Türetilmiş etkileşim ve durum tonları (yalnız yukarıdaki token'lardan) ──
+    out property <color> primary-hover: root.dark ? root.primary.darker(0.12) : root.primary.brighter(0.45);
+    out property <color> primary-pressed: root.dark ? root.primary.darker(0.22) : root.primary.brighter(0.75);
+    out property <color> danger-fg: root.dark ? root.bg : root.bg;
+    out property <color> danger-hover: root.dark ? root.danger.darker(0.14) : root.danger.darker(0.16);
+    out property <color> danger-pressed: root.dark ? root.danger.darker(0.26) : root.danger.darker(0.28);
+
+    out property <color> surface-hover: root.text.with-alpha(root.dark ? 0.06 : 0.04);
+    out property <color> surface-active: root.text.with-alpha(root.dark ? 0.10 : 0.07);
+    out property <color> border-strong: root.text.with-alpha(root.dark ? 0.22 : 0.18);
+
+    out property <color> accent-soft: root.accent.with-alpha(root.dark ? 0.16 : 0.10);
+    out property <color> accent-border: root.accent.with-alpha(root.dark ? 0.40 : 0.28);
+    out property <color> success-soft: root.success.with-alpha(root.dark ? 0.15 : 0.10);
+    out property <color> success-border: root.success.with-alpha(root.dark ? 0.36 : 0.26);
+    out property <color> warning-soft: root.warning.with-alpha(root.dark ? 0.15 : 0.10);
+    out property <color> warning-border: root.warning.with-alpha(root.dark ? 0.38 : 0.28);
+    out property <color> danger-soft: root.danger.with-alpha(root.dark ? 0.15 : 0.09);
+    out property <color> danger-border: root.danger.with-alpha(root.dark ? 0.38 : 0.26);
+
+    out property <color> scrim: root.dark ? root.bg.with-alpha(0.68) : root.text.with-alpha(0.36);
+    out property <color> shadow-popup: root.dark ? root.bg.with-alpha(0.65) : root.text.with-alpha(0.14);
+
+    // ── Yazı ölçeği (DESIGN.md) ──────────────────────────────────────────
+    out property <string> font-mono-family: "Menlo";
+    out property <length> font-caption: 12px;
+    out property <length> font-mono: 13px;
+    out property <length> font-body: 14px;
+    out property <length> font-title: 18px;
+    out property <length> font-display: 24px;
+
+    out property <int> weight-regular: 400;
+    out property <int> weight-medium: 500;
+    out property <int> weight-semibold: 600;
+
+    // ── Boşluk ölçeği (4 px tabanlı: 4, 8, 12, 16, 24, 32, 48) ───────────
+    out property <length> space-4: 4px;
+    out property <length> space-8: 8px;
+    out property <length> space-12: 12px;
+    out property <length> space-16: 16px;
+    out property <length> space-24: 24px;
+    out property <length> space-32: 32px;
+    out property <length> space-48: 48px;
+
+    // ── Biçim ve kontrol ölçüleri (DESIGN.md) ────────────────────────────
+    out property <length> radius-sm: 4px;
+    out property <length> radius: 6px;
+    out property <length> border-width: 1px;
+    out property <length> focus-ring: 2px;
+    out property <length> control-height: 32px;
+    out property <length> row-height: 36px;
+    out property <length> header-height: 48px;
+    out property <length> icon-sm: 14px;
+    out property <length> icon-md: 16px;
+    out property <length> icon-lg: 20px;
+    out property <length> stroke-width: 1.5px;
+
+    // ── Düzen ölçüleri (4 px ızgara) ─────────────────────────────────────
+    out property <length> min-window-width: 1280px;
+    out property <length> min-window-height: 800px;
+    out property <length> default-window-width: 1440px;
+    out property <length> default-window-height: 900px;
+    out property <length> nav-width: 192px;
+    out property <length> nav-indicator-width: 2px;
+    out property <length> col-files-width: 224px;
+    out property <length> col-xml-width: 384px;
+    out property <length> col-num-width: 28px;
+    out property <length> col-time-width: 80px;
+    out property <length> col-type-width: 88px;
+    out property <length> col-status-width: 208px;
+    out property <length> col-name-width: 208px;
+    out property <length> col-date-width: 128px;
+    out property <length> inspector-width: 352px;
+    out property <length> repo-tree-width: 240px;
+    out property <length> repo-preview-width: 320px;
+    out property <length> dialog-width: 448px;
+    out property <length> form-max-width: 672px;
+    out property <length> search-max-width: 928px;
+    out property <length> shadow-blur: 16px;
+    out property <length> shadow-offset-y: 8px;
+
+    // ── Hareket süreleri (DESIGN.md) ─────────────────────────────────────
+    out property <duration> motion-fast: root.reduced-motion ? 0ms : 120ms;
+    out property <duration> motion-panel: root.reduced-motion ? 0ms : 180ms;
+}

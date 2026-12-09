@@ -1,0 +1,243 @@
+// Kaje Desktop — KJ Arama sayfası (odakta arama kutusu, anlık sonuçlar, tek tıkla kopyalama)
+
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Button } from "../components/button.slint";
+import { TextInput } from "../components/text_input.slint";
+import { ListRow } from "../components/list_row.slint";
+import { EmptyState } from "../components/empty_state.slint";
+
+struct SearchResultItem {
+    upper: string,
+    lower-prefix: string,
+    lower-match: string,
+    lower-suffix: string,
+    source-file: string,
+    date-label: string,
+}
+
+export component SearchPage inherits Rectangle {
+    in-out property <string> query: "FİLİSTİN";
+    in-out property <int> selected-index: 0;
+    in-out property <int> copied-index: -1;
+    callback copy-kj(int);
+
+    public function focus-search() {
+        search-field.focus-input();
+    }
+
+    private property <[SearchResultItem]> results: [
+        {
+            upper: "BM'DEN GAZZE AÇIKLAMASI",
+            lower-prefix: "GUTERRES: GAZZE, ",
+            lower-match: "FİLİSTİN",
+            lower-suffix: " DEVLETİ'NİN AYRILMAZ BİR PARÇASIDIR VE ÖYLE KALMALIDIR",
+            source-file: "04 ŞUBAT 2026.docx",
+            date-label: "04 Şubat 2026",
+        },
+        {
+            upper: "İNSAN HAKLARI İZLEME ÖRGÜTÜ'NDE SKANDAL",
+            lower-prefix: "HRW YÖNETİMİ, ",
+            lower-match: "FİLİSTİN",
+            lower-suffix: " RAPORUNU ENGELLEDİ VE İKİ KİLİT ARAŞTIRMACI KARARA TEPKİ OLARAK İSTİFA ETTİ",
+            source-file: "04 ŞUBAT 2026.docx",
+            date-label: "04 Şubat 2026",
+        },
+        {
+            upper: "CENAZELER ÇIKARILAMIYOR",
+            lower-prefix: "İŞGAL ABLUKASI, ENKAZ ALTINDA KALAN ",
+            lower-match: "FİLİSTİNLİLERİN",
+            lower-suffix: " ÇIKARILMASINI DURDURDU",
+            source-file: "04 ŞUBAT 2026.docx",
+            date-label: "04 Şubat 2026",
+        },
+        {
+            upper: "GUTERRES'TEN ÜYELERE ÇAĞRI",
+            lower-prefix: "SADECE 2025 YILINDA BATI ŞERİA'DA 37 BİNDEN FAZLA ",
+            lower-match: "FİLİSTİNLİ",
+            lower-suffix: " YERİNDEN EDİLDİ VE ACİL ULUSLARARASI ADIM ATILMALI",
+            source-file: "DÜNYA AJANDASI KJ'LER.docx",
+            date-label: "03 Şubat 2026",
+        },
+    ];
+
+    background: Theme.bg;
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // ── Sayfa başlığı ve arama alanı ─────────────────────────────────
+        Rectangle {
+            background: Theme.bg;
+
+            Rectangle {
+                x: 0px;
+                y: parent.height - Theme.border-width;
+                width: parent.width;
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            VerticalLayout {
+                padding-left: Theme.space-24;
+                padding-right: Theme.space-24;
+                padding-top: Theme.space-24;
+                padding-bottom: Theme.space-16;
+                spacing: Theme.space-12;
+
+                VerticalLayout {
+                    spacing: Theme.space-4;
+
+                    Text {
+                        text: "KJ Arama";
+                        color: Theme.text;
+                        font-size: Theme.font-title;
+                        font-weight: Theme.weight-semibold;
+                    }
+
+                    Text {
+                        text: "Depodaki tüm haber ve KJ belgelerinde anlık arama yapın";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-caption;
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+
+                    search-field := TextInput {
+                        width: min(parent.width, Theme.search-max-width);
+                        leading-icon: "search";
+                        placeholder: "Üst KJ, alt KJ veya konu başlığı yazın...";
+                        text <=> root.query;
+                        force-focus: true;
+                        accepted => {
+                            root.copied-index = root.selected-index;
+                            root.copy-kj(root.selected-index);
+                        }
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: Theme.space-16;
+
+                    Text {
+                        text: root.query == "" ? "Aramak için yazmaya başlayın" : "4 sonuç bulundu";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-caption;
+                        font-weight: Theme.weight-medium;
+                    }
+
+                    if root.query != "" : Text {
+                        text: "Seçili satırı kopyalamak için Enter tuşuna basın";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-caption;
+                    }
+                }
+            }
+        }
+
+        // ── Arama sonuçları veya boş durum ───────────────────────────────
+        if root.query == "" : EmptyState {
+            vertical-stretch: 1;
+            icon: "search";
+            title: "Arama terimi girin";
+            description: "Yerel depo ve ağ paylaşımındaki indekslenmiş KJ satırlarında anlık arama yapılır.";
+        }
+
+        if root.query != "" : ListView {
+            vertical-stretch: 1;
+            for item[idx] in root.results : ListRow {
+                selected: root.selected-index == idx;
+                clicked => {
+                    root.selected-index = idx;
+                }
+
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    padding-left: Theme.space-12;
+                    padding-right: Theme.space-12;
+                    padding-top: Theme.space-4;
+                    padding-bottom: Theme.space-4;
+                    spacing: Theme.space-16;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-4;
+
+                        // ÜST KJ (body-strong)
+                        Text {
+                            text: item.upper;
+                            color: Theme.text;
+                            font-size: Theme.font-body;
+                            font-weight: Theme.weight-semibold;
+                            overflow: elide;
+                        }
+
+                        // ALT KJ (body, eşleşen kelime vurgulu)
+                        HorizontalLayout {
+                            spacing: 0px;
+
+                            if item.lower-prefix != "" : Text {
+                                text: item.lower-prefix;
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                vertical-alignment: center;
+                            }
+
+                            if item.lower-match != "" : Text {
+                                text: item.lower-match;
+                                color: Theme.accent;
+                                font-size: Theme.font-body;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: item.lower-suffix;
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+
+                        // Kaynak dosya ve tarih (caption, muted — orta nokta yok)
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: Theme.space-16;
+
+                            Text {
+                                text: item.source-file;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                            }
+
+                            Text {
+                                text: item.date-label;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Button {
+                            text: root.copied-index == idx ? "Kopyalandı" : "Kopyala";
+                            icon: root.copied-index == idx ? "check" : "copy";
+                            variant: root.selected-index == idx ? "primary" : "secondary";
+                            clicked => {
+                                root.selected-index = idx;
+                                root.copied-index = idx;
+                                root.copy-kj(idx);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

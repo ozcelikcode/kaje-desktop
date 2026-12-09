@@ -1,0 +1,1140 @@
+// Kaje Desktop — Sıralama sayfası (ana operatör konsolu, 4 sütunlu düzen)
+
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Icon } from "../components/icons.slint";
+import { Button } from "../components/button.slint";
+import { Badge } from "../components/badge.slint";
+import { Banner } from "../components/banner.slint";
+import { EmptyState } from "../components/empty_state.slint";
+import { ListRow } from "../components/list_row.slint";
+import { TextInput } from "../components/text_input.slint";
+
+struct NewsFileItem {
+    name: string,
+    meta: string,
+}
+
+struct KjBlockItem {
+    headline: string,
+    kj-count: string,
+    line-1: string,
+    line-2: string,
+}
+
+struct RankingRowItem {
+    no: string,
+    prefix: string,
+    matched: string,
+    suffix: string,
+    status: string, // "ok" | "warning" | "danger"
+    status-label: string,
+}
+
+export component RankingPage inherits Rectangle {
+    // "loaded" | "empty" | "error" | "loading"
+    in-out property <string> demo-state: "loaded";
+    in-out property <bool> has-bulletin-warning: false;
+    in-out property <bool> inspector-open: false;
+    in-out property <bool> show-all-kjs: false;
+    in-out property <int> selected-file: 0;
+    in-out property <int> selected-block: 0;
+    in-out property <int> selected-row: 3;
+    in-out property <bool> copied-feedback: false;
+    in-out property <string> manual-ust: "";
+    in-out property <string> manual-alt: "";
+    callback add-news-file;
+    callback add-ranking-file;
+    callback copy-xml;
+
+    private property <[NewsFileItem]> news-files: [
+        { name: "04 ŞUBAT 2026.docx", meta: "23 haber, 64 KJ" },
+        { name: "05 ŞUBAT 2026.docx", meta: "9 haber, 18 KJ" },
+    ];
+
+    private property <[KjBlockItem]> kj-blocks: [
+        {
+            headline: "EGE'DE GÖÇMEN FACİASI",
+            kj-count: "1 KJ",
+            line-1: "EGE'DE GÖÇMEN FACİASI - YUNANİSTAN SAHİL GÜVENLİK GEMİSİ, GÖÇMENLERİ TAŞIYAN BOTLA ÇARPIŞTI: 14 ÖLÜ",
+            line-2: "",
+        },
+        {
+            headline: "FAS'TA SEL FELAKETİ",
+            kj-count: "2 KJ",
+            line-1: "FAS'TA SEL FELAKETİ - ŞİDDETLİ YAĞIŞLAR SONRASI KASR EL-KEBİR KENTİ SULAR ALTINDA KALDI: 40 ÖLÜ",
+            line-2: "JAPONYA'DA KAR YAĞIŞI 3 METREYİ BULDU - REKOR KAR YAĞIŞI SONRASI 30 KİŞİ ÖLDÜ, 290 KİŞİ YARALANDI",
+        },
+        {
+            headline: "İNSAN HAKLARI İZLEME ÖRGÜTÜ'NDE SKANDAL",
+            kj-count: "5 KJ",
+            line-1: "İNSAN HAKLARI İZLEME ÖRGÜTÜ'NDE SKANDAL - HRW YÖNETİMİ, FİLİSTİN RAPORUNU ENGELLEDİ",
+            line-2: "HRW YÖNETİMİNE TEPKİ - ÖRGÜTÜN İKİ KİLİT İSMİ SKANDAL KARAR SONRASI İSTİFA ETTİ",
+        },
+        {
+            headline: "DSÖ'DEN KANSER RAPORU",
+            kj-count: "3 KJ",
+            line-1: "DSÖ'DEN KANSER RAPORU - DÜNYA SAĞLIK ÖRGÜTÜ, 4 ŞUBAT DÜNYA KANSER GÜNÜ RAPORU YAYIMLADI",
+            line-2: "DSÖ'DEN KANSER RAPORU - DÜNYA GENELİNDEKİ KANSER VAKALARININ 4'TE 1'İ ÖNLENEBİLİR",
+        },
+        {
+            headline: "UNICEF'TEN GÜNEY SUDAN AÇIKLAMASI",
+            kj-count: "3 KJ",
+            line-1: "UNICEF'TEN GÜNEY SUDAN AÇIKLAMASI - ÜLKEDEKİ İNSANİ KRİZ HAKKINDA AÇIKLAMA YAPILDI",
+            line-2: "GÜNEY SUDAN'A YARDIM ÇAĞRISI - 450 BİNDEN FAZLA ÇOCUK YETERSİZ BESLENME RİSKİ ALTINDA",
+        },
+        {
+            headline: "İSPANYA'DA SOSYAL MEDYA YASAĞI",
+            kj-count: "3 KJ",
+            line-1: "İSPANYA'DA SOSYAL MEDYA YASAĞI - 16 YAŞIN ALTINDAKİ ÇOCUKLARA ERİŞİM YASAĞI GETİRİLİYOR",
+            line-2: "SANCHEZ: ÇOCUKLARIMIZI DİJİTAL VAHŞİ BATI'DAN KORUYACAĞIZ",
+        },
+        {
+            headline: "KENTSEL DÖNÜŞÜMDE YENİ DÖNEM",
+            kj-count: "3 KJ",
+            line-1: "KENTSEL DÖNÜŞÜMDE YENİ DÖNEM - BAŞKANLIK YÖNETMELİĞİNDE DEĞİŞİKLİK YAPILDI",
+            line-2: "YIKIM KARARI SÜRECİ HIZLANDIRILDI - RİSKLİ BİNALARDA SÜREÇ YENİDEN DÜZENLENDİ",
+        },
+        {
+            headline: "ERDOĞAN'DAN BÖLGESEL DEĞERLENDİRME",
+            kj-count: "4 KJ",
+            line-1: "ERDOĞAN'DAN BÖLGESEL DEĞERLENDİRME - CUMHURBAŞKANI ERDOĞAN MÜLAKAT VERDİ",
+            line-2: "TÜRKİYE, BÖLGEMİZİN YENİ BİR SAVAŞA TANIK OLMASINI KESİNLİKLE İSTEMİYOR",
+        },
+        {
+            headline: "BM'DEN GAZZE AÇIKLAMASI VE ULUSLARARASI İNSANİ YARDIM KORİDORLARININ KESİNTİSİZ AÇIK TUTULMASI ÇAĞRISI YİNELENDİ",
+            kj-count: "4 KJ",
+            line-1: "BM'DEN GAZZE AÇIKLAMASI - GUTERRES: GAZZE, FİLİSTİN DEVLETİ'NİN AYRILMAZ BİR PARÇASIDIR",
+            line-2: "GUTERRES'TEN ÜYELERE ÇAĞRI - BATI ŞERİA'DA 37 BİNDEN FAZLA FİLİSTİNLİ YERİNDEN EDİLDİ",
+        },
+        {
+            headline: "TİCARİ ARAÇ SÜRÜCÜSÜNE YENİ SİSTEM",
+            kj-count: "2 KJ",
+            line-1: "TİCARİ ARAÇ SÜRÜCÜSÜNE YENİ SİSTEM - SRC'DE UYGULAMALI SINAV KALDIRILDI",
+            line-2: "YENİ SİSTEMDE SINAVDA GEÇME NOTU 70'TEN 60'A DÜŞÜRÜLDÜ, SINAV HAKKI 8'E ÇIKARILDI",
+        },
+        {
+            headline: "İKİ DÜZENLEMEDE SON RÖTUŞLAR",
+            kj-count: "3 KJ",
+            line-1: "İKİ DÜZENLEMEDE SON RÖTUŞLAR - DOĞUM İZNİ VE SOSYAL MEDYA DÜZENLEMESİNDE SONA GELİNDİ",
+            line-2: "TEKLİFLE DOĞUM İZNİ SÜRESİ 16 HAFTADAN 24 HAFTAYA KADAR UZATILACAK",
+        },
+    ];
+
+    // 23 satır (04 Şubat haber dosyasıyla tutarlı; ListView büyük listeler için sanallaştırılmış)
+    private property <[RankingRowItem]> ranking-rows: [
+        { no: "1", prefix: "", matched: "EGE'DE GÖÇMEN", suffix: " FACİASI", status: "ok", status-label: "" },
+        { no: "2", prefix: "", matched: "FAS'TA SEL", suffix: " FELAKETİ", status: "ok", status-label: "" },
+        { no: "3", prefix: "", matched: "İNSAN HAKLARI", suffix: " ÖRGÜTÜNDE FİLİSTİN SKANDALI", status: "warning", status-label: "Benzer" },
+        { no: "4", prefix: "GAZZE ATEŞKES GÖRÜŞMELERİNDE SON DURUM VE ULUSLARARASI ARACILIK GİRİŞİMLERİNİN BÖLGESEL YANSIMALARI HAKKINDA DEĞERLENDİRME", matched: "", suffix: "", status: "danger", status-label: "Eksik" },
+        { no: "5", prefix: "", matched: "DSÖ'DEN KANSER", suffix: " RAPORU", status: "ok", status-label: "" },
+        { no: "6", prefix: "", matched: "UNICEF'TEN", suffix: " GÜNEY SUDAN AÇIKLAMASI", status: "ok", status-label: "" },
+        { no: "7", prefix: "", matched: "İSPANYA'DA", suffix: " SOSYAL MEDYA YASAĞI", status: "ok", status-label: "" },
+        { no: "8", prefix: "", matched: "KENTSEL DÖNÜŞÜMDE", suffix: " YENİ DÖNEM", status: "ok", status-label: "" },
+        { no: "9", prefix: "", matched: "KADDAFİ'NİN OĞLU", suffix: " LİBYA'DA ÖLDÜRÜLDÜ", status: "ok", status-label: "" },
+        { no: "10", prefix: "", matched: "SUUDİ'DEN YENİ", suffix: " ANLAŞMA", status: "ok", status-label: "" },
+        { no: "11", prefix: "", matched: "SÜRPRİZ BİR İSİM", suffix: " DAHA GÖZALTINDA", status: "ok", status-label: "" },
+        { no: "12", prefix: "", matched: "SUÇA KARIŞAN", suffix: " ÇOCUKLAR", status: "ok", status-label: "" },
+        { no: "13", prefix: "", matched: "CENAZELER", suffix: " ÇIKARILAMIYOR", status: "ok", status-label: "" },
+        { no: "14", prefix: "", matched: "ERDOĞAN'DAN", suffix: " BÖLGESEL DEĞERLENDİRME", status: "ok", status-label: "" },
+        { no: "15", prefix: "", matched: "HAVALAR İYİCE", suffix: " SOĞUDU", status: "ok", status-label: "" },
+        { no: "16", prefix: "", matched: "HÜDA PAR'DAN", suffix: " ANLAMLI PANEL", status: "ok", status-label: "" },
+        { no: "17", prefix: "", matched: "İŞGALCİDEN", suffix: " BİR İTİRAF DAHA", status: "ok", status-label: "" },
+        { no: "18", prefix: "BATI'DAN ", matched: "İTHAL EDİLEN", suffix: " YAŞAM TARZI", status: "ok", status-label: "" },
+        { no: "19", prefix: "", matched: "GELİR TAMAMLAYICI", suffix: " AİLE DESTEK SİSTEMİ", status: "ok", status-label: "" },
+        { no: "20", prefix: "", matched: "TİCARİ ARAÇ", suffix: " SÜRÜCÜSÜNE YENİ SİSTEM", status: "ok", status-label: "" },
+        { no: "21", prefix: "", matched: "İKİ DÜZENLEMEDE", suffix: " SON RÖTUŞLAR", status: "ok", status-label: "" },
+        { no: "22", prefix: "", matched: "BM'DEN GAZZE", suffix: " AÇIKLAMASI", status: "ok", status-label: "" },
+        { no: "23", prefix: "DOĞU'DA ", matched: "KAR YAĞIŞI", suffix: " ULAŞIMI ETKİLEDİ", status: "ok", status-label: "" },
+    ];
+
+    private property <string> sample-xml: "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bulletin>\n<id>04821</id>\n<date>2026-02-04</date>\n<type>NEWS</type>\n<bulletin>13:00:00</bulletin>\n<items>\n\n<news>\n<no>1</no>\n<ÜST_KJ>EGE'DE GÖÇMEN FACİASI</ÜST_KJ>\n<ALT_KJ>YUNANİSTAN SAHİL GÜVENLİK GEMİSİ, GÖÇMENLERİ TAŞIYAN BOTLA ÇARPIŞTI: 14 ÖLÜ</ALT_KJ>\n</news>\n\n<news>\n<no>2</no>\n<ÜST_KJ>FAS'TA SEL FELAKETİ</ÜST_KJ>\n<ALT_KJ>ŞİDDETLİ YAĞIŞLAR SONRASI KASR EL-KEBİR KENTİ SULAR ALTINDA KALDI: 40 ÖLÜ</ALT_KJ>\n</news>\n\n<news>\n<no>3</no>\n<ÜST_KJ>İNSAN HAKLARI İZLEME ÖRGÜTÜ'NDE SKANDAL</ÜST_KJ>\n<ALT_KJ>HRW YÖNETİMİ, FİLİSTİN RAPORUNU ENGELLEDİ</ALT_KJ>\n</news>\n\n<news>\n<no>5</no>\n<ÜST_KJ>DSÖ'DEN KANSER RAPORU</ÜST_KJ>\n<ALT_KJ>DÜNYA SAĞLIK ÖRGÜTÜ, 4 ŞUBAT DÜNYA KANSER GÜNÜ DOLAYISIYLA RAPOR YAYIMLADI</ALT_KJ>\n</news>\n\n<news>\n<no>6</no>\n<ÜST_KJ>UNİCEF'TEN GÜNEY SUDAN AÇIKLAMASI</ÜST_KJ>\n<ALT_KJ>UNİCEF SUDAN TEMSİLCİSİ ÜLKEDEKİ YAŞANAN İNSANİ KRİZ HAKKINDA AÇIKLAMA YAPTI</ALT_KJ>\n</news>\n\n</items>\n</bulletin>";
+
+    background: Theme.bg;
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // ── Üst şerit (saat, sıradaki bülten, tanınan sıralama dosyası) ───
+        Rectangle {
+            height: Theme.header-height;
+            background: Theme.bg;
+
+            Rectangle {
+                x: 0px;
+                y: parent.height - Theme.border-width;
+                width: parent.width;
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.space-16;
+                padding-right: Theme.space-16;
+                spacing: Theme.space-16;
+
+                HorizontalLayout {
+                    spacing: Theme.space-8;
+                    alignment: start;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            name: "clock";
+                            size: Theme.icon-sm;
+                            icon-color: Theme.text-muted;
+                        }
+                    }
+
+                    Text {
+                        text: "12:32";
+                        color: Theme.text;
+                        font-size: Theme.font-body;
+                        font-weight: Theme.weight-semibold;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    width: Theme.border-width;
+                    height: Theme.space-16;
+                    y: (parent.height - self.height) / 2;
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.space-8;
+
+                    Text {
+                        text: "Sıradaki:";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-body;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: "13:00 Günün İçinden";
+                        color: Theme.text;
+                        font-size: Theme.font-body;
+                        font-weight: Theme.weight-semibold;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    background: transparent;
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.space-8;
+
+                    Text {
+                        text: "Sıralama:";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-body;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: root.has-bulletin-warning ? "15 SIRALAMA" : "13 SIRALAMA";
+                        color: Theme.text;
+                        font-size: Theme.font-body;
+                        font-weight: Theme.weight-semibold;
+                        vertical-alignment: center;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Badge {
+                            text: root.has-bulletin-warning ? "Saat uyumsuz" : "Uyumlu";
+                            variant: root.has-bulletin-warning ? "warning" : "success";
+                            icon: root.has-bulletin-warning ? "warning" : "check";
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Bülten uyumsuzluğu uyarısı (satır içi, engellemez) ────────────
+        if root.has-bulletin-warning : Rectangle {
+            background: Theme.bg;
+
+            Rectangle {
+                x: 0px;
+                y: parent.height - Theme.border-width;
+                width: parent.width;
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.space-16;
+                padding-right: Theme.space-16;
+                padding-top: Theme.space-8;
+                padding-bottom: Theme.space-8;
+
+                Banner {
+                    variant: "warning";
+                    message: "Şu an 13:00 Günün İçinden bülteninin sıralamasını almalısınız; yüklenen dosya 15 SIRALAMA olarak tanındı.";
+                    dismissible: true;
+                    dismissed => {
+                        root.has-bulletin-warning = false;
+                    }
+                }
+            }
+        }
+
+        // ── Dosya okuma hatası şeridi (kurtarma eylemiyle) ───────────────
+        if root.demo-state == "error" : Rectangle {
+            background: Theme.bg;
+
+            Rectangle {
+                x: 0px;
+                y: parent.height - Theme.border-width;
+                width: parent.width;
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.space-16;
+                padding-right: Theme.space-16;
+                padding-top: Theme.space-8;
+                padding-bottom: Theme.space-8;
+
+                Banner {
+                    variant: "danger";
+                    message: "04 ŞUBAT 2026.docx okunamadı";
+                    detail: "Dosya Word tarafından kilitlenmiş ya da bozuk olabilir. Dosyayı kapatıp yeniden deneyin.";
+                    action-label: "Yeniden dene";
+                    action-clicked => {
+                        root.demo-state = "loaded";
+                    }
+                }
+            }
+        }
+
+        // ── Ana 4 sütunlu çalışma alanı ──────────────────────────────────
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 0px;
+
+            // ── SÜTUN 1: Haber dosyası ───────────────────────────────────
+            Rectangle {
+                width: Theme.col-files-width;
+                background: Theme.bg;
+
+                Rectangle {
+                    x: parent.width - Theme.border-width;
+                    y: 0px;
+                    width: Theme.border-width;
+                    height: parent.height;
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    // Başlık satırı
+                    Rectangle {
+                        height: Theme.header-height;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            spacing: Theme.space-8;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Haber dosyası";
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            Text {
+                                text: root.demo-state == "empty" ? "0 dosya" : "2 dosya";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    // Araç çubuğu satırı (ortak yatay çizgi)
+                    Rectangle {
+                        height: Theme.header-height;
+                        background: Theme.surface;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            padding-top: Theme.space-8;
+                            padding-bottom: Theme.space-8;
+
+                            Button {
+                                horizontal-stretch: 1;
+                                text: "Dosya ekle";
+                                icon: "plus";
+                                variant: "secondary";
+                                clicked => {
+                                    root.demo-state = "loaded";
+                                    root.add-news-file();
+                                }
+                            }
+                        }
+                    }
+
+                    // Dosya listesi veya boş durum
+                    if root.demo-state == "empty" : EmptyState {
+                        vertical-stretch: 1;
+                        icon: "file";
+                        title: "Haber dosyası yok";
+                        description: "KJ bloklarını çıkarmak için Word veya metin dosyası ekleyin.";
+                        action-label: "Dosya ekle";
+                        action-icon: "plus";
+                        action-clicked => {
+                            root.demo-state = "loaded";
+                        }
+                    }
+
+                    if root.demo-state != "empty" : ListView {
+                        vertical-stretch: 1;
+                        for file[idx] in root.news-files : ListRow {
+                            selected: root.selected-file == idx;
+                            clicked => {
+                                root.selected-file = idx;
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    name: "file";
+                                    size: Theme.icon-sm;
+                                    icon-color: root.selected-file == idx ? Theme.accent : Theme.text-muted;
+                                }
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: Theme.space-4;
+
+                                Text {
+                                    text: file.name;
+                                    color: Theme.text;
+                                    font-size: Theme.font-body;
+                                    font-weight: root.selected-file == idx ? Theme.weight-semibold : Theme.weight-regular;
+                                    overflow: elide;
+                                }
+
+                                Text {
+                                    text: file.meta;
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-caption;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── SÜTUN 2: KJ blokları ─────────────────────────────────────
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.bg;
+
+                Rectangle {
+                    x: parent.width - Theme.border-width;
+                    y: 0px;
+                    width: Theme.border-width;
+                    height: parent.height;
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    // Başlık satırı
+                    Rectangle {
+                        height: Theme.header-height;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            spacing: Theme.space-8;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "KJ blokları";
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            Text {
+                                text: root.demo-state == "empty" ? "0 blok" : "23 haber, 64 KJ";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    // Bilgi şeridi (ortak yatay çizgi)
+                    Rectangle {
+                        height: Theme.header-height;
+                        background: Theme.surface;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            spacing: Theme.space-8;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: root.demo-state == "empty"
+                                    ? "Haber dosyası eklendiğinde KJ blokları burada listelenir"
+                                    : "Kaynak: 04 ŞUBAT 2026.docx";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    if root.demo-state == "empty" : EmptyState {
+                        vertical-stretch: 1;
+                        icon: "list-ordered";
+                        title: "Henüz KJ bloğu yok";
+                        description: "Sol sütundan haber dosyası eklendiğinde başlıklar ve KJ satırları otomatik ayrıştırılır.";
+                    }
+
+                    if root.demo-state != "empty" : ListView {
+                        vertical-stretch: 1;
+                        for block[idx] in root.kj-blocks : ListRow {
+                            selected: root.selected-block == idx;
+                            clicked => {
+                                root.selected-block = idx;
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-4;
+
+                                HorizontalLayout {
+                                    spacing: Theme.space-8;
+
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: block.headline;
+                                        color: Theme.text;
+                                        font-size: Theme.font-body;
+                                        font-weight: Theme.weight-semibold;
+                                        overflow: elide;
+                                    }
+
+                                    Text {
+                                        text: block.kj-count;
+                                        color: Theme.text-muted;
+                                        font-size: Theme.font-caption;
+                                        vertical-alignment: center;
+                                    }
+                                }
+
+                                Text {
+                                    text: block.line-1;
+                                    color: Theme.text-muted;
+                                    font-family: Theme.font-mono-family;
+                                    font-size: Theme.font-mono;
+                                    overflow: elide;
+                                }
+
+                                if block.line-2 != "" : Text {
+                                    text: block.line-2;
+                                    color: Theme.text-muted;
+                                    font-family: Theme.font-mono-family;
+                                    font-size: Theme.font-mono;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── SÜTUN 3: Sıralama ────────────────────────────────────────
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.bg;
+
+                Rectangle {
+                    x: parent.width - Theme.border-width;
+                    y: 0px;
+                    width: Theme.border-width;
+                    height: parent.height;
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    // Başlık satırı
+                    Rectangle {
+                        height: Theme.header-height;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            spacing: Theme.space-8;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Sıralama";
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            Text {
+                                text: root.demo-state == "empty" ? "0 satır" : "23 satır";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    // Araç çubuğu satırı (ortak yatay çizgi)
+                    Rectangle {
+                        height: Theme.header-height;
+                        background: Theme.surface;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            padding-top: Theme.space-8;
+                            padding-bottom: Theme.space-8;
+                            spacing: Theme.space-8;
+
+                            Button {
+                                text: "Dosya ekle";
+                                icon: "plus";
+                                variant: "secondary";
+                                clicked => {
+                                    root.demo-state = "loaded";
+                                    root.add-ranking-file();
+                                }
+                            }
+
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                background: transparent;
+                            }
+
+                            if root.demo-state != "empty" : Text {
+                                text: "Eksik satıra tıklayıp KJ seçin";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    if root.demo-state == "empty" : EmptyState {
+                        vertical-stretch: 1;
+                        icon: "list-ordered";
+                        title: "Sıralama dosyası yüklenmedi";
+                        description: "Bülten sıralama belgesini ekleyerek haberleri KJ bloklarıyla eşleştirin.";
+                        action-label: "Sıralama ekle";
+                        action-icon: "plus";
+                        action-clicked => {
+                            root.demo-state = "loaded";
+                        }
+                    }
+
+                    if root.demo-state != "empty" : ListView {
+                        vertical-stretch: 1;
+                        for row[idx] in root.ranking-rows : ListRow {
+                            selected: root.selected-row == idx && row.status == "ok";
+                            status: row.status == "danger"
+                                ? "danger"
+                                : (row.status == "warning" ? "warning" : "neutral");
+                            clicked => {
+                                root.selected-row = idx;
+                                if (row.status == "danger" || row.status == "warning") {
+                                    root.inspector-open = true;
+                                } else {
+                                    root.inspector-open = false;
+                                }
+                            }
+
+                            Text {
+                                width: Theme.col-num-width;
+                                text: row.no;
+                                color: row.status == "danger"
+                                    ? Theme.danger
+                                    : (row.status == "warning" ? Theme.warning : Theme.text-muted);
+                                font-size: Theme.font-caption;
+                                font-weight: Theme.weight-medium;
+                                vertical-alignment: center;
+                            }
+
+                            // Eşleşen kelime vurgusu (eşleşen: text 600, eşleşmeyen: text-muted 400; dolgu/accent yok)
+                            HorizontalLayout {
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                spacing: 0px;
+
+                                if row.prefix != "" : Text {
+                                    horizontal-stretch: row.matched == "" && row.suffix == "" ? 1 : 0;
+                                    min-width: 0px;
+                                    text: row.prefix;
+                                    color: row.status == "danger" ? Theme.text : Theme.text-muted;
+                                    font-size: Theme.font-body;
+                                    font-weight: row.status == "danger" ? Theme.weight-semibold : Theme.weight-regular;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+
+                                if row.matched != "" : Text {
+                                    horizontal-stretch: row.suffix == "" ? 1 : 0;
+                                    text: row.matched;
+                                    color: Theme.text;
+                                    font-size: Theme.font-body;
+                                    font-weight: Theme.weight-semibold;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+
+                                if row.suffix != "" : Text {
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
+                                    text: row.suffix;
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-body;
+                                    font-weight: Theme.weight-regular;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+
+                            if row.status-label != "" : VerticalLayout {
+                                alignment: center;
+                                Badge {
+                                    text: row.status-label;
+                                    variant: row.status == "danger" ? "danger" : "warning";
+                                    icon: row.status == "danger" ? "danger" : "warning";
+                                }
+                            }
+
+                            if row.status == "danger" : VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    name: "chevron-right";
+                                    size: Theme.icon-sm;
+                                    icon-color: Theme.danger;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── YAN PANEL: Eksik / benzer KJ çözüm paneli (açılır) ───────
+            if root.inspector-open : Rectangle {
+                width: Theme.inspector-width;
+                background: Theme.surface;
+
+                Rectangle {
+                    x: parent.width - Theme.border-width;
+                    y: 0px;
+                    width: Theme.border-width;
+                    height: parent.height;
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    Rectangle {
+                        height: Theme.header-height;
+                        background: Theme.bg;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-8;
+                            spacing: Theme.space-8;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Satır 4 — Eksik KJ çözümü";
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            Button {
+                                icon: "x";
+                                variant: "ghost";
+                                clicked => {
+                                    root.inspector-open = false;
+                                }
+                            }
+                        }
+                    }
+
+                    ScrollView {
+                        vertical-stretch: 1;
+
+                        VerticalLayout {
+                            padding: Theme.space-12;
+                            spacing: Theme.space-16;
+                            alignment: start;
+
+                            VerticalLayout {
+                                spacing: Theme.space-8;
+
+                                HorizontalLayout {
+                                    spacing: Theme.space-8;
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: "En yakın KJ önerileri";
+                                        color: Theme.text;
+                                        font-size: Theme.font-body;
+                                        font-weight: Theme.weight-semibold;
+                                        vertical-alignment: center;
+                                    }
+                                    Button {
+                                        text: root.show-all-kjs ? "Öneriler" : "Tüm KJ listesi";
+                                        variant: "ghost";
+                                        clicked => {
+                                            root.show-all-kjs = !root.show-all-kjs;
+                                        }
+                                    }
+                                }
+
+                                ListRow {
+                                    clicked => {
+                                        root.inspector-open = false;
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: Theme.space-4;
+                                        Text {
+                                            text: "BM'DEN GAZZE AÇIKLAMASI";
+                                            color: Theme.text;
+                                            font-size: Theme.font-body;
+                                            font-weight: Theme.weight-semibold;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            text: "GUTERRES: GAZZE, FİLİSTİN DEVLETİ'NİN AYRILMAZ BİR PARÇASIDIR";
+                                            color: Theme.text-muted;
+                                            font-family: Theme.font-mono-family;
+                                            font-size: Theme.font-mono;
+                                            overflow: elide;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Badge {
+                                            text: "%78";
+                                            variant: "accent";
+                                        }
+                                    }
+                                }
+
+                                ListRow {
+                                    clicked => {
+                                        root.inspector-open = false;
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: Theme.space-4;
+                                        Text {
+                                            text: "CENAZELER ÇIKARILAMIYOR";
+                                            color: Theme.text;
+                                            font-size: Theme.font-body;
+                                            font-weight: Theme.weight-semibold;
+                                            overflow: elide;
+                                        }
+                                        Text {
+                                            text: "İŞGAL ABLUKASI, ENKAZ ALTINDA KALAN FİLİSTİNLİLERİN ÇIKARILMASINI DURDURDU";
+                                            color: Theme.text-muted;
+                                            font-family: Theme.font-mono-family;
+                                            font-size: Theme.font-mono;
+                                            overflow: elide;
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Badge {
+                                            text: "%62";
+                                            variant: "neutral";
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                height: Theme.border-width;
+                                background: Theme.border;
+                            }
+
+                            VerticalLayout {
+                                spacing: Theme.space-12;
+
+                                Text {
+                                    text: "Manuel KJ girişi";
+                                    color: Theme.text;
+                                    font-size: Theme.font-body;
+                                    font-weight: Theme.weight-semibold;
+                                }
+
+                                TextInput {
+                                    label: "ÜST KJ";
+                                    placeholder: "Örn. GAZZE'DE ATEŞKES GÖRÜŞMELERİ";
+                                    monospace: true;
+                                    text <=> root.manual-ust;
+                                }
+
+                                TextInput {
+                                    label: "ALT KJ";
+                                    placeholder: "Boş bırakılamaz (büyük harfe çevrilir)";
+                                    monospace: true;
+                                    text <=> root.manual-alt;
+                                }
+
+                                HorizontalLayout {
+                                    alignment: end;
+                                    Button {
+                                        text: "Satıra ekle";
+                                        variant: "secondary";
+                                        clicked => {
+                                            root.inspector-open = false;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── SÜTUN 4: XML çıktı (TEK ODAK NOKTASI + TEK BİRİNCİL EYLEM) ─
+            Rectangle {
+                width: Theme.col-xml-width;
+                background: Theme.bg;
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    // XML durum başlığı (ODAK NOKTASI)
+                    Rectangle {
+                        height: Theme.header-height;
+                        background: Theme.bg;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-16;
+                            padding-right: Theme.space-16;
+                            spacing: Theme.space-8;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: root.demo-state == "empty"
+                                    ? "XML çıktı"
+                                    : "22/23 satır aktarıldı";
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            if root.demo-state != "empty" : VerticalLayout {
+                                alignment: center;
+                                Badge {
+                                    text: "1 eksik";
+                                    variant: "danger";
+                                }
+                            }
+
+                            if root.demo-state != "empty" : VerticalLayout {
+                                alignment: center;
+                                Badge {
+                                    text: "1 benzer";
+                                    variant: "warning";
+                                }
+                            }
+                        }
+                    }
+
+                    // Tek birincil eylem: Kopyala + otomatik kayıt bilgisi
+                    Rectangle {
+                        height: Theme.header-height;
+                        background: Theme.surface;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-16;
+                            padding-right: Theme.space-16;
+                            padding-top: Theme.space-8;
+                            padding-bottom: Theme.space-8;
+                            spacing: Theme.space-12;
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                Text {
+                                    text: root.demo-state == "empty"
+                                        ? "Henüz çıktı üretilmedi"
+                                        : "Kaydedildi 13:02";
+                                    color: root.demo-state == "empty" ? Theme.text-muted : Theme.success;
+                                    font-size: Theme.font-caption;
+                                    font-weight: Theme.weight-medium;
+                                    overflow: elide;
+                                }
+                            }
+
+                            Button {
+                                text: root.copied-feedback ? "Kopyalandı" : "Kopyala";
+                                icon: root.copied-feedback ? "check" : "copy";
+                                variant: "primary";
+                                enabled: root.demo-state != "empty";
+                                clicked => {
+                                    root.copied-feedback = true;
+                                    root.copy-xml();
+                                }
+                            }
+                        }
+                    }
+
+                    if root.demo-state == "empty" : EmptyState {
+                        vertical-stretch: 1;
+                        icon: "copy";
+                        title: "XML çıktısı hazır değil";
+                        description: "Haber ve sıralama dosyaları yüklendiğinde XML otomatik oluşturulur ve dosyaya yazılır.";
+                    }
+
+                    if root.demo-state != "empty" : ScrollView {
+                        vertical-stretch: 1;
+
+                        VerticalLayout {
+                            padding: Theme.space-16;
+                            alignment: start;
+
+                            Text {
+                                text: root.sample-xml;
+                                color: Theme.text;
+                                font-family: Theme.font-mono-family;
+                                font-size: Theme.font-mono;
+                                wrap: no-wrap;
+                            }
+                        }
+                    }
+
+                    // Alt bilgi: otomatik çıktı dosya yolu
+                    if root.demo-state != "empty" : Rectangle {
+                        height: Theme.control-height;
+                        background: Theme.surface;
+                        Rectangle {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-16;
+                            padding-right: Theme.space-16;
+                            spacing: Theme.space-8;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Belgeler\\KajeDesktop\\cikti.xml";
+                                color: Theme.text-muted;
+                                font-family: Theme.font-mono-family;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            Text {
+                                text: "UTF-8";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

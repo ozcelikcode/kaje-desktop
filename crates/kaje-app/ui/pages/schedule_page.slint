@@ -1,0 +1,459 @@
+// Kaje Desktop — Bülten Planı sayfası (7 gün sekmesi + 8 bülten tablosu + tarihe özel istisnalar)
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Button } from "../components/button.slint";
+import { Badge } from "../components/badge.slint";
+import { ListRow } from "../components/list_row.slint";
+
+struct BulletinEntry {
+    name: string,
+    start: string,
+    end: string,
+    aliases: string,
+    is-next: bool,
+}
+
+struct ExceptionEntry {
+    date: string,
+    bulletin: string,
+    change: string,
+    note: string,
+    kind: string, // "warning" | "danger"
+}
+
+export component SchedulePage inherits Rectangle {
+    in-out property <int> active-day: 2; // Çarşamba (04 Şubat 2026)
+    in-out property <int> selected-bulletin: 2;
+    callback add-bulletin;
+    callback add-exception;
+
+    private property <[string]> weekdays: [
+        "Pazartesi",
+        "Salı",
+        "Çarşamba",
+        "Perşembe",
+        "Cuma",
+        "Cumartesi",
+        "Pazar",
+    ];
+
+    // productContext.md'deki varsayılan 8 bülten
+    private property <[BulletinEntry]> bulletins: [
+        {
+            name: "Hayırlı Sabahlar",
+            start: "08:00",
+            end: "10:50",
+            aliases: "HAYIRLI SABAHLAR, SABAH, 08, 8",
+            is-next: false,
+        },
+        {
+            name: "Öğle Arası",
+            start: "12:00",
+            end: "12:25",
+            aliases: "12, 12 BÜLTENİ, ÖĞLE ARASI",
+            is-next: false,
+        },
+        {
+            name: "Günün İçinden",
+            start: "13:00",
+            end: "14:40",
+            aliases: "13, 13 SIRALAMA, GÜNÜN İÇİNDEN",
+            is-next: true,
+        },
+        {
+            name: "Gün Ortası",
+            start: "15:00",
+            end: "15:25",
+            aliases: "15, 15 SIRALAMA, GÜN ORTASI",
+            is-next: false,
+        },
+        {
+            name: "Dünya Bülteni",
+            start: "16:00",
+            end: "16:25",
+            aliases: "16, 16 SIRALAMA, DÜNYA",
+            is-next: false,
+        },
+        {
+            name: "5 Bülteni",
+            start: "17:00",
+            end: "17:25",
+            aliases: "17, 17 SIRALAMA, 5 BÜLTENİ",
+            is-next: false,
+        },
+        {
+            name: "Ana Haber'e Doğru",
+            start: "18:00",
+            end: "18:25",
+            aliases: "18, 18 SIRALAMA, ANA HABERE DOĞRU",
+            is-next: false,
+        },
+        {
+            name: "Ana Haber",
+            start: "19:00",
+            end: "19:50",
+            aliases: "19, ANA HABER, ANA HABER SIRALAMA",
+            is-next: false,
+        },
+    ];
+
+    private property <[ExceptionEntry]> exceptions: [
+        {
+            date: "14 Şubat 2026",
+            bulletin: "Gün Ortası",
+            change: "15:15 - 15:40",
+            note: "Canlı basın toplantısı nedeniyle 15 dakika kaydırıldı",
+            kind: "warning",
+        },
+        {
+            date: "20 Şubat 2026",
+            bulletin: "Dünya Bülteni",
+            change: "İptal",
+            note: "Özel yayın akışı kapsamında bu tarihte yayınlanmayacak",
+            kind: "danger",
+        },
+    ];
+
+    background: Theme.bg;
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // ── Sayfa başlığı ────────────────────────────────────────────────
+        Rectangle {
+            background: Theme.bg;
+
+            Rectangle {
+                x: 0px;
+                y: parent.height - Theme.border-width;
+                width: parent.width;
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            VerticalLayout {
+                padding-left: Theme.space-24;
+                padding-right: Theme.space-24;
+                padding-top: Theme.space-24;
+                padding-bottom: 0px;
+                spacing: Theme.space-16;
+
+                HorizontalLayout {
+                    spacing: Theme.space-12;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-4;
+
+                        Text {
+                            text: "Bülten Planı";
+                            color: Theme.text;
+                            font-size: Theme.font-title;
+                            font-weight: Theme.weight-semibold;
+                        }
+
+                        Text {
+                            text: "Haftanın her günü için yayın saatlerini ve dosya adı takma adlarını yönetin";
+                            color: Theme.text-muted;
+                            font-size: Theme.font-caption;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Button {
+                            text: "Bülten ekle";
+                            icon: "plus";
+                            variant: "primary";
+                            clicked => {
+                                root.add-bulletin();
+                            }
+                        }
+                    }
+                }
+
+                // ── 7 gün sekme çubuğu ───────────────────────────────────
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    alignment: start;
+
+                    for day[idx] in root.weekdays : Rectangle {
+                        min-height: Theme.control-height;
+                        background: tab-touch.has-hover && root.active-day != idx
+                            ? Theme.surface-hover
+                            : transparent;
+                        border-radius: Theme.radius-sm;
+
+                        animate background {
+                            duration: Theme.motion-fast;
+                        }
+
+                        tab-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.active-day = idx;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            padding-top: Theme.space-8;
+                            padding-bottom: Theme.space-8;
+
+                            Text {
+                                text: day;
+                                color: root.active-day == idx ? Theme.text : Theme.text-muted;
+                                font-size: Theme.font-body;
+                                font-weight: root.active-day == idx ? Theme.weight-semibold : Theme.weight-regular;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        if root.active-day == idx : Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.focus-ring;
+                            width: parent.width;
+                            height: Theme.focus-ring;
+                            background: Theme.accent;
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Bülten tablosu ve istisnalar ─────────────────────────────────
+        ScrollView {
+            vertical-stretch: 1;
+
+            VerticalLayout {
+                padding: Theme.space-24;
+                spacing: Theme.space-32;
+                alignment: start;
+
+                // Bülten tablosu bölümü
+                VerticalLayout {
+                    spacing: 0px;
+
+                    // Tablo başlığı
+                    Rectangle {
+                        height: Theme.row-height;
+                        background: Theme.surface;
+                        Rectangle {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            spacing: Theme.space-16;
+
+                            Text {
+                                width: Theme.col-name-width;
+                                text: "Bülten adı";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                width: Theme.col-time-width;
+                                text: "Başlangıç";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                width: Theme.col-time-width;
+                                text: "Bitiş";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Takma adlar";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    for item[idx] in root.bulletins : ListRow {
+                        selected: root.selected-bulletin == idx;
+                        clicked => {
+                            root.selected-bulletin = idx;
+                        }
+
+                        HorizontalLayout {
+                            horizontal-stretch: 1;
+                            spacing: Theme.space-16;
+
+                            HorizontalLayout {
+                                width: Theme.col-name-width;
+                                alignment: start;
+                                spacing: Theme.space-8;
+
+                                Text {
+                                    text: item.name;
+                                    color: Theme.text;
+                                    font-size: Theme.font-body;
+                                    font-weight: item.is-next ? Theme.weight-semibold : Theme.weight-medium;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+
+                                if item.is-next : VerticalLayout {
+                                    alignment: center;
+                                    Badge {
+                                        text: "Sıradaki";
+                                        variant: "accent";
+                                    }
+                                }
+                            }
+
+                            Text {
+                                width: Theme.col-time-width;
+                                text: item.start;
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                width: Theme.col-time-width;
+                                text: item.end;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-body;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: item.aliases;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+
+                // Tarihe özel istisnalar bölümü
+                VerticalLayout {
+                    spacing: Theme.space-12;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-12;
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: Theme.space-4;
+
+                            Text {
+                                text: "Tarihe özel istisnalar";
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                font-weight: Theme.weight-semibold;
+                            }
+
+                            Text {
+                                text: "Yalnız belirtilen tarihi etkiler; haftalık planı değiştirmez";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            Button {
+                                text: "İstisna ekle";
+                                icon: "plus";
+                                variant: "secondary";
+                                clicked => {
+                                    root.add-exception();
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 0px;
+
+                        Rectangle {
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+
+                        for ex in root.exceptions : ListRow {
+                            interactive: false;
+
+                            HorizontalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Theme.space-16;
+
+                                Text {
+                                    width: Theme.col-date-width;
+                                    text: ex.date;
+                                    color: Theme.text;
+                                    font-size: Theme.font-body;
+                                    font-weight: Theme.weight-medium;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    width: Theme.col-name-width;
+                                    text: ex.bulletin;
+                                    color: Theme.text;
+                                    font-size: Theme.font-body;
+                                    vertical-alignment: center;
+                                }
+
+                                HorizontalLayout {
+                                    width: Theme.col-date-width;
+                                    alignment: start;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Badge {
+                                            text: ex.change;
+                                            variant: ex.kind;
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: ex.note;
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-caption;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
