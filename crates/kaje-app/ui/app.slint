@@ -120,6 +120,7 @@ export component AppWindow inherits Window {
     in property <[TreeNode]> tree: [];
     in property <string> current-path: "";
     in property <[string]> breadcrumb: [];
+    in property <[string]> repo-breadcrumb-paths: [];
     in property <[RepoEntry]> entries: [];
     in-out property <int> selected-entry: -1;
     in property <string> preview-kind: "none";
@@ -133,6 +134,10 @@ export component AppWindow inherits Window {
     in property <bool> repo-busy: false;
     in property <string> busy-label: "";
     in property <string> error-text: "";
+    in property <bool> repo-folder-ready: root.error-text == "";
+    in-out property <string> repo-rename-error: "";
+    in property <string> repo-preview-error: "";
+    in property <int> repo-edit-dirty-count: -1;
     in property <[TrashItem]> trash: [];
     in-out property <bool> trash-open: false;
     in property <string> template-preview: "";
@@ -174,6 +179,13 @@ export component AppWindow inherits Window {
     callback refresh();
     callback can-drop-repo-files(data-transfer) -> bool;
     callback drop-repo-transfer(data-transfer);
+    callback repo-page-changed(bool);
+    callback repo-trash-changed(bool);
+    changed current-page => { root.repo-page-changed(root.current-page == 2); }
+    changed trash-open => { root.repo-trash-changed(root.trash-open); }
+    changed rename-index => {
+        if root.rename-index < 0 { root.repo-rename-error = ""; }
+    }
 
     forward-focus: key-handler;
 
@@ -448,6 +460,7 @@ export component AppWindow inherits Window {
                     tree: root.tree;
                     current-path: root.current-path;
                     breadcrumb: root.breadcrumb;
+                    breadcrumb-paths: root.repo-breadcrumb-paths;
                     entries: root.entries;
                     selected-entry <=> root.selected-entry;
                     preview-kind: root.preview-kind;
@@ -460,6 +473,10 @@ export component AppWindow inherits Window {
                     busy: root.repo-busy;
                     busy-label: root.busy-label;
                     error-text: root.error-text;
+                    folder-ready: root.repo-folder-ready;
+                    rename-error: root.repo-rename-error;
+                    preview-error: root.repo-preview-error;
+                    edit-dirty-count: root.repo-edit-dirty-count;
                     trash: root.trash;
                     trash-open <=> root.trash-open;
                     template-preview: root.template-preview;

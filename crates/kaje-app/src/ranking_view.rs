@@ -4,7 +4,8 @@ use kaje_core::{
     ranking::MatchQuality,
     schedule::ScheduleWarning,
     session::{
-        BlockView, MixFindingView, MixStatus, RankingSession, RowView, SessionWarning, Summary,
+        BlockView, MixFindingView, MixStatus, NewsId, RankingSession, RowView, SessionWarning,
+        Summary,
     },
     text::normalize_search_text,
 };
@@ -43,11 +44,14 @@ impl View {
     pub fn new(session: &RankingSession, filter: &Filter) -> Self {
         let warnings = session.warnings();
         let blocks = session.all_blocks();
-        let mut counts = HashMap::<&str, (usize, usize)>::new();
-        for block in &blocks {
-            let (count, kj_count) = counts.entry(&block.source).or_default();
-            *count += 1;
-            *kj_count += block.kj_lines.len();
+        let ids = session.news_ids();
+        let mut counts = HashMap::<NewsId, (usize, usize)>::new();
+        for (block, layout) in blocks.iter().zip(&session.output().extract.layouts) {
+            if let Some(id) = ids.get(layout.doc_index) {
+                let (count, kj_count) = counts.entry(*id).or_default();
+                *count += 1;
+                *kj_count += block.kj_lines.len();
+            }
         }
         let news_warnings: HashMap<_, _> = warnings
             .iter()
@@ -61,8 +65,9 @@ impl View {
         let news = session
             .news_names()
             .into_iter()
-            .map(|name| {
-                let (blocks, kj) = counts.get(name).copied().unwrap_or_default();
+            .zip(ids)
+            .map(|(name, id)| {
+                let (blocks, kj) = counts.get(id).copied().unwrap_or_default();
                 (
                     name.to_owned(),
                     format!("{blocks} blok · {kj} KJ"),
