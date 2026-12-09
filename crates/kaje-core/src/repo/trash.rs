@@ -24,6 +24,12 @@ const META: &str = "meta.json";
 const PAYLOAD: &str = "payload";
 const PURGING: &str = "purging";
 const RESTORING: &str = "restoring";
+/// Geri yükleme / kalıcı silme sahipliği. `CREATE_NEW` ile oluşturulur: ada göre tek
+/// kazanan garantilidir. Windows'ta yeniden adlandırma bunu sağlamaz: `MoveFileExW` aynı
+/// klasörü tutamaç üzerinden taşıdığından iki eşzamanlı taşıma da başarılı dönebilir.
+const CLAIM: &str = "claim";
+/// Çökme sonrası kalan sahiplik dosyası bu süreden eskiyse devralınır.
+const STALE_CLAIM: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 const ITEM_PREFIX: &str = "oge-";
 const MAX_META_BYTES: u64 = 64 * 1024;
 const MAX_IDENTITY_CHARS: usize = 256;
@@ -289,16 +295,18 @@ pub fn restore(item: &TrashItem) -> Result<Restored, RepoError> {
     let directory = item.directory()?;
     let payload = directory.join(PAYLOAD);
     let restoring = directory.join(RESTORING);
-    claim(&payload, &restoring)?;
+    claim(&directory, &payload, &restoring)?;
     let (path, partial) = match restore_claimed(item, &directory, &restoring) {
         Ok(restored) => restored,
         Err(error) => {
-            return match fs_retry::retry(|| rename_new(&restoring, &payload)) {
+            let recovered = fs_retry::retry(|| rename_new(&restoring, &payload));
+            release_claim(&directory);
+            return match recovered {
                 Ok(()) => Err(error),
                 Err(recovery) => Err(RepoError::io(
                     "geri yüklenemeyen öğeyi çöp kutusuna geri taşıma",
                     &restoring,
-                    recovery,
+                    io::Error::new(recovery.kind(), format!("{recovery} (asıl hata: {error})")),
                 )),
             };
         }
@@ -331,11 +339,12 @@ pub fn purge(item: &TrashItem) -> Result<(), RepoError> {
     let directory = item.directory()?;
     let source = directory.join(PAYLOAD);
     let purging = directory.join(PURGING);
-    claim(&source, &purging)?;
+    claim(&directory, &source, &purging)?;
     let is_dir = match entry_metadata(&purging) {
         Ok(metadata) => metadata.is_dir(),
         Err(error) => {
             let _ = fs_retry::retry(|| rename_new(&purging, &source));
+            release_claim(&directory);
             return Err(error);
         }
     };
@@ -348,6 +357,7 @@ pub fn purge(item: &TrashItem) -> Result<(), RepoError> {
             Ok(())
         };
         let recovered = fs_retry::retry(|| rename_new(&purging, &source));
+        release_claim(&directory);
         let mut problems = Vec::new();
         if let Err(mark) = marked {
             problems.push(format!("Kısmi silme bilgisi yazılamadı: {mark}"));
@@ -378,18 +388,50 @@ pub fn purge(item: &TrashItem) -> Result<(), RepoError> {
 /// İçeriği atomik olarak işleme ait bir ada taşır. Aynı kaynak adına yarışan işlemlerden
 /// yalnız taşımayı başaran öğenin sahibi olur. Windows'ta kaybeden taşıma önce geçici
 /// erişim hatası, ardından `NotFound` görebilir.
-fn claim(payload: &Path, owned: &Path) -> Result<(), RepoError> {
+fn claim(directory: &Path, payload: &Path, owned: &Path) -> Result<(), RepoError> {
+    let busy = || RepoError::Busy {
+        path: payload.to_owned(),
+    };
+    let claim_path = directory.join(CLAIM);
+    let mut took_over = false;
+    loop {
+        match fs_retry::retry(|| {
+            fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&claim_path)
+        }) {
+            Ok(_) => break,
+            // Öğe klasörü yoksa işlem başkası tarafından bitirilmiştir.
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Err(busy()),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                let stale = fs::metadata(&claim_path)
+                    .and_then(|metadata| metadata.modified())
+                    .ok()
+                    .and_then(|modified| modified.elapsed().ok())
+                    .is_some_and(|age| age > STALE_CLAIM);
+                if !stale || took_over {
+                    return Err(busy());
+                }
+                took_over = true;
+                let _ = fs::remove_file(&claim_path);
+            }
+            Err(error) => return Err(RepoError::io("çöp kutusu öğesini ayırma", payload, error)),
+        }
+    }
     let Err(error) = fs_retry::retry(|| rename_new(payload, owned)) else {
         return Ok(());
     };
-    // Kaybeden taşımanın hata kodu platforma göre değişir (Windows'ta erişim hatası,
-    // macOS'ta yarışta EINVAL de görülür); belirleyici olan kaynağın artık olmamasıdır.
+    release_claim(directory);
+    // Sahiplik bizdeyken kaynağın olmaması işlemin başkası tarafından bitirildiği anlamına gelir.
     if error.kind() == io::ErrorKind::NotFound || existing_metadata(payload)?.is_none() {
-        return Err(RepoError::Busy {
-            path: payload.to_owned(),
-        });
+        return Err(busy());
     }
     Err(RepoError::io("çöp kutusu öğesini ayırma", payload, error))
+}
+
+fn release_claim(directory: &Path) {
+    let _ = fs_retry::retry(|| fs::remove_file(directory.join(CLAIM)));
 }
 
 /// Sahip olunan içeriği siler; geçici çekişmede yeniden dener. Yeniden denemede içerik
@@ -546,9 +588,11 @@ fn read_metadata(path: &Path) -> Result<Option<Metadata>, RepoError> {
 }
 
 fn remove_record(directory: &Path) -> io::Result<()> {
-    match fs_retry::retry(|| fs::remove_file(directory.join(META))) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
-        _ => {}
+    for name in [META, CLAIM] {
+        match fs_retry::retry(|| fs::remove_file(directory.join(name))) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+            _ => {}
+        }
     }
     fs_retry::retry(|| fs::remove_dir(directory))
 }
