@@ -1,0 +1,103 @@
+// Kaje Desktop — Onay diyaloğu (yalnız silme/geri alınamaz işlem onayı için; tek seviye gölge)
+
+import { Theme } from "../theme.slint";
+import { Button } from "button.slint";
+
+export component Dialog inherits Rectangle {
+    in property <bool> open: false;
+    in property <string> title: "";
+    in property <string> description: "";
+    in property <string> confirm-label: "Onayla";
+    in property <string> cancel-label: "Vazgeç";
+    in property <bool> destructive: false;
+    callback confirmed;
+    callback cancelled;
+
+    visible: root.open;
+    background: Theme.scrim;
+
+    // Arka plan tıklamasını yut
+    TouchArea {
+        clicked => {
+            root.cancelled();
+        }
+    }
+
+    FocusScope {
+        enabled: root.open;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.cancelled();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    HorizontalLayout {
+        alignment: center;
+
+        VerticalLayout {
+            alignment: center;
+
+            panel := Rectangle {
+                width: Theme.dialog-width;
+                background: Theme.bg;
+                border-radius: Theme.radius;
+                border-width: Theme.border-width;
+                border-color: Theme.border;
+                drop-shadow-blur: Theme.shadow-blur;
+                drop-shadow-offset-y: Theme.shadow-offset-y;
+                drop-shadow-color: Theme.shadow-popup;
+
+                // İç tıklamaların arka plana geçmesini engelle
+                TouchArea { }
+
+                VerticalLayout {
+                    padding: Theme.space-24;
+                    spacing: Theme.space-16;
+
+                    VerticalLayout {
+                        spacing: Theme.space-8;
+
+                        Text {
+                            text: root.title;
+                            color: Theme.text;
+                            font-size: Theme.font-title;
+                            font-weight: Theme.weight-semibold;
+                            wrap: word-wrap;
+                        }
+
+                        if root.description != "" : Text {
+                            text: root.description;
+                            color: Theme.text-muted;
+                            font-size: Theme.font-body;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: Theme.space-8;
+
+                        Button {
+                            text: root.cancel-label;
+                            variant: "secondary";
+                            clicked => {
+                                root.cancelled();
+                            }
+                        }
+
+                        Button {
+                            text: root.confirm-label;
+                            variant: root.destructive ? "danger" : "primary";
+                            clicked => {
+                                root.confirmed();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

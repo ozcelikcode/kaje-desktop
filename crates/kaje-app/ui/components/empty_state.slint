@@ -1,0 +1,74 @@
+// Kaje Desktop — Boş durum bileşeni (başlık + açıklama + eylem)
+
+import { Theme } from "../theme.slint";
+import { Icon } from "icons.slint";
+import { Button } from "button.slint";
+
+export component EmptyState inherits Rectangle {
+    in property <string> icon: "file";
+    in property <string> title: "";
+    in property <string> description: "";
+    in property <string> action-label: "";
+    in property <string> action-icon: "";
+    in property <string> action-variant: "secondary";
+    callback action-clicked;
+
+    background: transparent;
+
+    VerticalLayout {
+        padding: Theme.space-24;
+        spacing: Theme.space-12;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                width: Theme.control-height;
+                height: Theme.control-height;
+                border-radius: Theme.radius;
+                background: Theme.surface;
+                border-width: Theme.border-width;
+                border-color: Theme.border;
+
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    name: root.icon;
+                    size: Theme.icon-md;
+                    icon-color: Theme.text-muted;
+                }
+            }
+        }
+
+        VerticalLayout {
+            spacing: Theme.space-4;
+
+            Text {
+                text: root.title;
+                color: Theme.text;
+                font-size: Theme.font-body;
+                font-weight: Theme.weight-semibold;
+                wrap: word-wrap;
+            }
+
+            if root.description != "" : Text {
+                text: root.description;
+                color: Theme.text-muted;
+                font-size: Theme.font-caption;
+                wrap: word-wrap;
+            }
+        }
+
+        if root.action-label != "" : HorizontalLayout {
+            alignment: start;
+            Button {
+                text: root.action-label;
+                icon: root.action-icon;
+                variant: root.action-variant;
+                clicked => {
+                    root.action-clicked();
+                }
+            }
+        }
+    }
+}
