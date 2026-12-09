@@ -214,6 +214,118 @@ def main():
         block("S\u0327EHI\u0307RDE YENİ ULAŞIM PLANI", "KJ: O\u0308NLEM - ULAŞIMDA DEĞİŞİKLİK"),
         [paragraph(headline)],
     )
+    mixing_scenarios()
+
+
+def story(title, spot, *body, bold_title=True, vtr=True):
+    """D20: başlık, spot, VTR ve gövdeden oluşan haber metni (KJ'siz)."""
+    lines = [paragraph(title, bold=bold_title), paragraph(spot, bold=True)]
+    if vtr:
+        lines.append(paragraph("VTR", bold=True))
+    return lines + [paragraph(line) for line in body]
+
+
+ULASIM = story(
+    "ŞEHİRDE YENİ ULAŞIM PLANI",
+    "BÜYÜKŞEHİR BELEDİYESİ YENİ ULAŞIM PLANINI AÇIKLADI… OTOBÜS GÜZERGÂHLARI DEĞİŞİYOR.",
+    "BELEDİYE, OTOBÜS GÜZERGÂHLARININ YENİDEN DÜZENLENDİĞİNİ BİLDİRDİ.",
+    "YENİ PLANLA AKTARMA NOKTALARI ARTIRILACAK VE SEFER SIKLIĞI YÜKSELECEK.",
+)
+FIRTINA = story(
+    "KIYIDA FIRTINA ÖNLEMİ ALINDI",
+    "METEOROLOJİ KUVVETLİ FIRTINA UYARISI YAPTI… LİMANLARDA ÖNLEM ALINDI.",
+    "KARADENİZ KIYISINDA BALIKÇILAR TEKNELERİNİ LİMANA ÇEKTİ.",
+    "VALİLİK, FIRTINA NEDENİYLE BALIKÇILARIN DENİZE AÇILMAMASI UYARISINDA BULUNDU.",
+)
+DEPREM = story(
+    "DOĞUDA DEPREM TATBİKATI YAPILDI",
+    "AFAD EKİPLERİ OKULLARDA DEPREM TATBİKATI DÜZENLEDİ… ÖĞRENCİLER TAHLİYE EDİLDİ.",
+    "TATBİKATTA ÖĞRENCİLER BAHÇEDEKİ TOPLANMA ALANINA TAHLİYE EDİLDİ.",
+    "AFAD GÖREVLİLERİ ÖĞRENCİLERE DEPREM ÇANTASI HAZIRLAMAYI ANLATTI.",
+)
+KJ_ULASIM = "KJ: ULAŞIM PLANI - OTOBÜS GÜZERGÂHLARI YENİDEN DÜZENLENDİ"
+KJ_FIRTINA = "KJ: FIRTINA ÖNLEMİ - BALIKÇILARA DENİZE AÇILMAMA UYARISI"
+KJ_DEPREM = "KJ: DEPREM TATBİKATI - ÖĞRENCİLER TOPLANMA ALANINA TAHLİYE EDİLDİ"
+
+
+MIXING_OUT = OUT / "karisma"
+
+
+def mixing_scenarios():
+    """D20 (görev 016) karışma senaryoları; mevcut dosyalara dokunmaz.
+
+    Legacy golden'ı olmadıkları için `fixtures/karisma/` alt klasörüne taşınırlar
+    (`fixtures_golden.rs` yalnız üst klasördeki her DOCX için golden bekler).
+    """
+    _mixing_scenarios()
+    MIXING_OUT.mkdir(parents=True, exist_ok=True)
+    for path in OUT.glob("karisma-*.docx"):
+        path.replace(MIXING_OUT / path.name)
+
+
+def _mixing_scenarios():
+    links = [paragraph("https://ornek.com/haber/1"), paragraph("https://ornek.com/haber/2")]
+    # Açık karışma: ikinci haberin kalın başlığı, spotu ve VTR'si var; KJ'ler sonda toplu.
+    scenario(
+        "karisma-acik",
+        [paragraph("***"), *ULASIM, *FIRTINA, paragraph(KJ_ULASIM), paragraph(KJ_FIRTINA)],
+    )
+    # Belirsiz: yalnız bağlantı satırlarından sonra başlık/spot/VTR'siz yeni metin.
+    scenario(
+        "karisma-belirsiz",
+        [
+            paragraph("***"),
+            *ULASIM,
+            *links,
+            paragraph("KARADENİZ KIYISINDA BALIKÇILAR TEKNELERİNİ LİMANA ÇEKTİ."),
+            paragraph("VALİLİK, FIRTINA NEDENİYLE BALIKÇILARIN DENİZE AÇILMAMASI UYARISINDA BULUNDU."),
+            paragraph(KJ_ULASIM),
+            paragraph(KJ_FIRTINA),
+        ],
+    )
+    # Aynı konunun devamı: bağlantılardan sonra aynı haberin ikinci bölümü; üç KJ de aynı habere ait.
+    scenario(
+        "karisma-devam",
+        [
+            paragraph("***"),
+            *ULASIM,
+            paragraph("METRO HATTININ İKİNCİ AŞAMASI DA PLANA EKLENDİ."),
+            *links,
+            paragraph("ULAŞIM PLANINDA METRO HATTI UZATILACAK"),
+            paragraph("BELEDİYE, METRO HATTININ İKİNCİ AŞAMASININ YIL SONUNDA BAŞLAYACAĞINI AÇIKLADI."),
+            paragraph(KJ_ULASIM),
+            paragraph("KJ: ULAŞIM PLANI - METRO HATTI İKİNCİ AŞAMAYLA UZATILACAK"),
+            paragraph("KJ: METRO HATTI - İKİNCİ AŞAMA YIL SONUNDA BAŞLIYOR"),
+        ],
+    )
+    # İkinci haberin başlığı kalın değil; gövde küçük harfli, VTR ve bağlantı yok.
+    scenario(
+        "karisma-kalin-degil",
+        [
+            paragraph("***"),
+            paragraph("ŞEHİRDE YENİ ULAŞIM PLANI", bold=True),
+            paragraph("Büyükşehir belediyesi yeni ulaşım planını açıkladı."),
+            paragraph("Belediye, otobüs güzergâhlarının yeniden düzenlendiğini bildirdi."),
+            paragraph("KIYIDA FIRTINA ÖNLEMİ ALINDI"),
+            paragraph("Karadeniz kıyısında balıkçılar teknelerini limana çekti."),
+            paragraph("Valilik, fırtına nedeniyle balıkçıların denize açılmaması uyarısında bulundu."),
+            paragraph(KJ_ULASIM),
+            paragraph(KJ_FIRTINA),
+        ],
+    )
+    # Üç haber tek blokta.
+    scenario(
+        "karisma-uclu",
+        [
+            paragraph("***"),
+            *ULASIM,
+            *FIRTINA,
+            *DEPREM,
+            paragraph(KJ_ULASIM),
+            paragraph(KJ_FIRTINA),
+            paragraph(KJ_DEPREM),
+        ],
+    )
 
 
 if __name__ == "__main__":

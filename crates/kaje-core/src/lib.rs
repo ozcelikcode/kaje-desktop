@@ -3,6 +3,7 @@
 pub mod docx;
 pub mod error;
 pub mod extract;
+pub mod mixing;
 pub mod pipeline;
 pub mod ranking;
 pub mod repo;
