@@ -1,0 +1,193 @@
+{
+  "current-page": 2,
+  "dark": false,
+  "roots": [
+    {
+      "id": "local",
+      "label": "Yerel depo",
+      "path": "C:\\KajeDepo",
+      "network": false,
+      "reachable": true
+    },
+    {
+      "id": "net",
+      "label": "\\\\sunucu\\paylasim",
+      "path": "\\\\sunucu\\paylasim",
+      "network": true,
+      "reachable": true
+    }
+  ],
+  "current-root": "net",
+  "tree": [
+    {
+      "path": "\\\\sunucu\\paylasim\\2026",
+      "name": "2026",
+      "depth": 0,
+      "expanded": true,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT",
+      "name": "02 ŞUBAT",
+      "depth": 1,
+      "expanded": true,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04",
+      "name": "04",
+      "depth": 2,
+      "expanded": true,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA",
+      "name": "13 SIRALAMA",
+      "depth": 3,
+      "expanded": true,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA\\KJ",
+      "name": "KJ",
+      "depth": 4,
+      "expanded": false,
+      "has-children": false,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA\\Tasarım",
+      "name": "Tasarım",
+      "depth": 4,
+      "expanded": false,
+      "has-children": false,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\15 GÜN ORTASI",
+      "name": "15 GÜN ORTASI",
+      "depth": 3,
+      "expanded": false,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\19 ANA HABER",
+      "name": "19 ANA HABER",
+      "depth": 3,
+      "expanded": false,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\05",
+      "name": "05",
+      "depth": 2,
+      "expanded": false,
+      "has-children": true,
+      "loading": false
+    }
+  ],
+  "current-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04 ŞUBAT ÇARŞAMBA\\13 GÜNÜN İÇİNDEN BÜLTENİ\\KJ VE HABER TASLAKLARI\\SON KONTROL ARŞİVİ",
+  "breadcrumb": [
+    "\\\\sunucu\\paylasim",
+    "2026",
+    "02 ŞUBAT",
+    "04 ŞUBAT ÇARŞAMBA",
+    "13 GÜNÜN İÇİNDEN BÜLTENİ",
+    "KJ VE HABER TASLAKLARI",
+    "SON KONTROL ARŞİVİ"
+  ],
+  "entries": [
+    {
+      "path": "l/d1",
+      "name": "13_GUNUN_ICINDEN_CANLI_YAYIN_OZEL_DOSYA_HABERLERI_VE_EK_GRAFIK_ARSIVI_2026_SUBAT",
+      "is-dir": true,
+      "kind": "folder",
+      "size-label": "",
+      "modified-label": "12:20",
+      "editing": ""
+    },
+    {
+      "path": "l/f1",
+      "name": "2026_02_04_13_00_GUNUN_ICINDEN_BULTENI_EGE_GOCMEN_VE_FAS_SEL_HABERLERI_REVIZE_SON_KONTROL_V04.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "124 KB",
+      "modified-label": "12:18",
+      "editing": "Ayşe Y. düzenliyor"
+    },
+    {
+      "path": "l/f2",
+      "name": "ULUSLARARASI_INSAN_HAKLARI_RAPORU_VE_AVRUPA_BIRLIGI_ACIKLAMALARI_CANLI_BAGLANTI_KJ_METINLERI_FINAL.txt",
+      "is-dir": false,
+      "kind": "txt",
+      "size-label": "18 KB",
+      "modified-label": "11:52",
+      "editing": ""
+    },
+    {
+      "path": "l/f3",
+      "name": "ANA_HABER_STUDIO_LED_DUVAR_EGE_DENIZI_HARITA_VE_ALT_BANT_GRAFIK_KATMANLI_TASARIM_DOSYASI_REV7.psd",
+      "is-dir": false,
+      "kind": "other",
+      "size-label": "148,5 MB",
+      "modified-label": "10:14",
+      "editing": ""
+    },
+    {
+      "path": "l/f4",
+      "name": "04_SUBAT_2026_ISTANBUL_KAR_UYARISI_AKOM_CANLI_YAYIN_HARITA_GRAFIK_1920X1080_FINAL_ONAYLI.png",
+      "is-dir": false,
+      "kind": "image",
+      "size-label": "2,8 MB",
+      "modified-label": "09:42",
+      "editing": ""
+    }
+  ],
+  "selected-entry": 1,
+  "preview-kind": "none",
+  "pdf-page": 1,
+  "pdf-page-count": 0,
+  "edit-lines": [],
+  "edit-file-name": "",
+  "editing-banner": "",
+  "repo-busy": false,
+  "busy-label": "",
+  "error-text": "",
+  "trash": [
+    {
+      "id": "tr-1",
+      "name": "03 ŞUBAT 2026 YEDEK.docx",
+      "original-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\03\\19 ANA HABER",
+      "deleted-by": "Ayşe Y.",
+      "deleted-at": "04 Şub 11:42"
+    },
+    {
+      "id": "tr-2",
+      "name": "eski-harita-taslak-v1.psd",
+      "original-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA\\Tasarım",
+      "deleted-by": "Mehmet K.",
+      "deleted-at": "04 Şub 10:15"
+    },
+    {
+      "id": "tr-3",
+      "name": "deneme-siralama.txt",
+      "original-path": "\\\\sunucu\\paylasim\\2026\\02 ŞUBAT\\04\\13 SIRALAMA\\KJ",
+      "deleted-by": "Selin D.",
+      "deleted-at": "03 Şub 18:20"
+    }
+  ],
+  "trash-open": false,
+  "template-preview": "2026/02/04/13 SIRALAMA/KJ",
+  "delete-confirm-open": false,
+  "purge-confirm-id": "",
+  "new-folder-open": false,
+  "new-folder-name": "",
+  "rename-index": -1,
+  "rename-text": ""
+}

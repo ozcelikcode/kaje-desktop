@@ -8,6 +8,7 @@ export component Button inherits Rectangle {
     // "primary" | "secondary" | "ghost" | "danger"
     in property <string> variant: "secondary";
     in property <string> icon: "";
+    in property <string> accessible-name: "";
     in property <bool> enabled: true;
     in property <bool> force-focus: false;
     callback clicked;
@@ -47,7 +48,7 @@ export component Button inherits Rectangle {
     }
 
     accessible-role: button;
-    accessible-label: root.text;
+    accessible-label: root.text != "" ? root.text : root.accessible-name;
     accessible-enabled: root.enabled;
     accessible-action-default => {
         if (root.enabled) {

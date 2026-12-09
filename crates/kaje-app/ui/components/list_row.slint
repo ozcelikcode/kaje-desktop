@@ -9,6 +9,7 @@ export component ListRow inherits Rectangle {
     in property <bool> interactive: true;
     in property <bool> show-divider: true;
     callback clicked;
+    callback double-clicked;
 
     private property <bool> hovered: touch.has-hover && root.interactive;
     private property <bool> focused: focus-scope.has-focus && root.interactive;
@@ -52,6 +53,10 @@ export component ListRow inherits Rectangle {
         clicked => {
             focus-scope.focus();
             root.clicked();
+        }
+        double-clicked => {
+            focus-scope.focus();
+            root.double-clicked();
         }
     }
 

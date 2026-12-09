@@ -1,0 +1,49 @@
+{
+  "current-page": 2,
+  "dark": true,
+  "roots": [
+    {
+      "id": "local",
+      "label": "Yerel depo",
+      "path": "C:\\KajeDepo",
+      "network": false,
+      "reachable": true
+    },
+    {
+      "id": "net",
+      "label": "\\\\sunucu\\paylasim",
+      "path": "\\\\sunucu\\paylasim",
+      "network": true,
+      "reachable": true
+    }
+  ],
+  "current-root": "local",
+  "tree": [],
+  "current-path": "C:\\KajeDepo\\2026\\02 ŞUBAT\\05",
+  "breadcrumb": [
+    "Yerel depo",
+    "2026",
+    "02 ŞUBAT",
+    "05"
+  ],
+  "entries": [],
+  "selected-entry": -1,
+  "preview-kind": "none",
+  "pdf-page": 1,
+  "pdf-page-count": 0,
+  "edit-lines": [],
+  "edit-file-name": "",
+  "editing-banner": "",
+  "repo-busy": false,
+  "busy-label": "",
+  "error-text": "",
+  "trash": [],
+  "trash-open": false,
+  "template-preview": "2026/02/04/13 SIRALAMA/KJ",
+  "delete-confirm-open": false,
+  "purge-confirm-id": "",
+  "new-folder-open": false,
+  "new-folder-name": "",
+  "rename-index": -1,
+  "rename-text": ""
+}
