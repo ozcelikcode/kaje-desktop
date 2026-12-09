@@ -29,8 +29,8 @@ const LOCK_SUFFIX: &str = ".kaje-lock";
 const MAX_LOCK_BYTES: u64 = 64 * 1024;
 const MAX_OWNER_BYTES: u64 = 4 * 1024;
 const MAX_ATTEMPTS: usize = 4;
-/// Geçici çekişme hatası (Windows `PermissionDenied`) için en fazla yeniden deneme.
-const MAX_TRANSIENT_RETRIES: usize = 20;
+/// Geçici çekişme hatası için en fazla yeniden deneme.
+const MAX_TRANSIENT_RETRIES: usize = crate::fs_retry::MAX_RETRIES;
 
 #[derive(Debug, Error)]
 pub enum LockError {
@@ -148,7 +148,7 @@ pub fn acquire_with(
             Ok(None) => attempts += 1,
             Err(error) if is_transient(&error) && transient < MAX_TRANSIENT_RETRIES => {
                 transient += 1;
-                backoff(transient);
+                crate::fs_retry::backoff(transient);
             }
             Err(error) => return Err(error),
         }
@@ -157,7 +157,7 @@ pub fn acquire_with(
         match read_lock(&lock) {
             Err(error) if is_transient(&error) && transient < MAX_TRANSIENT_RETRIES => {
                 transient += 1;
-                backoff(transient);
+                crate::fs_retry::backoff(transient);
             }
             other => break other?,
         }
@@ -212,14 +212,10 @@ fn try_acquire(
 }
 
 /// Windows'ta başka bir süreç kilit dosyasını o anda yeniden adlandırırken ya da silerken
-/// (silme beklemede) açma/oluşturma `PermissionDenied` döner; bu bir çekişmedir, kısa
-/// beklemeyle yeniden denenir.
+/// (silme beklemede) açma/oluşturma geçici hata döner; bu bir çekişmedir, kısa
+/// beklemeyle yeniden denenir (bkz. [`crate::fs_retry::is_transient`]).
 fn is_transient(error: &LockError) -> bool {
-    matches!(error, LockError::Io { source, .. } if source.kind() == io::ErrorKind::PermissionDenied)
-}
-
-fn backoff(attempt: usize) {
-    std::thread::sleep(std::time::Duration::from_millis(5 * attempt as u64));
+    matches!(error, LockError::Io { source, .. } if crate::fs_retry::is_transient(source))
 }
 
 /// Bayat ya da bozuk kilidi atomik olarak kenara alır ve siler. Bu arada başkası yeni bir

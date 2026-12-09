@@ -142,7 +142,10 @@ fn updates_only_the_edited_docx_paragraph_and_keeps_original_backup() {
     let backups = list_trash(&local).unwrap();
     assert_eq!(backups.len(), 1);
     assert_eq!(backups[0].reason(), Some("Düzenleme öncesi yedek"));
-    assert_eq!(fs::read(restore(&backups[0]).unwrap()).unwrap(), original);
+    assert_eq!(
+        fs::read(restore(&backups[0]).unwrap().path).unwrap(),
+        original
+    );
     assert_eq!(
         lock::editing_status(&file, SystemClock.now()).unwrap(),
         EditingStatus::Free
@@ -631,4 +634,45 @@ fn reveal_opens_folder_expands_tree_and_selects_file() {
         .run(Command::Reveal(local_dir.path().join("..").join("x.txt")))
         .unwrap_err();
     assert!(!error.to_string().is_empty());
+}
+
+#[test]
+fn restoring_a_partially_purged_item_warns_but_keeps_the_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let local = root(dir.path(), true);
+    let folder = dir.path().join("Gündem İş");
+    fs::create_dir(&folder).unwrap();
+    fs::write(folder.join("kalan.txt"), "kalan").unwrap();
+    let item = kaje_core::repo::move_to_trash(
+        &local,
+        &folder,
+        &kaje_core::repo::TrashUser {
+            name: "Ayşe",
+            machine: "iş",
+        },
+    )
+    .unwrap();
+    let record = dir
+        .path()
+        .join(".kaje-cop")
+        .join(item.id())
+        .join("meta.json");
+    let meta = fs::read_to_string(&record).unwrap();
+    let meta = meta.strip_suffix('}').unwrap().to_owned() + r#","partial":true}"#;
+    fs::write(&record, meta).unwrap();
+
+    let mut repo = repo(vec![local]);
+    assert!(repo.trash[0].is_partial());
+    let error = repo
+        .run(Command::Restore(item.id().to_owned()))
+        .unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "Öğe geri yüklendi. Bazı dosyalar kalıcı silme sırasında silinmişti."
+    );
+    assert_eq!(
+        fs::read_to_string(folder.join("kalan.txt")).unwrap(),
+        "kalan"
+    );
+    assert!(repo.trash.is_empty());
 }

@@ -22,7 +22,7 @@ use filesystem::{
 };
 pub use template::{FolderKind, FolderTemplate, MonthFormat, ensure_dir_for, render};
 pub use trash::{
-    TrashItem, TrashUser, list_trash, move_to_trash, purge, purge_older_than, restore,
+    Restored, TrashItem, TrashUser, list_trash, move_to_trash, purge, purge_older_than, restore,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -101,6 +101,8 @@ pub enum RepoError {
         #[source]
         source: io::Error,
     },
+    #[error("Bu öğe üzerinde başka bir işlem sürüyor.")]
+    Busy { path: PathBuf },
     #[error("{reason}")]
     InvalidInput { reason: &'static str },
     #[error("Geçersiz klasör şablonu. {reason}")]
