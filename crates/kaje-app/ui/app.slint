@@ -2,13 +2,22 @@
 
 import { Theme } from "theme.slint";
 import { SideNav } from "components/side_nav.slint";
-import { RankingPage } from "pages/ranking_page.slint";
+import {
+    RankingPage,
+    NewsFile,
+    KjBlock,
+    Token,
+    RankingRow,
+    Suggestion,
+    Banner,
+    MixFinding,
+} from "pages/ranking_page.slint";
 import { SearchPage } from "pages/search_page.slint";
 import { RepoPage } from "pages/repo_page.slint";
 import { SchedulePage } from "pages/schedule_page.slint";
 import { SettingsPage } from "pages/settings_page.slint";
 
-export { Theme }
+export { Theme, NewsFile, KjBlock, Token, RankingRow, Suggestion, Banner, MixFinding }
 
 export component AppWindow inherits Window {
     title: "Kaje Desktop";
@@ -20,12 +29,66 @@ export component AppWindow inherits Window {
 
     in-out property <int> current-page: 0;
     in-out property <bool> dark <=> Theme.dark;
-    in-out property <string> ranking-state: "loaded";
-    in-out property <bool> ranking-warning: false;
-    in-out property <bool> ranking-inspector: false;
 
-    callback open-file-requested;
-    callback copy-xml-requested;
+    // ── Sıralama sayfası veri sözleşmesi (Faz 4.3 Rust bağlaması & --load-data) ─
+    in property <[NewsFile]> news-files: [];
+    in property <[KjBlock]> blocks: [];
+    in property <[RankingRow]> rows: [];
+    in property <string> ranking-file-name: "";
+    in property <string> ranking-status: "";
+    in property <[Banner]> banners: [];
+    in property <string> xml-text: "";
+    in property <string> summary-title: "";
+    in property <int> missing-count: 0;
+    in property <int> review-count: 0;
+    in property <string> saved-label: "";
+    in property <string> saved-path: "";
+    in property <string> clock: "";
+    in property <string> next-bulletin: "";
+    in-out property <int> selected-row: -1;
+    in property <[Suggestion]> suggestions: [];
+    in property <[MixFinding]> mix-findings: [];
+    in property <bool> busy: false;
+
+    // Sıralama yan panel / filtre / manuel KJ durumları
+    in-out property <bool> side-panel-open: false;
+    in-out property <bool> all-blocks-open: false;
+    in-out property <int> selected-suggestion: -1;
+    in-out property <int> expanded-mix-id: -1;
+    in-out property <int> focused-block-index: -1;
+    in-out property <string> row-search-query: "";
+    in-out property <bool> only-missing: false;
+    in-out property <string> block-filter-query: "";
+    in property <[KjBlock]> filtered-blocks: [];
+    in property <bool> has-filtered-blocks: false;
+    in-out property <int> manual-pair-count: 1;
+    in-out property <string> manual-ust-0: "";
+    in-out property <string> manual-alt-0: "";
+    in-out property <string> manual-ust-1: "";
+    in-out property <string> manual-alt-1: "";
+    in-out property <string> manual-ust-2: "";
+    in-out property <string> manual-alt-2: "";
+    in-out property <string> manual-ust-3: "";
+    in-out property <string> manual-alt-3: "";
+    in-out property <string> manual-error: "";
+
+    // Sıralama geri çağrıları
+    callback add-news-files();
+    callback remove-news(int);
+    callback add-ranking-file();
+    callback select-row(int);
+    callback pick-suggestion(int, int);
+    callback show-all-blocks(int);
+    callback save-manual(int, [string], [string]);
+    callback copy-xml();
+    callback search-rows(string);
+    callback toggle-only-missing(bool);
+    callback filter-blocks(string);
+    callback apply-split(int);
+    callback reject-split(int);
+    callback undo-split(int);
+    callback can-drop-files(data-transfer) -> bool;
+    callback files-dropped(string, data-transfer);
 
     forward-focus: key-handler;
 
@@ -60,12 +123,50 @@ export component AppWindow inherits Window {
                     return accept;
                 }
                 if (event.text == "o" || event.text == "O") {
-                    root.open-file-requested();
+                    root.add-news-files();
                     return accept;
                 }
                 if (event.modifiers.shift && (event.text == "c" || event.text == "C")) {
-                    root.copy-xml-requested();
+                    if (root.xml-text != "" && !root.busy) {
+                        root.copy-xml();
+                    }
                     return accept;
+                }
+            }
+
+            if (root.current-page == 0) {
+                if (event.text == Key.Escape) {
+                    if (root.all-blocks-open) {
+                        root.all-blocks-open = false;
+                        return accept;
+                    }
+                    if (root.side-panel-open) {
+                        root.side-panel-open = false;
+                        return accept;
+                    }
+                }
+                if (!root.side-panel-open && root.rows.length > 0) {
+                    if (event.text == Key.UpArrow) {
+                        root.selected-row = root.selected-row <= 0 ? 0 : root.selected-row - 1;
+                        root.select-row(root.selected-row);
+                        return accept;
+                    }
+                    if (event.text == Key.DownArrow) {
+                        root.selected-row = root.selected-row < 0
+                            ? 0
+                            : min(root.rows.length - 1, root.selected-row + 1);
+                        root.select-row(root.selected-row);
+                        return accept;
+                    }
+                    if (event.text == Key.Return) {
+                        if (root.selected-row < 0) {
+                            root.selected-row = 0;
+                            root.select-row(0);
+                        }
+                        root.all-blocks-open = false;
+                        root.side-panel-open = true;
+                        return accept;
+                    }
                 }
             }
             reject
@@ -82,22 +183,98 @@ export component AppWindow inherits Window {
 
             Rectangle {
                 horizontal-stretch: 1;
+                min-width: 0px;
                 background: Theme.bg;
 
                 if root.current-page == 0 : RankingPage {
                     width: parent.width;
                     height: parent.height;
-                    demo-state <=> root.ranking-state;
-                    has-bulletin-warning <=> root.ranking-warning;
-                    inspector-open <=> root.ranking-inspector;
-                    add-news-file => {
-                        root.open-file-requested();
+                    news-files: root.news-files;
+                    blocks: root.blocks;
+                    rows: root.rows;
+                    ranking-file-name: root.ranking-file-name;
+                    ranking-status: root.ranking-status;
+                    banners: root.banners;
+                    xml-text: root.xml-text;
+                    summary-title: root.summary-title;
+                    missing-count: root.missing-count;
+                    review-count: root.review-count;
+                    saved-label: root.saved-label;
+                    saved-path: root.saved-path;
+                    clock: root.clock;
+                    next-bulletin: root.next-bulletin;
+                    selected-row <=> root.selected-row;
+                    suggestions: root.suggestions;
+                    mix-findings: root.mix-findings;
+                    busy: root.busy;
+                    side-panel-open <=> root.side-panel-open;
+                    all-blocks-open <=> root.all-blocks-open;
+                    selected-suggestion <=> root.selected-suggestion;
+                    expanded-mix-id <=> root.expanded-mix-id;
+                    focused-block-index <=> root.focused-block-index;
+                    row-search-query <=> root.row-search-query;
+                    only-missing <=> root.only-missing;
+                    block-filter-query <=> root.block-filter-query;
+                    filtered-blocks: root.filtered-blocks;
+                    has-filtered-blocks: root.has-filtered-blocks;
+                    manual-pair-count <=> root.manual-pair-count;
+                    manual-ust-0 <=> root.manual-ust-0;
+                    manual-alt-0 <=> root.manual-alt-0;
+                    manual-ust-1 <=> root.manual-ust-1;
+                    manual-alt-1 <=> root.manual-alt-1;
+                    manual-ust-2 <=> root.manual-ust-2;
+                    manual-alt-2 <=> root.manual-alt-2;
+                    manual-ust-3 <=> root.manual-ust-3;
+                    manual-alt-3 <=> root.manual-alt-3;
+                    manual-error <=> root.manual-error;
+
+                    add-news-files => {
+                        root.add-news-files();
+                    }
+                    remove-news(idx) => {
+                        root.remove-news(idx);
                     }
                     add-ranking-file => {
-                        root.open-file-requested();
+                        root.add-ranking-file();
+                    }
+                    select-row(idx) => {
+                        root.select-row(idx);
+                    }
+                    pick-suggestion(row, block) => {
+                        root.pick-suggestion(row, block);
+                    }
+                    show-all-blocks(row) => {
+                        root.show-all-blocks(row);
+                    }
+                    save-manual(row, ust, alt) => {
+                        root.save-manual(row, ust, alt);
                     }
                     copy-xml => {
-                        root.copy-xml-requested();
+                        root.copy-xml();
+                    }
+                    search-rows(query) => {
+                        root.search-rows(query);
+                    }
+                    toggle-only-missing(only) => {
+                        root.toggle-only-missing(only);
+                    }
+                    filter-blocks(query) => {
+                        root.filter-blocks(query);
+                    }
+                    apply-split(id) => {
+                        root.apply-split(id);
+                    }
+                    reject-split(id) => {
+                        root.reject-split(id);
+                    }
+                    undo-split(id) => {
+                        root.undo-split(id);
+                    }
+                    can-drop-files(data) => {
+                        root.can-drop-files(data)
+                    }
+                    files-dropped(target, data) => {
+                        root.files-dropped(target, data);
                     }
                 }
 
