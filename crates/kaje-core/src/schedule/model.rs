@@ -28,6 +28,16 @@ pub struct ScheduleConfig {
     pub exceptions: Vec<DateException>,
 }
 
+impl Default for ScheduleConfig {
+    fn default() -> Self {
+        Self {
+            version: 1,
+            week: default_week_plan(),
+            exceptions: Vec::new(),
+        }
+    }
+}
+
 #[derive(Debug, Error)]
 pub enum PlanError {
     #[error("Haftalık planda {} günü eksik.", weekday_name(*.day))]
