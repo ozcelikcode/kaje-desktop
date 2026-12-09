@@ -23,6 +23,7 @@
 - 2026-12-09 — **Faz 2 sözleşmesi** (müdür): `schedule/mod.rs` ortak tipler (Bulletin, WeekPlan, DateException, BulletinRecognition, DateRecognition, Clock); chrono 0.4.45 + serde 1.0.230 eklendi. Briefler 010 (GPT: plan/beklenen/uyarı kapısı) ∥ 011 (Opus: dosya adı tanıma).
 - 2026-12-09 — **Faz 2 / 010 plan + beklenen + uyarı** (GPT 6.2 Sol high): model.rs (varsayılan 8 bülten, doğrulama, TOML), expected.rs (bitiş dakikası dahil), gate.rs (yalnız uyarı; slot_for_xml). 126 test. Müdür doğruladı.
 - 2026-12-09 — **Faz 2 / 011 dosya adı tanıma** (Opus 5.5 medium): filename.rs + recognize.rs; esnek bülten/tarih tanıma, 1-düzenleme benzerlik (≥5 harf), en uzun eşleşme önce, çelişki → Ambiguous, yılsız tarihte bugüne en yakın yıl. Yalnız sıralama dosyalarında bülten tanıma. Müdür doğruladı.
+- 2026-12-09 — **Faz 2 TAMAM** (müdür entegrasyonu): varsayılan alias'lara `OGLEN`, `ANA HABERE` eklendi; `schedule_defaults_integration` testi (varsayılan plan + tanıma + uyarı kapısı birlikte).
 - Değerlendirme: GPT 6.2 Sol ve Opus ikisi de ilk denemede kabul ölçütlerini karşıladı; Hydrogen CI'da bir sürüm davranışını kaçırdı (küçük).
 
 ## Müdür kararları (golden açık noktaları, 2026-12-09)
