@@ -54,3 +54,7 @@ For every acceptance criterion write PASS / FAIL / NOT VERIFIED with evidence (c
 
 ## Ek: kararsız test
 `crates/kaje-platform` testi `config_round_trips_turkish_paths_themes_and_search_boundaries` paralel koşuda bir kez `WouldBlock` ile düştü (027 raporu). Nedenini bul (paylaşılan geçici yol / kilit?) ve testleri paralelde kararlı hale getir; `cargo test --workspace` en az 3 kez art arda geçmeli (raporda çıktı).
+
+## Ek: 026'dan devralınan
+- Arama modülü kökleri ve `search_rescan_minutes`'ı yalnız açılışta okuyor; Ayarlar kaydedilince `src/search` içine eklemeli bir güncelleme girişi ekleyip çağır (yeni kökler → yeni tarama, zamanlayıcı yeniden kurulur).
+- Pano yardımcısı `actions.rs` içindeki kapanışta ve `src/search` içinde tekrar ediyor; tek paylaşılan fonksiyona taşı.
