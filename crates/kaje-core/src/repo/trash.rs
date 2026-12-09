@@ -298,7 +298,7 @@ pub fn restore(item: &TrashItem) -> Result<Restored, RepoError> {
                 Err(recovery) => Err(RepoError::io(
                     "geri yüklenemeyen öğeyi çöp kutusuna geri taşıma",
                     &restoring,
-                    recovery,
+                    io::Error::new(recovery.kind(), format!("{recovery} (asıl hata: {error})")),
                 )),
             };
         }
