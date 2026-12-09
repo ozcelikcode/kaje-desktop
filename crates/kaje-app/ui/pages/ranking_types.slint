@@ -1,0 +1,54 @@
+// Kaje Desktop — Sıralama sayfası veri sözleşmesi (Rust tarafı bu tiplere bağlanır)
+
+export struct NewsFile {
+    name: string,
+    detail: string,
+    warning: string,
+}
+
+export struct KjBlock {
+    headline: string,
+    kj-count: int,
+    lines: [string],
+    source: string,
+    used-by: string,
+}
+
+export struct Token {
+    text: string,
+    matched: bool,
+}
+
+export struct RankingRow {
+    order: string,
+    header: string,
+    tokens: [Token],
+    // "exact" | "review" | "low" | "missing" | "manual" | "duplicate"
+    quality: string,
+    // -1: eşleşen blok yok
+    block-index: int,
+    note: string,
+}
+
+export struct Suggestion {
+    block-index: int,
+    headline: string,
+    score-label: string,
+    used-by: string,
+}
+
+export struct Banner {
+    // "warning" | "danger" | "info"
+    kind: string,
+    text: string,
+}
+
+export struct MixFinding {
+    id: int,
+    block-index: int,
+    // "auto" | "suggest"
+    level: string,
+    title: string,
+    detail: string,
+    reasons: [string],
+}

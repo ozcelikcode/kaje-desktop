@@ -10,6 +10,7 @@ export component Banner inherits Rectangle {
     in property <string> message: "";
     in property <string> detail: "";
     in property <string> action-label: "";
+    in property <bool> clickable: false;
     in property <bool> dismissible: false;
     callback action-clicked;
     callback dismissed;
@@ -40,6 +41,13 @@ export component Banner inherits Rectangle {
             ? Theme.success-border
             : (root.variant == "info" ? Theme.accent-border : Theme.warning-border));
     border-radius: Theme.radius;
+
+    if root.clickable : TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.action-clicked();
+        }
+    }
 
     HorizontalLayout {
         padding-left: Theme.space-12;

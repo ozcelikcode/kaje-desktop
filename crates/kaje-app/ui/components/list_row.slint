@@ -12,6 +12,8 @@ export component ListRow inherits Rectangle {
 
     private property <bool> hovered: touch.has-hover && root.interactive;
     private property <bool> focused: focus-scope.has-focus && root.interactive;
+    out property <bool> is-hovered: root.hovered;
+    out property <bool> is-focused: root.focused;
 
     min-height: Theme.row-height;
     background: root.selected
