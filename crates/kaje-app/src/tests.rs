@@ -43,10 +43,10 @@ fn fixture(ranking_name: &str) -> (TempDir, State, PathBuf, PathBuf) {
         .unwrap()
         .map(|entry| entry.unwrap().path())
         .find(|path| {
-            path.file_name()
-                .unwrap()
-                .to_string_lossy()
-                .starts_with("04 û")
+            // Dosya adı checkout'a göre NFC ("û") veya NFD ("u" + U+0302) gelebilir;
+            // yalnız Unicode biçiminden bağımsız kısımlarla eşleştir.
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            name.starts_with("04 ") && name.ends_with("UBAT 2026.docx")
         })
         .unwrap();
     fs::copy(original, &news).unwrap();
