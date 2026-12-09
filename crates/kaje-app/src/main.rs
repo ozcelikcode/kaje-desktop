@@ -2,13 +2,31 @@
 
 use std::process::ExitCode;
 
+use slint::ComponentHandle;
+
 slint::include_modules!();
 
+mod actions;
+mod ranking_view;
+mod state;
+
+#[cfg(test)]
+mod tests;
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .select()?;
+    let window = AppWindow::new()?;
+    let _clock = actions::bind(&window)?;
+    window.run()?;
+    Ok(())
+}
+
 fn main() -> ExitCode {
-    if let Err(error) = AppWindow::new().and_then(|window| window.run()) {
+    if let Err(error) = run() {
         eprintln!("Kaje Desktop penceresi çalıştırılamadı: {error}");
         return ExitCode::FAILURE;
     }
-
     ExitCode::SUCCESS
 }

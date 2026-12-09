@@ -10,7 +10,16 @@ name = "kaje-desktop"
 path = "src/main.rs"
 
 [dependencies]
-slint.workspace = true
+arboard.workspace = true
+chrono.workspace = true
+kaje-core = { path = "../kaje-core" }
+kaje-platform = { path = "../kaje-platform" }
+rfd.workspace = true
+slint = { workspace = true, features = ["unstable-winit-030"] }
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [build-dependencies]
 slint-build.workspace = true
