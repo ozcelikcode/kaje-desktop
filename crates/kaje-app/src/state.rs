@@ -11,10 +11,7 @@ use chrono::NaiveDateTime;
 use kaje_core::{
     docx::{Document, read_docx_file},
     error::CoreError,
-    schedule::{
-        BulletinRecognition, Clock, ScheduleConfig, day_bulletins, default_week_plan,
-        recognize_bulletin,
-    },
+    schedule::{BulletinRecognition, Clock, ScheduleConfig, day_bulletins, recognize_bulletin},
     session::{RankingSession, SessionError, SessionSettings},
     xml::{TagCase, new_template_id},
 };
@@ -31,11 +28,7 @@ impl Clock for SharedClock {
 }
 
 pub fn default_schedule() -> ScheduleConfig {
-    ScheduleConfig {
-        version: 1,
-        week: default_week_plan(),
-        exceptions: Vec::new(),
-    }
+    ScheduleConfig::default()
 }
 
 pub struct State {
@@ -70,6 +63,13 @@ impl Notice {
         Self {
             kind: "info",
             text: message.to_string(),
+        }
+    }
+
+    pub fn warning(text: String) -> Self {
+        Self {
+            kind: "warning",
+            text,
         }
     }
 }
@@ -120,7 +120,16 @@ enum SaveError {
 }
 
 impl State {
+    #[cfg(test)]
     pub fn new(settings: Settings, clock: Box<dyn Clock + Send + Sync>) -> Self {
+        Self::with_schedule(settings, default_schedule(), clock)
+    }
+
+    pub fn with_schedule(
+        settings: Settings,
+        schedule: ScheduleConfig,
+        clock: Box<dyn Clock + Send + Sync>,
+    ) -> Self {
         let clock = SharedClock(clock.into());
         let tag_case = match settings.tag_case {
             TagCaseSetting::Lower => TagCase::Lower,
@@ -128,7 +137,7 @@ impl State {
         };
         let session = RankingSession::new(
             SessionSettings {
-                schedule: default_schedule(),
+                schedule,
                 tag_case,
                 type_: settings.type_.clone(),
                 template_id: new_template_id((RandomState::new().hash_one(()) % 100_000) as u32),
