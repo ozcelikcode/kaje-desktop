@@ -8,6 +8,9 @@ use std::{
 
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
+use tempfile::NamedTempFile;
+
+use crate::fs_retry;
 
 use super::{
     RepoError, RepoRoot,
@@ -20,6 +23,7 @@ use super::{
 const META: &str = "meta.json";
 const PAYLOAD: &str = "payload";
 const PURGING: &str = "purging";
+const RESTORING: &str = "restoring";
 const ITEM_PREFIX: &str = "oge-";
 const MAX_META_BYTES: u64 = 64 * 1024;
 const MAX_IDENTITY_CHARS: usize = 256;
@@ -38,6 +42,21 @@ struct Metadata {
     deleted_at: DateTime<Utc>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     reason: Option<String>,
+    /// Kalıcı silme yarıda kaldı; içeriğin bir bölümü silinmiş olabilir.
+    #[serde(default, skip_serializing_if = "is_false")]
+    partial: bool,
+}
+
+fn is_false(value: &bool) -> bool {
+    !value
+}
+
+/// Geri yüklenen öğenin yeni yolu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Restored {
+    pub path: PathBuf,
+    /// Öğe yarıda kalmış bir kalıcı silmeden kurtarıldı; bazı dosyalar eksik olabilir.
+    pub partial: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,9 +97,22 @@ impl TrashItem {
         self.is_dir
     }
 
+    /// Kalıcı silme yarıda kaldığı için içeriğin bir bölümü silinmiş olabilir.
+    pub fn is_partial(&self) -> bool {
+        self.metadata.partial
+    }
+
+    /// Kayıt klasörü artık yoksa başka bir işlem öğeyi geri yüklemiş ya da silmiştir.
     fn directory(&self) -> Result<PathBuf, RepoError> {
         let base = directory_path(&self.root)?;
-        walk_dirs(&base, &Path::new(TRASH_DIR).join(&self.id), false)
+        let path = walk_dirs(&base, Path::new(TRASH_DIR), false)?.join(&self.id);
+        match existing_metadata(&path)? {
+            None => Err(RepoError::Busy { path }),
+            Some(metadata) if metadata.is_dir() && !is_link(&metadata) => Ok(path),
+            Some(_) => Err(RepoError::invalid(
+                "Çöp kutusu öğesi normal bir klasör olmalıdır.",
+            )),
+        }
     }
 }
 
@@ -106,6 +138,7 @@ pub fn move_to_trash(
         machine: identity(user.machine)?,
         deleted_at: Utc::now(),
         reason: None,
+        partial: false,
     };
 
     let trash = walk_dirs(&base, Path::new(TRASH_DIR), true)?;
@@ -118,7 +151,7 @@ pub fn move_to_trash(
     // Taşıma ağda tamamlandığı halde yanıt kaybolabilir. Bu noktadan sonra
     // geçici klasörün otomatik silinmesi, tek kopyayı da silebilir.
     let item_dir = item_dir.keep();
-    rename_new(&source, &item_dir.join(PAYLOAD))
+    fs_retry::retry(|| rename_new(&source, &item_dir.join(PAYLOAD)))
         .map_err(|error| RepoError::io("çöp kutusuna taşıma", path, error))?;
     Ok(TrashItem {
         root: root.path.clone(),
@@ -158,6 +191,7 @@ pub fn copy_to_trash(
         machine: identity(user.machine)?,
         deleted_at: Utc::now(),
         reason: Some(reason.to_owned()),
+        partial: false,
     };
     let trash = walk_dirs(&base, Path::new(TRASH_DIR), true)?;
     let item_dir = tempfile::Builder::new()
@@ -249,46 +283,84 @@ pub fn list_trash(root: &RepoRoot) -> Result<Vec<TrashItem>, RepoError> {
     Ok(items)
 }
 
-pub fn restore(item: &TrashItem) -> Result<PathBuf, RepoError> {
+/// Öğeyi özgün yerine taşır. Aynı öğe için eşzamanlı geri yükleme ve kalıcı silmede
+/// yalnız bir işlem kazanır; diğeri [`RepoError::Busy`] alır.
+pub fn restore(item: &TrashItem) -> Result<Restored, RepoError> {
     let directory = item.directory()?;
-    let source = directory.join(PAYLOAD);
-    let metadata = entry_metadata(&source)?;
-    let relative_parent = item.original_path.parent().unwrap_or(Path::new(""));
-    let base = directory_path(&item.root)?;
-    let parent = walk_dirs(&base, relative_parent, true)?;
-    let name = file_name(&item.original_path)?;
-    let restored = move_unique(&source, &parent, name, metadata.is_dir())?;
-    let path = item.root.join(relative_parent).join(restored);
+    let payload = directory.join(PAYLOAD);
+    let restoring = directory.join(RESTORING);
+    claim(&payload, &restoring)?;
+    let (path, partial) = match restore_claimed(item, &directory, &restoring) {
+        Ok(restored) => restored,
+        Err(error) => {
+            return match fs_retry::retry(|| rename_new(&restoring, &payload)) {
+                Ok(()) => Err(error),
+                Err(recovery) => Err(RepoError::io(
+                    "geri yüklenemeyen öğeyi çöp kutusuna geri taşıma",
+                    &restoring,
+                    recovery,
+                )),
+            };
+        }
+    };
     remove_record(&directory).map_err(|source| RepoError::Cleanup {
         operation: "Geri yükleme",
         path: path.clone(),
         source: source.into(),
     })?;
-    Ok(path)
+    Ok(Restored { path, partial })
+}
+
+fn restore_claimed(
+    item: &TrashItem,
+    directory: &Path,
+    restoring: &Path,
+) -> Result<(PathBuf, bool), RepoError> {
+    let metadata = entry_metadata(restoring)?;
+    // Yarıda kalan kalıcı silme bu bilgiyi içeriği geri koymadan önce yazar.
+    let partial = read_metadata(&directory.join(META))?.is_some_and(|stored| stored.partial);
+    let relative_parent = item.original_path.parent().unwrap_or(Path::new(""));
+    let base = directory_path(&item.root)?;
+    let parent = walk_dirs(&base, relative_parent, true)?;
+    let name = file_name(&item.original_path)?;
+    let restored = move_unique(restoring, &parent, name, metadata.is_dir())?;
+    Ok((item.root.join(relative_parent).join(restored), partial))
 }
 
 pub fn purge(item: &TrashItem) -> Result<(), RepoError> {
     let directory = item.directory()?;
     let source = directory.join(PAYLOAD);
     let purging = directory.join(PURGING);
-    let metadata = entry_metadata(&source)?;
-    // Geri yükleme ve diğer silme işlemleri aynı kaynak adına yarışır.
-    // Taşımayı kazanan işlem dosya ya da klasörün tek sahibi olur.
-    rename_new(&source, &purging)
-        .map_err(|error| RepoError::io("çöp kutusundan kalıcı silme", &source, error))?;
-    let removed = if metadata.is_dir() {
-        fs::remove_dir_all(&purging)
-    } else {
-        fs::remove_file(&purging)
+    claim(&source, &purging)?;
+    let is_dir = match entry_metadata(&purging) {
+        Ok(metadata) => metadata.is_dir(),
+        Err(error) => {
+            let _ = fs_retry::retry(|| rename_new(&purging, &source));
+            return Err(error);
+        }
     };
-    if let Err(error) = removed {
-        // Silme yarıda kalırsa kalan içeriği tekrar listelenebilir yap.
-        let detail = match rename_new(&purging, &source) {
-            Ok(()) => error,
-            Err(recovery) => io::Error::new(
-                error.kind(),
-                format!("{error}. Kalan öğe çöp kutusuna geri taşınamadı: {recovery}"),
-            ),
+    if let Err(error) = remove_owned(&purging, is_dir) {
+        // Silme yarıda kalırsa kalan içeriği tekrar listelenebilir yap. Klasörde bir bölüm
+        // silinmiş olabilir; geri yükleme bunu bildirebilsin diye önce kayda yazılır.
+        let marked = if is_dir {
+            mark_partial(&directory)
+        } else {
+            Ok(())
+        };
+        let recovered = fs_retry::retry(|| rename_new(&purging, &source));
+        let mut problems = Vec::new();
+        if let Err(mark) = marked {
+            problems.push(format!("Kısmi silme bilgisi yazılamadı: {mark}"));
+        }
+        if let Err(recovery) = recovered {
+            problems.push(format!(
+                "Kalan öğe çöp kutusuna geri taşınamadı: {recovery}"
+            ));
+        }
+        let detail = if problems.is_empty() {
+            error
+        } else {
+            io::Error::new(error.kind(), format!("{error}. {}", problems.join(" ")))
         };
         return Err(RepoError::io(
             "çöp kutusundan kalıcı silme",
@@ -303,6 +375,64 @@ pub fn purge(item: &TrashItem) -> Result<(), RepoError> {
     })
 }
 
+/// İçeriği atomik olarak işleme ait bir ada taşır. Aynı kaynak adına yarışan işlemlerden
+/// yalnız taşımayı başaran öğenin sahibi olur. Windows'ta kaybeden taşıma önce geçici
+/// erişim hatası, ardından `NotFound` görebilir.
+fn claim(payload: &Path, owned: &Path) -> Result<(), RepoError> {
+    let Err(error) = fs_retry::retry(|| rename_new(payload, owned)) else {
+        return Ok(());
+    };
+    // Kaybeden taşımanın hata kodu platforma göre değişir (Windows'ta erişim hatası,
+    // macOS'ta yarışta EINVAL de görülür); belirleyici olan kaynağın artık olmamasıdır.
+    if error.kind() == io::ErrorKind::NotFound || existing_metadata(payload)?.is_none() {
+        return Err(RepoError::Busy {
+            path: payload.to_owned(),
+        });
+    }
+    Err(RepoError::io("çöp kutusu öğesini ayırma", payload, error))
+}
+
+/// Sahip olunan içeriği siler; geçici çekişmede yeniden dener. Yeniden denemede içerik
+/// artık yoksa (bekleyen silme tamamlandı) silme başarılı sayılır.
+fn remove_owned(path: &Path, is_dir: bool) -> io::Result<()> {
+    let mut first = true;
+    fs_retry::retry(|| {
+        let removed = if is_dir {
+            fs::remove_dir_all(path)
+        } else {
+            fs::remove_file(path)
+        };
+        let retried = !std::mem::replace(&mut first, false);
+        match removed {
+            Err(error) if retried && error.kind() == io::ErrorKind::NotFound => Ok(()),
+            other => other,
+        }
+    })
+}
+
+fn mark_partial(directory: &Path) -> Result<(), RepoError> {
+    let path = directory.join(META);
+    let Some(mut metadata) = read_metadata(&path)? else {
+        return Err(RepoError::io(
+            "çöp kutusu bilgisini okuma",
+            &path,
+            io::ErrorKind::NotFound.into(),
+        ));
+    };
+    metadata.partial = true;
+    let bytes = serde_json::to_vec(&metadata).map_err(|source| RepoError::TrashMetadata {
+        path: path.clone(),
+        source,
+    })?;
+    (|| {
+        let mut temporary = NamedTempFile::new_in(directory)?;
+        temporary.write_all(&bytes)?;
+        temporary.as_file().sync_all()?;
+        fs_retry::persist(temporary, &path).map(|_| ())
+    })()
+    .map_err(|error| RepoError::io("çöp kutusu bilgisini yazma", &path, error))
+}
+
 /// UTC silinme zamanı belirtilen süreden eski olan kök kayıtlarını siler.
 pub fn purge_older_than(root: &RepoRoot, days: u32) -> Result<usize, RepoError> {
     let cutoff = TimeDelta::try_days(i64::from(days))
@@ -311,8 +441,12 @@ pub fn purge_older_than(root: &RepoRoot, days: u32) -> Result<usize, RepoError> 
     let mut removed = 0;
     for item in list_trash(root)? {
         if item.deleted_at() < cutoff {
-            purge(&item)?;
-            removed += 1;
+            match purge(&item) {
+                Ok(()) => removed += 1,
+                // Başka bir kullanıcı öğeyi o anda geri yüklüyor ya da siliyor.
+                Err(RepoError::Busy { .. }) => {}
+                Err(error) => return Err(error),
+            }
         }
     }
     Ok(removed)
@@ -412,5 +546,9 @@ fn read_metadata(path: &Path) -> Result<Option<Metadata>, RepoError> {
 }
 
 fn remove_record(directory: &Path) -> io::Result<()> {
-    fs::remove_file(directory.join(META)).and_then(|()| fs::remove_dir(directory))
+    match fs_retry::retry(|| fs::remove_file(directory.join(META))) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
+    fs_retry::retry(|| fs::remove_dir(directory))
 }

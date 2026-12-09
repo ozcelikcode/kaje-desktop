@@ -33,6 +33,8 @@ use edit::{Draft, EditError, User};
 use preview::{PdfPreview, Preview, PreviewError};
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
+/// Geri yükleme tamamlandı ama öğe yarıda kalmış bir kalıcı silmeden kurtarılmıştı.
+const PARTIAL_RESTORE: &str = "Öğe geri yüklendi. Bazı dosyalar kalıcı silme sırasında silinmişti.";
 
 #[derive(Debug, Error)]
 enum Error {
@@ -374,7 +376,9 @@ impl Repository {
             Command::Restore(id) => {
                 let item = self.trash_item(&id)?;
                 let original = self.active_root()?.root.path.join(item.original_path());
-                let result = repo::restore(item).map(|_| ());
+                let result = repo::restore(item);
+                let partial = matches!(&result, Ok(restored) if restored.partial);
+                let result = result.map(|_| ());
                 for (path, children) in &mut self.folders {
                     if original.starts_with(path) && Some(path) != self.current.as_ref() {
                         match repo::list_dir(path) {
@@ -385,7 +389,11 @@ impl Repository {
                         }
                     }
                 }
-                self.after_mutation(result)
+                let outcome = self.after_mutation(result);
+                if outcome.is_ok() && partial {
+                    return Err(Error::Invalid(PARTIAL_RESTORE));
+                }
+                outcome
             }
             Command::Purge(id) => {
                 let result = repo::purge(self.trash_item(&id)?);

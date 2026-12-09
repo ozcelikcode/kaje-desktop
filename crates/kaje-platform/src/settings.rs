@@ -112,7 +112,7 @@ pub fn write_atomic(path: &Path, contents: &[u8]) -> io::Result<()> {
     let mut temporary = NamedTempFile::new_in(parent)?;
     temporary.write_all(contents)?;
     temporary.as_file().sync_all()?;
-    temporary.persist(path).map_err(|error| error.error)?;
+    kaje_core::fs_retry::persist(temporary, path)?;
     Ok(())
 }
 

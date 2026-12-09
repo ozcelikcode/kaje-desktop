@@ -168,7 +168,9 @@ pub fn write_docx_atomic(path: &Path, bytes: &[u8]) -> Result<(), DocxWriteError
         .map_err(io_error(&temp))
         .and_then(|()| {
             drop(file);
-            fs::rename(&temp, path).map_err(io_error(path))
+            // Windows'ta std::fs::rename, MoveFileExW(MOVEFILE_REPLACE_EXISTING) ile hedefi
+            // değiştirir; hedef o anda paylaşımsız açıksa geçici olarak reddedilir.
+            crate::fs_retry::retry(|| fs::rename(&temp, path)).map_err(io_error(path))
         });
     if result.is_err() {
         let _ = fs::remove_file(&temp);
