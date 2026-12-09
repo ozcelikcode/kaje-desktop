@@ -374,3 +374,5 @@ Kullanıcının grafik sistemine verdiği metin buradan gelir: her blok `innerTe
 - **Stem (§2.4):** ilk uygun ek kesilir, koşulu tutmayan ek atlanır (`evlerinden`→`evler`) — JS ile aynı.
 - **`parts.upper || line` geri dönüşü:** `split_kj` içinde değil, çağıran modülde (extract/ranking) uygulanacak.
 - **DOCX kalınlık:** run `w:b` → karakter stili (basedOn) → paragraf stili; `Strong` stil adı kalın sayılır. 7 örnekte mammoth ile 0 fark (004 raporu). İç içe liste/numbering.xml çözümü örneklerde yok — risk notu.
+- **D21 — KJ Arama ayrıştırma ve katlama (021):** Arama, sıralamadan ayrı kurallar kullanır: `fold` (Türkçe harfler ASCII'ye, büyük/küçük duyarsız; "sehit" ↔ "ŞEHİT"); tire yalnız en az bir yanı boşluksa ÜST/ALT ayracı (`ABD–İRAN` bölünmez; legacy `splitKJ` bölerdi); legacy'nin attığı ≤5 karakterlik ve boş ALT'lı KJ'ler aramada tutulur; öksüz `ALT_KJ` → `upper=""`; metin NFC saklanır. Sıralama yolu (`text::split_kj`, extract) değişmedi. Ayrıntı: `docs/agent-tasks/reports/021-report.md` "Port-notes farkları".
+- **D22 — Kopyalama (026):** "İkisi" = `ÜST\nALT` (LF); ALT boşsa yalnız ÜST. Metin dosyadaki gibi (büyütme yok).
