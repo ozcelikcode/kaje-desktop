@@ -35,6 +35,8 @@
 - 2026-12-09 — **Faz 7 kısmi.** 023 (GPT): `ConfigStore` (bozuk dosya yedeklenir + uyarı, sürüm göçü, gelecekteki sürüme yazma reddi), bülten planı kalıcı, `theme`, `search_rescan_minutes`, `cache_dir`. 024 (Neon): Ayarlar (Hakkında + `AboutSlint` atfı dahil) ve Bülten Planı ekranları 11 durum; dolgu kelimeleri ayarı kaldırıldı (sabit liste, müdür kararı). 025 bağlama GPT'de.
 - 2026-12-09 — **Faz 8 / 027** (GPT): CI'da Windows macOS'tan bağımsız (macOS runner kapasite yüzünden atanmıyordu); `release.yml` `v*` etiketinde taşınabilir ZIP (exe + pdfium chromium/8179 SHA-256 sabit + lisanslar + BENIOKU.txt) → GitHub prerelease; sürüm 0.1.0-beta.1; winresource ile sürüm bilgisi + simge; cargo-about lisans listesi.
 - 2026-12-09 — **Windows CI bulgusu:** bayat kilidi aynı anda devralmada Windows `PermissionDenied` (silme beklemede) → `lock.rs` geçici çekişmede kısa beklemeyle yeniden dener (müdür düzeltmesi).
+- 2026-12-10 — **Faz 7 tamam / 025** (GPT): Ayarlar + Bülten Planı + Hakkında bağlandı; kayıt yeniden başlatmadan Depo, XML, Arama, temaya yansır; platform testleri paralelde kararlı. 280 test.
+- 2026-12-10 — **028 Windows yarışları** (Opus): çöp kutusu geri yükleme sahipliği (`restoring`), kalıcı silmede geçici hata yeniden denemesi + `partial` işareti, ortak `fs_retry` (kilit, docx_write, write_atomic, arama önbelleği).
 
 ## Müdür kararları (golden açık noktaları, 2026-12-09)
 - Dosya adında bülten yoksa `<bulletin>` = yükleme anındaki **beklenen bültenin** başlangıç saati (12:32'de yüklenirse 13:00:00).
