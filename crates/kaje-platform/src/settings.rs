@@ -44,6 +44,47 @@ pub fn default_output_path() -> io::Result<PathBuf> {
         .join("cikti.xml"))
 }
 
+fn default_repo_path() -> io::Result<PathBuf> {
+    Ok(documents_dir()?.join(APP_FOLDER).join("Depo"))
+}
+
+#[cfg(not(windows))]
+fn documents_dir() -> io::Result<PathBuf> {
+    Ok(profile_dir()?.join("Documents"))
+}
+
+#[cfg(windows)]
+fn documents_dir() -> io::Result<PathBuf> {
+    use std::{ffi::OsString, os::windows::ffi::OsStringExt, ptr};
+    use windows_sys::Win32::{
+        System::Com::CoTaskMemFree,
+        UI::Shell::{FOLDERID_Documents, KF_FLAG_DONT_VERIFY, SHGetKnownFolderPath},
+    };
+
+    let mut raw = ptr::null_mut();
+    // Shell döndürdüğü NUL sonlandırmalı yolu CoTaskMemFree ile bırakmamızı ister.
+    let result = unsafe {
+        SHGetKnownFolderPath(
+            &FOLDERID_Documents,
+            KF_FLAG_DONT_VERIFY as u32,
+            ptr::null_mut(),
+            &mut raw,
+        )
+    };
+    let path = if result >= 0 && !raw.is_null() {
+        // Başarılı çağrıda yol, CoTaskMemFree çağrısına kadar geçerlidir.
+        let wide = unsafe {
+            let count = (0..).take_while(|&i| *raw.add(i) != 0).count();
+            std::slice::from_raw_parts(raw, count)
+        };
+        Some(PathBuf::from(OsString::from_wide(wide)))
+    } else {
+        None
+    };
+    unsafe { CoTaskMemFree(raw.cast()) };
+    path.map_or_else(|| Ok(profile_dir()?.join("Documents")), Ok)
+}
+
 pub fn write_atomic(path: &Path, contents: &[u8]) -> io::Result<()> {
     let parent = path
         .parent()
@@ -66,12 +107,20 @@ pub enum TagCaseSetting {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RepoRootSetting {
+    pub label: String,
+    pub path: PathBuf,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     pub tag_case: TagCaseSetting,
     pub output_path: Option<PathBuf>,
     #[serde(rename = "type")]
     pub type_: String,
+    pub repo_roots: Vec<RepoRootSetting>,
+    pub folder_template: String,
 }
 
 impl Default for Settings {
@@ -80,6 +129,15 @@ impl Default for Settings {
             tag_case: TagCaseSetting::Lower,
             output_path: None,
             type_: "NEWS".into(),
+            repo_roots: default_repo_path()
+                .ok()
+                .map(|path| RepoRootSetting {
+                    label: "Yerel Depo".into(),
+                    path,
+                })
+                .into_iter()
+                .collect(),
+            folder_template: "{yıl}/{ay}/{gün}/{bülten}".into(),
         }
     }
 }
@@ -96,9 +154,15 @@ pub enum SettingsError {
     Serialize(#[from] toml::ser::Error),
     #[error("output_path dosya adı içeren mutlak bir yol olmalı")]
     OutputPath,
+    #[error("Depo kökleri için bir etiket ve mutlak klasör yolu girin")]
+    RepoRoot,
 }
 
 impl Settings {
+    pub fn is_default_repo_path(path: &Path) -> bool {
+        default_repo_path().is_ok_and(|default| default == path)
+    }
+
     pub fn load(path: &Path) -> Result<Self, SettingsError> {
         let file = match File::open(path) {
             Ok(file) => file,
@@ -147,6 +211,13 @@ impl Settings {
             .is_some_and(|path| !path.is_absolute() || path.file_name().is_none())
         {
             return Err(SettingsError::OutputPath);
+        }
+        if self
+            .repo_roots
+            .iter()
+            .any(|root| root.label.trim().is_empty() || !root.path.is_absolute())
+        {
+            return Err(SettingsError::RepoRoot);
         }
         Ok(())
     }

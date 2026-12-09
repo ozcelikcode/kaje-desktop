@@ -36,6 +36,8 @@ struct Metadata {
     deleted_by: String,
     machine: String,
     deleted_at: DateTime<Utc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reason: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -66,6 +68,10 @@ impl TrashItem {
 
     pub fn deleted_at(&self) -> DateTime<Utc> {
         self.metadata.deleted_at
+    }
+
+    pub fn reason(&self) -> Option<&str> {
+        self.metadata.reason.as_deref()
     }
 
     pub fn is_dir(&self) -> bool {
@@ -99,6 +105,7 @@ pub fn move_to_trash(
         deleted_by: identity(user.name)?,
         machine: identity(user.machine)?,
         deleted_at: Utc::now(),
+        reason: None,
     };
 
     let trash = walk_dirs(&base, Path::new(TRASH_DIR), true)?;
@@ -119,6 +126,64 @@ pub fn move_to_trash(
         metadata,
         original_path: relative.to_owned(),
         is_dir,
+    })
+}
+
+/// Özgün dosyayı koruyarak çöp kutusuna geri yüklenebilir bir yedek koyar.
+pub fn copy_to_trash(
+    root: &RepoRoot,
+    path: &Path,
+    user: TrashUser<'_>,
+    reason: &str,
+) -> Result<TrashItem, RepoError> {
+    let base = directory_path(&root.path)?;
+    let relative = path
+        .strip_prefix(&root.path)
+        .or_else(|_| path.strip_prefix(&base))
+        .unwrap_or(path);
+    let original_path = portable_path(relative)?;
+    let parent = walk_dirs(&base, relative.parent().unwrap_or(Path::new("")), false)?;
+    let source = parent.join(file_name(relative)?);
+    if !entry_metadata(&source)?.is_file() {
+        return Err(RepoError::invalid("Yedeklemek için bir dosya seçin."));
+    }
+    if reason.chars().take(MAX_META_BYTES as usize + 1).count() > MAX_META_BYTES as usize {
+        return Err(RepoError::invalid(
+            "Çöp kutusu kaydı 64 KiB sınırını aşıyor.",
+        ));
+    }
+    let metadata = Metadata {
+        original_path,
+        deleted_by: identity(user.name)?,
+        machine: identity(user.machine)?,
+        deleted_at: Utc::now(),
+        reason: Some(reason.to_owned()),
+    };
+    let trash = walk_dirs(&base, Path::new(TRASH_DIR), true)?;
+    let item_dir = tempfile::Builder::new()
+        .prefix(ITEM_PREFIX)
+        .tempdir_in(&trash)
+        .map_err(|error| RepoError::io("çöp kutusunda öğe oluşturma", &trash, error))?;
+    let id = file_name(item_dir.path())?.to_string_lossy().into_owned();
+    write_metadata(item_dir.path(), &metadata)?;
+    let staged = item_dir.path().join("backup.tmp");
+    (|| {
+        let mut input = File::open(&source)?;
+        let mut output = File::create_new(&staged)?;
+        io::copy(&mut input, &mut output)?;
+        output.sync_all()
+    })()
+    .map_err(|error| RepoError::io("çöp kutusuna yedekleme", path, error))?;
+    // Liste, yalnız tam olarak kopyalanmış ve metadata'sı bulunan payload'ı görür.
+    rename_new(&staged, &item_dir.path().join(PAYLOAD))
+        .map_err(|error| RepoError::io("çöp kutusu yedeğini yayımlama", path, error))?;
+    let _ = item_dir.keep();
+    Ok(TrashItem {
+        root: root.path.clone(),
+        id,
+        metadata,
+        original_path: relative.to_owned(),
+        is_dir: false,
     })
 }
 

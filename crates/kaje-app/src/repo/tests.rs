@@ -1,0 +1,589 @@
+use std::{
+    fs,
+    io::{Cursor, Write},
+    path::{Path, PathBuf},
+};
+
+use slint::ComponentHandle;
+
+use kaje_core::{
+    docx::read_docx_file,
+    lock::{self, EditingStatus},
+    repo::{RepoRoot, RepoRootKind, list_trash, restore},
+    schedule::{Clock, SystemClock},
+};
+
+use super::{
+    Command, Repository,
+    edit::{Draft, User},
+    preview::PdfPreview,
+};
+
+fn root(path: &Path, network: bool) -> RepoRoot {
+    RepoRoot {
+        id: if network { "ağ" } else { "yerel" }.into(),
+        label: if network { "Ortak Depo" } else { "Yerel Depo" }.into(),
+        path: path.to_owned(),
+        kind: if network {
+            RepoRootKind::Network
+        } else {
+            RepoRootKind::Local
+        },
+    }
+}
+
+fn repo(roots: Vec<RepoRoot>) -> Repository {
+    Repository::new(
+        roots,
+        "{yıl}/{ay}/{gün}/{bülten}",
+        User::new("Ayşe", "iş"),
+        PdfPreview::new(Vec::new()),
+    )
+}
+
+fn sample_docx(paragraphs: &str) -> Vec<u8> {
+    let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    archive
+        .start_file(
+            "word/document.xml",
+            zip::write::SimpleFileOptions::default(),
+        )
+        .unwrap();
+    write!(archive, r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{paragraphs}<w:sectPr/></w:body></w:document>"#).unwrap();
+    archive
+        .start_file(
+            "word/media/original.bin",
+            zip::write::SimpleFileOptions::default(),
+        )
+        .unwrap();
+    archive.write_all(b"unmodified ZIP entry").unwrap();
+    archive.finish().unwrap().into_inner()
+}
+
+#[test]
+fn lists_adds_renames_trashes_restores_and_purges() {
+    let dir = tempfile::tempdir().unwrap();
+    let source_dir = tempfile::tempdir().unwrap();
+    let source = source_dir.path().join("I\u{307}Ş.txt");
+    fs::write(&source, "özgün").unwrap();
+    let local = root(dir.path(), false);
+    let mut repo = repo(vec![local.clone()]);
+    assert!(repo.entries.is_empty());
+    repo.run(Command::NewFolder("Bülten".into())).unwrap();
+    let sub = local.path.join("Bülten");
+    repo.run(Command::Toggle(sub.to_string_lossy().into()))
+        .unwrap();
+    repo.run(Command::OpenFolder(sub.to_string_lossy().into()))
+        .unwrap();
+    repo.run(Command::Add(vec![source.clone(), source]))
+        .unwrap();
+    assert_eq!(repo.entries.len(), 2);
+    assert!(
+        repo.entries
+            .iter()
+            .any(|entry| entry.0.name.ends_with(" (2).txt"))
+    );
+    assert!(repo.run(Command::Rename(0, "../geçersiz".into())).is_err());
+    repo.run(Command::Rename(0, "Haber.txt".into())).unwrap();
+    let index = repo
+        .entries
+        .iter()
+        .position(|entry| entry.0.name == "Haber.txt")
+        .unwrap() as i32;
+    repo.run(Command::Delete(index)).unwrap();
+    let id = repo.trash[0].id().to_owned();
+    assert!(!sub.join("Haber.txt").exists());
+    repo.run(Command::Restore(id)).unwrap();
+    assert_eq!(fs::read_to_string(sub.join("Haber.txt")).unwrap(), "özgün");
+    let index = repo
+        .entries
+        .iter()
+        .position(|entry| entry.0.name == "Haber.txt")
+        .unwrap() as i32;
+    repo.run(Command::Delete(index)).unwrap();
+    repo.run(Command::Purge(repo.trash[0].id().into())).unwrap();
+    assert!(repo.trash.is_empty());
+    assert!(repo.run(Command::Delete(-1)).is_err());
+}
+
+#[test]
+fn updates_only_the_edited_docx_paragraph_and_keeps_original_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    let local = root(dir.path(), false);
+    let file = dir.path().join("İş.docx");
+    let first = r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>BAŞLIK</w:t></w:r></w:p>"#;
+    let original = sample_docx(&format!(
+        r#"{first}<w:p><w:r><w:t>KJ: Eskisi</w:t></w:r></w:p>"#
+    ));
+    fs::write(&file, &original).unwrap();
+    let mut repo = repo(vec![local.clone()]);
+    repo.run(Command::OpenEntry(0)).unwrap();
+    repo.run(Command::Edit(1, "KJ: İ ı I i Ş Ğ Ü Ö Ç I\u{307}".into()))
+        .unwrap();
+    repo.run(Command::Save).unwrap();
+    let after = fs::read(&file).unwrap();
+    let zip_part = |bytes: &[u8], name| -> Vec<u8> {
+        let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+        let mut part = Vec::new();
+        std::io::Read::read_to_end(&mut archive.by_name(name).unwrap(), &mut part).unwrap();
+        part
+    };
+    let old_xml = String::from_utf8(zip_part(&original, "word/document.xml")).unwrap();
+    let new_xml = String::from_utf8(zip_part(&after, "word/document.xml")).unwrap();
+    assert_eq!(
+        new_xml,
+        old_xml.replace("KJ: Eskisi", "KJ: İ ı I i Ş Ğ Ü Ö Ç I\u{307}")
+    );
+    assert_eq!(
+        zip_part(&after, "word/media/original.bin"),
+        b"unmodified ZIP entry"
+    );
+    let backups = list_trash(&local).unwrap();
+    assert_eq!(backups.len(), 1);
+    assert_eq!(backups[0].reason(), Some("Düzenleme öncesi yedek"));
+    assert_eq!(fs::read(restore(&backups[0]).unwrap()).unwrap(), original);
+    assert_eq!(
+        lock::editing_status(&file, SystemClock.now()).unwrap(),
+        EditingStatus::Free
+    );
+}
+
+#[test]
+fn supports_empty_docx_and_preserves_txt_bom_and_mixed_endings() {
+    let dir = tempfile::tempdir().unwrap();
+    let local = root(dir.path(), false);
+    let user = User::new("Ayşe", "iş");
+    let docx = dir.path().join("boş.docx");
+    fs::write(&docx, sample_docx("<w:p/>")).unwrap();
+    let mut draft = Draft::load(docx.clone()).unwrap();
+    draft.insert(-1).unwrap();
+    draft.edit(0, "KJ: ışık & kişi".into()).unwrap();
+    draft.insert(0).unwrap();
+    draft.edit(1, "KJ: ikinci".into()).unwrap();
+    draft.save(&local, &user).unwrap();
+    let document = read_docx_file(&docx).unwrap();
+    assert_eq!(document.paragraphs[0].text, "KJ: ışık & kişi");
+    assert_eq!(document.paragraphs[1].text, "KJ: ikinci");
+
+    let txt = dir.path().join("ışık.txt");
+    fs::write(&txt, "\u{feff}A\r\nB\nC").unwrap();
+    let mut draft = Draft::load(txt.clone()).unwrap();
+    draft.edit(1, "Ş".repeat(25_000)).unwrap();
+    draft.save(&local, &user).unwrap();
+    assert_eq!(
+        fs::read_to_string(txt).unwrap(),
+        format!("\u{feff}A\r\n{}\nC", "Ş".repeat(25_000))
+    );
+}
+
+#[test]
+fn app_and_word_locks_are_advisory_and_save_failure_keeps_draft() {
+    let dir = tempfile::tempdir().unwrap();
+    let local = root(dir.path(), false);
+    let file = dir.path().join("haber.docx");
+    let content = sample_docx(r#"<w:p><w:r><w:t>KJ: Haber</w:t></w:r></w:p>"#);
+    fs::write(&file, &content).unwrap();
+    let owner = dir.path().join("~$haber.docx");
+    fs::write(&owner, b"").unwrap();
+    let mut repo = repo(vec![local.clone()]);
+    assert_eq!(repo.entries[0].1, "Birisi düzenliyor");
+    repo.run(Command::OpenEntry(0)).unwrap();
+    assert!(repo.editing_banner.contains("Birisi"));
+    let ranking = dir.path().join("sıralama.xml");
+    let settings = kaje_platform::Settings {
+        output_path: Some(ranking.clone()),
+        ..Default::default()
+    };
+    let mut state = crate::state::State::new(settings, Box::new(SystemClock));
+    state
+        .change(crate::state::Change::Load(
+            crate::state::LoadKind::Ranking,
+            vec![file.clone()],
+        ))
+        .unwrap();
+    assert!(ranking.exists());
+    repo.run(Command::Discard).unwrap();
+
+    lock::acquire(&file, "Ece", "öteki", SystemClock.now()).unwrap();
+    repo.run(Command::OpenEntry(0)).unwrap();
+    assert!(repo.editing_banner.contains("Ece"));
+    repo.run(Command::Edit(0, "KJ: taslak".into())).unwrap();
+    // Dışarıdan değişen belge sürümünün üzerine yazılmamalı.
+    fs::write(
+        &file,
+        sample_docx(r#"<w:p><w:r><w:t>Dış değişiklik</w:t></w:r></w:p>"#),
+    )
+    .unwrap();
+    assert!(repo.run(Command::Save).is_err());
+    assert_eq!(repo.draft.as_ref().unwrap().lines[0].text, "KJ: taslak");
+    assert!(list_trash(&local).unwrap().is_empty());
+    fs::write(&file, &content).unwrap();
+    repo.run(Command::Save).unwrap();
+    assert!(
+        matches!(lock::editing_status(&file, SystemClock.now()).unwrap(), EditingStatus::App(info) if info.user == "Ece")
+    );
+}
+
+#[test]
+fn unavailable_root_and_missing_pdfium_allow_recovery() {
+    let dir = tempfile::tempdir().unwrap();
+    let local = root(dir.path(), false);
+    let offline = root(&dir.path().join("erişilemez"), true);
+    fs::write(dir.path().join("örnek.pdf"), b"%PDF-1.4").unwrap();
+    let mut repo = repo(vec![offline.clone(), local]);
+    assert!(repo.roots[0].problem.is_some());
+    assert!(repo.roots[1].problem.is_none());
+    repo.run(Command::SelectRoot(offline.id.clone())).unwrap();
+    assert!(repo.entries.is_empty());
+    fs::create_dir(&offline.path).unwrap();
+    repo.run(Command::Retry).unwrap();
+    assert!(repo.roots[0].problem.is_none());
+    repo.run(Command::SelectRoot("yerel".into())).unwrap();
+    let pdf = repo
+        .entries
+        .iter()
+        .position(|entry| entry.0.name.ends_with(".pdf"))
+        .unwrap() as i32;
+    repo.run(Command::OpenEntry(pdf)).unwrap();
+    assert!(
+        repo.preview
+            .error()
+            .contains("PDF önizlemesi için pdfium bulunamadı")
+    );
+    assert!(repo.entry(pdf).is_ok());
+}
+
+#[test]
+fn invalid_inputs_never_replace_the_original() {
+    let dir = tempfile::tempdir().unwrap();
+    let local = root(dir.path(), false);
+    let file = dir.path().join("bozuk.txt");
+    fs::write(&file, [0xff]).unwrap();
+    assert!(Draft::load(file.clone()).is_err());
+    fs::write(&file, "").unwrap();
+    let mut draft = Draft::load(file.clone()).unwrap();
+    assert!(draft.edit(-1, String::new()).is_err());
+    assert!(draft.delete(0).is_err());
+    assert!(draft.insert(1).is_err());
+    draft.insert(-1).unwrap();
+    draft.save(&local, &User::new("Ayşe", "iş")).unwrap();
+    assert_eq!(fs::read_to_string(file).unwrap(), "KJ: ");
+}
+
+#[test]
+fn docx_insert_delete_and_edit_keep_paragraph_order() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("haber.docx");
+    let local = root(dir.path(), false);
+    fs::write(
+        &file,
+        sample_docx(concat!(
+            "<w:p><w:r><w:t>KJ: Silinecek</w:t></w:r></w:p>",
+            "<w:p><w:r><w:t>Korunacak</w:t></w:r></w:p>",
+            "<w:p><w:r><w:t>Eski</w:t></w:r></w:p>",
+        )),
+    )
+    .unwrap();
+    let mut draft = Draft::load(file.clone()).unwrap();
+    draft.insert(0).unwrap();
+    draft.edit(1, "KJ: Yeni bir".into()).unwrap();
+    draft.insert(1).unwrap();
+    draft.edit(2, "KJ: Yeni iki".into()).unwrap();
+    draft.delete(0).unwrap();
+    draft.edit(3, "Güncel".into()).unwrap();
+    draft.save(&local, &User::new("Ayşe", "iş")).unwrap();
+    let document = read_docx_file(&file).unwrap();
+    assert_eq!(
+        document
+            .paragraphs
+            .into_iter()
+            .map(|line| line.text)
+            .collect::<Vec<_>>(),
+        ["KJ: Yeni bir", "KJ: Yeni iki", "Korunacak", "Güncel"]
+    );
+}
+
+#[test]
+fn same_named_news_cards_use_independent_ids() {
+    use crate::{
+        ranking_view::{Filter, View},
+        state::{Change, LoadKind, State},
+    };
+
+    let dir = tempfile::tempdir().unwrap();
+    let other = dir.path().join("öteki");
+    fs::create_dir(&other).unwrap();
+    let a = dir.path().join("haber.docx");
+    let b = other.join("haber.docx");
+    let heading = "<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>ŞEHİRDE HABER BAŞLIĞI</w:t></w:r></w:p>";
+    let kj = "<w:p><w:r><w:t>KJ: ÜST - ALT</w:t></w:r></w:p>";
+    fs::write(&a, sample_docx(&format!("{heading}{kj}"))).unwrap();
+    fs::write(&b, sample_docx(heading)).unwrap();
+    let mut app = State::new(Default::default(), Box::new(SystemClock));
+    app.change(Change::Load(LoadKind::News, vec![a, b]))
+        .unwrap();
+    let view = View::new(&app.session, &Filter::default());
+    assert_eq!(view.news[0].1, "1 blok · 1 KJ");
+    assert_eq!(view.news[1].1, "0 blok · 0 KJ");
+}
+
+#[test]
+fn large_image_is_scaled_and_corrupt_image_rejected() {
+    use super::preview::{self, Preview};
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("İmaj.png");
+    let image = image::RgbImage::from_pixel(2100, 1050, image::Rgb([22, 55, 88]));
+    image.save(&path).unwrap();
+    let Preview::Image(buffer) = preview::image(&path).unwrap() else {
+        panic!("Görsel önizlemesi bekleniyor");
+    };
+    assert_eq!((buffer.width(), buffer.height()), (1400, 700));
+    fs::write(&path, b"bozuk png").unwrap();
+    assert!(preview::image(&path).is_err());
+}
+
+#[test]
+#[ignore = "KAJE_PDFIUM_PATH ile sürümü uyumlu gerçek PDFium kitaplığı gerekir"]
+fn renders_pdf_and_changes_pages_with_real_library() {
+    use super::preview::Preview;
+
+    assert!(std::env::var_os("KAJE_PDFIUM_PATH").is_some());
+    let mut renderer = PdfPreview::installed();
+    let samples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../samples/pdf");
+    let path = fs::read_dir(samples)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| {
+            path.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .ends_with("UBAT 2026.pdf")
+        })
+        .unwrap();
+    let Preview::Pdf {
+        page,
+        count,
+        pixels,
+    } = renderer.render(&path, 1).unwrap()
+    else {
+        panic!("PDF önizlemesi bekleniyor");
+    };
+    assert_eq!(page, 1);
+    assert!(count > 1);
+    assert!(pixels.width() <= 1400 && pixels.height() <= 1400);
+    assert!(matches!(
+        renderer.render(&path, page + 1).unwrap(),
+        Preview::Pdf { page: 2, .. }
+    ));
+    assert!(matches!(
+        renderer.render(&path, page - 1).unwrap(),
+        Preview::Pdf { page: 1, .. }
+    ));
+    assert!(
+        matches!(renderer.render(&path, count + 1).unwrap(), Preview::Pdf { page, .. } if page == count)
+    );
+}
+
+pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
+    window: &crate::AppWindow,
+    events: &crate::tests::UiEvents,
+) {
+    use super::actions::bind_repository;
+    use crate::tests::wait_for_view;
+    use slint::{DataTransfer, Model, platform::update_timers_and_animations};
+
+    let dir = tempfile::tempdir().unwrap();
+    let incoming = tempfile::tempdir().unwrap();
+    let local = root(dir.path(), false);
+    let offline = root(&dir.path().join("Ortak"), true);
+    let source = incoming.path().join("Haber.txt");
+    fs::write(&source, "\u{feff}BÜLTEN\r\nKJ: İlk").unwrap();
+    window.set_dark(false);
+    let _binding = bind_repository(window, move || repo(vec![offline, local])).unwrap();
+    window.set_current_page(2);
+    update_timers_and_animations();
+    let idle = || wait_for_view(events, || !window.get_repo_busy());
+    idle();
+    assert_eq!(window.get_current_root(), "yerel");
+    assert!(!window.get_roots().row_data(0).unwrap().reachable);
+
+    let mut transfer = DataTransfer::default();
+    transfer.set_file_paths(vec![source]);
+    assert!(window.invoke_can_drop_repo_files(transfer.clone()));
+    window.invoke_drop_repo_transfer(transfer);
+    assert!(window.get_repo_busy());
+    idle();
+    assert_eq!(window.get_entries().row_count(), 1);
+    let file = dir.path().join("Haber.txt");
+    assert!(file.exists());
+
+    window.set_rename_text("CON.txt".into());
+    window.invoke_rename_entry(0, "CON.txt".into());
+    idle();
+    assert_eq!(window.get_rename_index(), 0);
+    assert!(window.get_repo_rename_error().contains("Geçerli"));
+    assert!(window.get_repo_folder_ready());
+    capture(window, "020-gecersiz-ad.png");
+    window.invoke_rename_entry(0, "Bülten.txt".into());
+    idle();
+    assert_eq!(window.get_rename_index(), -1);
+    let file = dir.path().join("Bülten.txt");
+    assert!(file.exists());
+
+    window.invoke_select_entry(0);
+    window.invoke_open_entry(0);
+    idle();
+    assert_eq!(window.get_preview_kind(), "text");
+    assert_eq!(window.get_edit_lines().row_count(), 2);
+    let lease = lock::lock_path(&file).unwrap();
+    assert!(lease.exists());
+    window.invoke_edit_line(1, "KJ: İkinci".into());
+    wait_for_view(events, || window.get_repo_edit_dirty_count() == 1);
+    capture(window, "020-editor.png");
+    window.set_current_page(0);
+    update_timers_and_animations();
+    wait_for_view(events, || !lease.exists());
+    window.set_current_page(2);
+    update_timers_and_animations();
+    wait_for_view(events, || lease.exists());
+    assert_eq!(
+        window.get_edit_lines().row_data(1).unwrap().text,
+        "KJ: İkinci"
+    );
+    window.invoke_save_edits();
+    idle();
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        "\u{feff}BÜLTEN\r\nKJ: İkinci"
+    );
+    assert!(!lease.exists());
+
+    window.invoke_delete_entry(0);
+    idle();
+    assert!(!file.exists());
+    assert_eq!(window.get_trash().row_count(), 2);
+    window.set_trash_open(true);
+    update_timers_and_animations();
+    idle();
+    let deleted = window.get_trash().row_data(0).unwrap();
+    window.invoke_restore_trash(deleted.id);
+    idle();
+    window.set_trash_open(false);
+    assert!(file.exists());
+
+    for number in 0..205 {
+        fs::write(dir.path().join(format!("dosya-{number}.psd")), b"").unwrap();
+    }
+    fs::write(dir.path().join("Örnek.pdf"), b"%PDF-1.4").unwrap();
+    window.invoke_refresh();
+    assert!(window.get_repo_busy());
+    // Üretimde başka bir işçi kullanan sıralama sayfasının busy durumu değişmez.
+    assert!(!window.get_busy());
+    idle();
+    assert_eq!(window.get_entries().row_count(), 207);
+    let pdf = window
+        .get_entries()
+        .iter()
+        .position(|entry| entry.kind == "pdf")
+        .unwrap() as i32;
+    window.invoke_open_entry(pdf);
+    idle();
+    assert_eq!(window.get_preview_kind(), "unsupported");
+    assert_eq!(
+        window.get_repo_preview_error(),
+        "PDF önizlemesi için pdfium bulunamadı"
+    );
+    capture(window, "020-pdf-yok.png");
+
+    window.invoke_select_root("ağ".into());
+    idle();
+    assert!(window.get_error_text().contains("erişilemiyor"));
+    capture(window, "020-erisim-yok.png");
+}
+
+fn capture(window: &crate::AppWindow, filename: &str) {
+    if let Some(dir) = std::env::var_os("KAJE_020_CAPTURE_DIR") {
+        slint::platform::update_timers_and_animations();
+        let frame = window.window().take_snapshot().unwrap();
+        image::save_buffer(
+            PathBuf::from(dir).join(filename),
+            frame.as_bytes(),
+            frame.width(),
+            frame.height(),
+            image::ColorType::Rgba8,
+        )
+        .unwrap();
+    }
+}
+
+#[cfg(any(unix, windows))]
+#[test]
+fn atomic_save_error_keeps_draft_and_publishes_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    let local = root(dir.path(), false);
+    let nested = dir.path().join("Bülten");
+    fs::create_dir(&nested).unwrap();
+    let file = nested.join("haber.docx");
+    let original = sample_docx("<w:p><w:r><w:t>KJ: Özgün</w:t></w:r></w:p>");
+    fs::write(&file, &original).unwrap();
+    let mut repo = repo(vec![local.clone()]);
+    repo.run(Command::OpenFolder(nested.to_string_lossy().into()))
+        .unwrap();
+    repo.run(Command::OpenEntry(0)).unwrap();
+    repo.run(Command::Edit(0, "KJ: Taslak".into())).unwrap();
+
+    #[cfg(unix)]
+    let failed = {
+        use std::os::unix::fs::PermissionsExt;
+        let permissions = fs::metadata(&nested).unwrap().permissions();
+        fs::set_permissions(&nested, fs::Permissions::from_mode(0o555)).unwrap();
+        let failed = repo.run(Command::Save);
+        fs::set_permissions(&nested, permissions).unwrap();
+        failed
+    };
+    #[cfg(windows)]
+    let failed = {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_SHARE_READ: u32 = 0x0000_0001;
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(&file)
+            .unwrap();
+        let failed = repo.run(Command::Save);
+        drop(held);
+        failed
+    };
+
+    assert!(failed.is_err());
+    assert_eq!(fs::read(&file).unwrap(), original);
+    assert_eq!(repo.draft.as_ref().unwrap().lines[0].text, "KJ: Taslak");
+    assert_eq!(repo.trash[0].reason(), Some("Düzenleme öncesi yedek"));
+    repo.run(Command::Save).unwrap();
+    assert_eq!(
+        read_docx_file(&file).unwrap().paragraphs[0].text,
+        "KJ: Taslak"
+    );
+}
+
+#[test]
+fn split_command_targets_one_of_two_same_named_news_files() {
+    use crate::state::{Change, Split, State};
+
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../kaje-core/tests/fixtures/karisma/karisma-acik.haber.docx");
+    let mut app = State::new(Default::default(), Box::new(SystemClock));
+    for _ in 0..2 {
+        let news = read_docx_file(&fixture).unwrap();
+        app.session.add_news("Haber.docx", news);
+    }
+    let before = app.session.mix_findings();
+    assert_eq!(before.len(), 2);
+    assert_eq!(before[0].key.id, before[1].key.id);
+    assert_ne!(before[0].key.news, before[1].key.news);
+    app.change(Change::Split(0, Split::Reject)).unwrap();
+    let after = app.session.mix_findings();
+    assert_eq!(after.len(), 1);
+    assert_eq!(after[0].key, before[1].key);
+}

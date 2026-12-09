@@ -229,6 +229,7 @@ export component RepoPage inherits Rectangle {
     in property <[TreeNode]> tree: [];
     in property <string> current-path: "";
     in property <[string]> breadcrumb: [];
+    in property <[string]> breadcrumb-paths: [];
     in property <[RepoEntry]> entries: [];
     in-out property <int> selected-entry: -1;
     // "none" | "image" | "pdf" | "text" | "unsupported"
@@ -242,6 +243,10 @@ export component RepoPage inherits Rectangle {
     in property <bool> busy: false;
     in property <string> busy-label: "";
     in property <string> error-text: "";
+    in property <bool> folder-ready: root.error-text == "";
+    in property <string> rename-error: "";
+    in property <string> preview-error: "";
+    in property <int> edit-dirty-count: -1;
     in property <[TrashItem]> trash: [];
     in-out property <bool> trash-open: false;
     in property <string> template-preview: "";
@@ -348,6 +353,9 @@ export component RepoPage inherits Rectangle {
     }
 
     pure function join-breadcrumb(up-to: int) -> string {
+        if up-to >= 0 && up-to < root.breadcrumb-paths.length {
+            return root.breadcrumb-paths[up-to];
+        }
         (up-to >= 0 && root.breadcrumb.length > 0 ? root.breadcrumb[0] : "")
         + (up-to >= 1 && root.breadcrumb.length > 1 ? root.path-sep() + root.breadcrumb[1] : "")
         + (up-to >= 2 && root.breadcrumb.length > 2 ? root.path-sep() + root.breadcrumb[2] : "")
@@ -359,6 +367,9 @@ export component RepoPage inherits Rectangle {
     }
 
     pure function count-dirty-lines() -> int {
+        if root.edit-dirty-count >= 0 {
+            return root.edit-dirty-count;
+        }
         (root.edit-lines.length > 0 && root.edit-lines[0].dirty ? 1 : 0)
         + (root.edit-lines.length > 1 && root.edit-lines[1].dirty ? 1 : 0)
         + (root.edit-lines.length > 2 && root.edit-lines[2].dirty ? 1 : 0)
@@ -932,6 +943,13 @@ export component RepoPage inherits Rectangle {
                     }
                 }
 
+                if root.error-text != "" : AlertBanner {
+                    variant: "danger";
+                    message: root.error-text;
+                    action-label: "Yeniden dene";
+                    action-clicked => { root.retry-root(); }
+                }
+
                 // Tablo başlığı
                 if root.trash.length > 0 : Rectangle {
                     height: Theme.row-height;
@@ -1385,7 +1403,7 @@ export component RepoPage inherits Rectangle {
                                 text: "Dosya ekle";
                                 icon: "plus";
                                 variant: root.is-editing-mode() ? "secondary" : "primary";
-                                enabled: !root.busy && root.error-text == "";
+                                enabled: !root.busy && root.folder-ready;
                                 clicked => {
                                     root.add-files();
                                 }
@@ -1398,7 +1416,7 @@ export component RepoPage inherits Rectangle {
                                 text: "Klasör ekle";
                                 icon: "folder-plus";
                                 variant: "secondary";
-                                enabled: !root.busy && root.error-text == "";
+                                enabled: !root.busy && root.folder-ready;
                                 clicked => {
                                     root.add-folder();
                                 }
@@ -1411,7 +1429,7 @@ export component RepoPage inherits Rectangle {
                                 text: "Yeni klasör";
                                 icon: "plus";
                                 variant: "secondary";
-                                enabled: !root.busy && root.error-text == "";
+                                enabled: !root.busy && root.folder-ready;
                                 clicked => {
                                     root.new-folder-open = !root.new-folder-open;
                                     root.new-folder-name = "";
@@ -1433,7 +1451,7 @@ export component RepoPage inherits Rectangle {
                                 Button {
                                     icon: "edit";
                                     variant: "ghost";
-                                    enabled: !root.busy && root.error-text == "";
+                                    enabled: !root.busy && root.folder-ready;
                                     accessible-name: "Yeniden adlandır (F2)";
                                     clicked => {
                                         root.rename-index = root.selected-entry;
@@ -1447,7 +1465,7 @@ export component RepoPage inherits Rectangle {
                                 Button {
                                     icon: "trash";
                                     variant: "ghost";
-                                    enabled: !root.busy && root.error-text == "";
+                                    enabled: !root.busy && root.folder-ready;
                                     accessible-name: "Çöp kutusuna taşı (Delete)";
                                     clicked => {
                                         root.delete-confirm-open = true;
@@ -1621,12 +1639,12 @@ export component RepoPage inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         can-drop(event) => {
-                            (!root.busy && root.error-text == "" && root.can-drop-repo-files(event.data))
+                            (!root.busy && root.folder-ready && root.can-drop-repo-files(event.data))
                                 ? DragAction.copy
                                 : DragAction.none
                         }
                         dropped(event) => {
-                            if (!root.busy && root.error-text == "") {
+                            if (!root.busy && root.folder-ready) {
                                 root.drop-repo-transfer(event.data);
                                 return DragAction.copy;
                             }
@@ -1669,10 +1687,11 @@ export component RepoPage inherits Rectangle {
                                 TextInput {
                                     horizontal-stretch: 1;
                                     text <=> root.rename-text;
+                                    enabled: !root.busy;
+                                    error-text: root.rename-error;
                                     accepted(val) => {
                                         if (val != "") {
                                             root.rename-entry(idx, val);
-                                            root.rename-index = -1;
                                         }
                                     }
                                 }
@@ -1681,10 +1700,10 @@ export component RepoPage inherits Rectangle {
                                     icon: "check";
                                     variant: "secondary";
                                     accessible-name: "Adı kaydet";
+                                    enabled: !root.busy;
                                     clicked => {
                                         if (root.rename-text != "") {
                                             root.rename-entry(idx, root.rename-text);
-                                            root.rename-index = -1;
                                         }
                                     }
                                 }
@@ -1805,7 +1824,7 @@ export component RepoPage inherits Rectangle {
                     }
 
                     // Boş klasör durumu
-                    if root.entries.length == 0 && !root.busy && root.error-text == "" : EmptyState {
+                    if root.entries.length == 0 && !root.busy && root.folder-ready : EmptyState {
                         width: parent.width;
                         height: parent.height;
                         align-top: true;
@@ -1821,7 +1840,7 @@ export component RepoPage inherits Rectangle {
                     }
 
                     // Boş + erişilemez ağ kökü durumu (tekrar düğmesiz, yerel köke geçiş yönlendirmesi)
-                    if root.entries.length == 0 && !root.busy && root.error-text != "" : EmptyState {
+                    if root.entries.length == 0 && !root.busy && !root.folder-ready && root.error-text != "" : EmptyState {
                         width: parent.width;
                         height: parent.height;
                         align-top: true;
@@ -2389,7 +2408,8 @@ export component RepoPage inherits Rectangle {
                         }
 
                         Text {
-                            text: "Bu dosya türü uygulama içinde önizlenemiyor. Yalnızca PDF ve görsel dosyaları burada önizlenir.";
+                            text: root.preview-error != "" ? root.preview-error
+                                : "Bu dosya türü uygulama içinde önizlenemiyor. Yalnızca PDF ve görsel dosyaları burada önizlenir.";
                             color: Theme.text-muted;
                             font-size: Theme.font-caption;
                             wrap: word-wrap;

@@ -191,18 +191,17 @@ impl State {
     }
 
     fn split(&mut self, index: usize, action: Split) -> Result<(), ChangeError> {
-        let id = self
+        let key = self
             .session
             .mix_findings()
             .into_iter()
             .nth(index)
             .ok_or(ChangeError::StaleFinding)?
-            .finding
-            .id;
+            .key;
         match action {
-            Split::Apply => self.session.apply_split(&id)?,
-            Split::Reject => self.session.reject_split(&id)?,
-            Split::Undo => self.session.undo_auto_split(&id)?,
+            Split::Apply => self.session.apply_split_by_key(&key)?,
+            Split::Reject => self.session.reject_split_by_key(&key)?,
+            Split::Undo => self.session.undo_auto_split_by_key(&key)?,
         }
         Ok(())
     }

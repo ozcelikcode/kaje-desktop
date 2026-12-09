@@ -206,7 +206,7 @@ fn bolmeden_sonra_oneri_dogru_blogu_gosterir() {
     assert_eq!(view.blocks_with_mix().row_data(index), Some(true));
 }
 
-type UiEvents = std::sync::mpsc::Receiver<Box<dyn FnOnce() + Send>>;
+pub(crate) type UiEvents = std::sync::mpsc::Receiver<Box<dyn FnOnce() + Send>>;
 
 struct Headless(std::sync::mpsc::Sender<Box<dyn FnOnce() + Send>>);
 
@@ -238,7 +238,7 @@ impl slint::platform::EventLoopProxy for Headless {
     }
 }
 
-fn wait_for_view(events: &UiEvents, ready: impl Fn() -> bool) {
+pub(crate) fn wait_for_view(events: &UiEvents, ready: impl Fn() -> bool) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while !ready() {
         events
@@ -248,7 +248,7 @@ fn wait_for_view(events: &UiEvents, ready: impl Fn() -> bool) {
 }
 
 #[test]
-fn slint_dosya_birakma_filtre_manuel_ve_bulten_uyarisi() {
+fn slint_siralama_ve_depo_geri_cagri_akislari() {
     use slint::{ComponentHandle, DataTransfer, PhysicalSize, SharedString};
 
     let (dir, state, news, ranking) = fixture("13 SIRALAMA.docx");
@@ -354,5 +354,8 @@ fn slint_dosya_birakma_filtre_manuel_ve_bulten_uyarisi() {
         window
             .get_xml_text()
             .contains("<bulletin>16:00:00</bulletin>")
+    );
+    crate::repo::tests::slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
+        &window, &events,
     );
 }
