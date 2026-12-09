@@ -30,6 +30,7 @@ export component SettingsPage inherits Rectangle {
     in property <string> rescan-error: "";
     in property <bool> dirty: false;
     in property <string> status-text: "";
+    in property <bool> status-danger: false;
     in property <string> config-warning: "";
     in property <string> version-label: "";
 
@@ -38,8 +39,10 @@ export component SettingsPage inherits Rectangle {
 
     // Geri çağrılar
     callback add-repo-root();
+    callback add-network-root();
     callback remove-repo-root(int);
     callback edit-repo-root-label(int, string);
+    callback edit-repo-root-path(int, string);
     callback browse-repo-root(int);
     callback browse-xml-output();
     callback template-edited();
@@ -47,15 +50,6 @@ export component SettingsPage inherits Rectangle {
     callback discard-settings();
     callback open-config-folder();
     callback open-licenses();
-
-    // AboutSlint gibi std-widgets bileşenlerini açık/koyu tema ile eşzamanla
-    private property <bool> theme-dark-sync: Theme.dark;
-    init => {
-        Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light;
-    }
-    changed theme-dark-sync => {
-        Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light;
-    }
 
     background: Theme.bg;
 
@@ -107,22 +101,23 @@ export component SettingsPage inherits Rectangle {
                     }
                 }
 
-                if !root.dirty && root.status-text != "" : HorizontalLayout {
+                if root.status-text != "" && (!root.dirty || root.status-danger) : HorizontalLayout {
                     spacing: Theme.space-4;
                     alignment: end;
 
                     VerticalLayout {
                         alignment: center;
                         Icon {
-                            name: "check";
+                            name: root.status-danger ? "danger" : "check";
                             size: Theme.icon-sm;
-                            icon-color: Theme.success;
+                            icon-color: root.status-danger ? Theme.danger : Theme.success;
                         }
                     }
 
                     Text {
                         text: root.status-text;
-                        color: Theme.text-muted;
+                        color: root.status-danger ? Theme.danger : Theme.text-muted;
+                        wrap: word-wrap;
                         font-size: Theme.font-caption;
                         vertical-alignment: center;
                     }
@@ -208,6 +203,15 @@ export component SettingsPage inherits Rectangle {
                                     color: Theme.text-muted;
                                     font-size: Theme.font-caption;
                                     wrap: word-wrap;
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    text: "Ağ kökü ekle";
+                                    variant: "secondary";
+                                    clicked => { root.add-network-root(); }
                                 }
                             }
 
@@ -340,9 +344,9 @@ export component SettingsPage inherits Rectangle {
                                             horizontal-stretch: 1;
                                             text: item.path;
                                             placeholder: "Klasör yolu (ör. C:\\... veya \\\\sunucu\\paylasim)";
-                                            read-only: true;
                                             monospace: true;
                                             invalid: has-error;
+                                            edited(val) => { root.edit-repo-root-path(idx, val); }
                                         }
 
                                         VerticalLayout {
@@ -507,6 +511,7 @@ export component SettingsPage inherits Rectangle {
                                 TextInput {
                                     horizontal-stretch: 1;
                                     text <=> root.xml-output-path;
+                                    edited => { root.template-edited(); }
                                     monospace: true;
                                     invalid: root.xml-output-error != "";
                                     placeholder: "C:\\Kullanicilar\\Operator\\Belgeler\\cikti.xml";
@@ -551,6 +556,7 @@ export component SettingsPage inherits Rectangle {
                                     TextInput {
                                         width: Theme.col-date-width + Theme.space-24;
                                         text <=> root.xml-type;
+                                        edited => { root.template-edited(); }
                                         monospace: true;
                                         placeholder: "KJ";
                                     }
@@ -582,6 +588,7 @@ export component SettingsPage inherits Rectangle {
                                         accessible-name: "XML etiket harf biçimi";
                                         selected(idx) => {
                                             root.tag-uppercase = (idx == 1);
+                                            root.template-edited();
                                         }
                                     }
                                 }
@@ -634,11 +641,7 @@ export component SettingsPage inherits Rectangle {
                                     accessible-name: "Tema";
                                     selected(idx) => {
                                         root.theme-index = idx;
-                                        if (idx == 1) {
-                                            Theme.dark = false;
-                                        } else if (idx == 2) {
-                                            Theme.dark = true;
-                                        }
+                                        root.template-edited();
                                     }
                                 }
                             }
@@ -693,6 +696,7 @@ export component SettingsPage inherits Rectangle {
                                 TextInput {
                                     width: Theme.col-date-width + Theme.space-24;
                                     text <=> root.rescan-minutes;
+                                    edited => { root.template-edited(); }
                                     monospace: true;
                                     placeholder: "15";
                                     invalid: root.rescan-error != "";
@@ -790,9 +794,12 @@ export component SettingsPage inherits Rectangle {
                         HorizontalLayout {
                             alignment: start;
 
-                            AboutSlint {
-                                width: Theme.col-date-width;
+                            Rectangle {
+                                width: Theme.col-date-width + Theme.space-24;
                                 preferred-height: Theme.space-48 + Theme.space-48 + Theme.space-24;
+                                background: Palette.background;
+                                border-radius: Theme.radius;
+                                AboutSlint {}
                             }
                         }
                     }

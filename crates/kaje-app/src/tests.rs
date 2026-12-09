@@ -358,4 +358,362 @@ fn slint_siralama_ve_depo_geri_cagri_akislari() {
     crate::repo::tests::slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
         &window, &events,
     );
+    slint_settings_and_plan_refresh_live_workers(&events);
+}
+
+#[test]
+fn settings_draft_validates_fields_and_discards_edits() {
+    use crate::settings::Draft;
+
+    let saved = Settings::default();
+    let mut draft = Draft::from(&saved);
+    assert_eq!(draft, Draft::from(&saved));
+    draft.settings.folder_template = "{bozuk}/..".into();
+    draft.settings.output_path = Some("göreli.xml".into());
+    draft.rescan = "1441".into();
+    assert_ne!(draft, Draft::from(&saved));
+    let errors = draft.validate();
+    assert!(errors.template.is_err());
+    assert!(!errors.output.is_empty());
+    assert!(errors.rescan.is_err());
+    for invalid in ["", "-1", "1441", "9999999999999999999999999"] {
+        draft.rescan = invalid.into();
+        assert!(draft.validate().rescan.is_err());
+    }
+    for valid in ["0", "1440"] {
+        draft.rescan = valid.into();
+        assert!(draft.validate().rescan.is_ok());
+    }
+    draft.settings.folder_template = "{yıl}/{gu\u{308}n}/İ ı I i Ş Ğ Ü Ö Ç".into();
+    assert!(draft.validate().template.is_ok());
+    draft.settings.folder_template = "Ş".repeat(4097);
+    assert!(draft.validate().template.is_err());
+    assert!(kaje_platform::is_unc(std::path::Path::new(
+        r"\\sunucu\paylasim"
+    )));
+}
+
+#[test]
+fn schedule_draft_strict_time_row_errors_and_exception_round_trip() {
+    use crate::schedule_view::{Draft, parse_date, parse_time};
+    use kaje_core::schedule::{DateChange, DateException, ScheduleConfig};
+
+    for invalid in [
+        "",
+        "7:00",
+        "24:00",
+        "00:60",
+        "00:00:00",
+        "İ".repeat(10000).as_str(),
+    ] {
+        assert!(parse_time(invalid).is_err());
+    }
+    for valid in ["00:00", "23:59"] {
+        assert!(parse_time(valid).is_ok());
+    }
+    assert!(parse_date("29.02.2025").is_err());
+    assert!(parse_date("1.02.2026").is_err());
+    let date = parse_date("12.12.2026").unwrap();
+    let mut saved = ScheduleConfig::default();
+    let bulletin = saved.week.days[5].1.bulletins[0].clone();
+    let mut added = bulletin.clone();
+    added.id.0 = "özel".into();
+    added.name = "İ ı I i Ş Ğ Ü Ö Ç S\u{0327}".into();
+    added.start = parse_time("00:00").unwrap();
+    added.end = parse_time("00:30").unwrap();
+    saved.exceptions.push(DateException {
+        date,
+        changes: vec![
+            DateChange::Add(added),
+            DateChange::Remove(bulletin.id.clone()),
+            DateChange::Reschedule {
+                id: saved.week.days[5].1.bulletins[1].id.clone(),
+                start: parse_time("11:00").unwrap(),
+                end: parse_time("11:40").unwrap(),
+            },
+        ],
+    });
+    let mut draft = Draft::from(&saved);
+    assert_eq!(draft.validate().plan.unwrap(), saved);
+    draft.edit_bulletin(0, 1, "start", "10:50");
+    let validation = draft.validate();
+    assert!(!validation.day_errors(0, 0).is_empty());
+    assert!(!validation.day_errors(0, 1).is_empty());
+    assert!(validation.day_errors(1, 1).is_empty());
+    assert!(validation.plan.is_none());
+}
+
+fn slint_settings_and_plan_refresh_live_workers(events: &UiEvents) {
+    use std::{rc::Rc, time::Duration};
+
+    use kaje_core::schedule::ScheduleConfig;
+    use kaje_platform::{ConfigStore, RepoRootSetting, ThemeSetting};
+    use slint::{ComponentHandle, DataTransfer, PhysicalSize};
+
+    let (dir, _, news, ranking_file) = fixture("13 SIRALAMA.docx");
+    let original_root = dir.path().join("Önceki");
+    let new_root = dir.path().join("İş S\u{0327}ubesi");
+    fs::create_dir(&original_root).unwrap();
+    fs::create_dir(&new_root).unwrap();
+    fs::copy(&news, original_root.join("04 ŞUBAT 2026.docx")).unwrap();
+    fs::copy(&news, new_root.join("04 ŞUBAT 2026.docx")).unwrap();
+    let previous_output = dir.path().join("ilk.xml");
+    let initial = Settings {
+        repo_roots: vec![RepoRootSetting {
+            label: "Önceki Depo".into(),
+            path: original_root,
+        }],
+        search_rescan_minutes: 0,
+        output_path: Some(previous_output.clone()),
+        ..Settings::default()
+    };
+    let store = Rc::new(ConfigStore::at(dir.path().join("config")));
+    store.save_settings(&initial).unwrap();
+
+    let window = crate::AppWindow::new().unwrap();
+    window.show().unwrap();
+    window.window().set_size(PhysicalSize::new(1440, 900));
+    let initial_session = initial.clone();
+    let ranking = Rc::new(
+        crate::actions::bind_session(
+            &window,
+            move || {
+                (
+                    State::new(initial_session, Box::new(FixedClock(at_load()))),
+                    None,
+                )
+            },
+            at_load,
+        )
+        .unwrap(),
+    );
+    let repository = Rc::new(crate::repo::bind(&window, initial.clone()).unwrap());
+    let search = Rc::new(
+        crate::search::bind_without_cache(&window, &initial, repository.revealer()).unwrap(),
+    );
+    crate::bind_configuration_views(
+        &window,
+        Some(store.clone()),
+        store.load_settings(),
+        ranking,
+        repository,
+        search.clone(),
+    );
+    let initial_ready = || {
+        !window.get_repo_busy()
+            && !window.get_indexing()
+            && window
+                .get_results()
+                .row_data(0)
+                .is_some_and(|row| row.source_folder.contains("Önceki Depo"))
+    };
+    wait_for_view(events, initial_ready);
+    assert_eq!(search.rescan_interval(), None);
+
+    let mut files = DataTransfer::default();
+    files.set_file_paths(vec![news, ranking_file]);
+    window.invoke_files_dropped("ranking".into(), files);
+    wait_for_view(events, || !window.get_busy());
+    assert!(
+        fs::read_to_string(&previous_output)
+            .unwrap()
+            .contains("<type>NEWS</type>")
+    );
+    window.set_current_page(4);
+    slint::platform::update_timers_and_animations();
+    window.set_folder_template("..".into());
+    window.set_xml_output_path("göreli.xml".into());
+    window.set_rescan_minutes("1441".into());
+    window.invoke_template_edited();
+    assert!(window.get_settings_dirty());
+    assert!(!window.get_template_error().is_empty());
+    assert!(!window.get_xml_output_error().is_empty());
+    assert!(!window.get_rescan_error().is_empty());
+    window.invoke_save_settings();
+    assert!(window.get_settings_status_danger());
+    assert_eq!(store.load_settings().value, initial);
+    window.invoke_discard_settings();
+    assert!(!window.get_settings_dirty());
+    assert_eq!(
+        window.get_folder_template().as_str(),
+        initial.folder_template
+    );
+
+    window.invoke_add_network_root();
+    window.invoke_edit_repo_root_path(1, r"\\sunucu\paylasim".into());
+    let network = window.get_repo_roots().row_data(1).unwrap();
+    assert!(network.network && network.error.is_empty());
+    window.invoke_remove_repo_root(1);
+
+    window.invoke_edit_repo_root_path(0, new_root.to_string_lossy().as_ref().into());
+    window.invoke_edit_repo_root_label(0, "Yeni Depo".into());
+    window.set_folder_template("{yıl}/{ay}/{gu\u{308}n}/{tür}".into());
+    window.set_month_names(true);
+    let new_output = dir.path().join("İ ı I i Ş Ğ Ü Ö Ç.xml");
+    window.set_xml_output_path(new_output.to_string_lossy().as_ref().into());
+    window.set_xml_type("İ ı I i Ş Ğ Ü Ö Ç".into());
+    window.set_tag_uppercase(true);
+    window.set_rescan_minutes("7".into());
+    window.set_theme_index(2);
+    window.invoke_template_edited();
+    assert!(window.get_settings_template_preview().ends_with("KJ"));
+    window.invoke_save_settings();
+    assert!(!window.get_settings_dirty());
+    assert!(window.get_settings_status_text().starts_with("Kaydedildi "));
+    assert_eq!(search.rescan_interval(), Some(Duration::from_secs(420)));
+
+    wait_for_view(events, || {
+        !window.get_busy()
+            && !window.get_repo_busy()
+            && !window.get_indexing()
+            && window
+                .get_results()
+                .row_data(0)
+                .is_some_and(|row| row.source_folder.contains("Yeni Depo"))
+    });
+    assert_eq!(
+        window.get_roots().row_data(0).unwrap().label.as_str(),
+        "Yeni Depo"
+    );
+    assert_eq!(
+        window.get_current_path().as_str(),
+        new_root.to_string_lossy()
+    );
+    assert!(window.get_template_preview().ends_with("Haber"));
+    assert!(
+        window
+            .get_results()
+            .iter()
+            .all(|row| row.source_folder.contains("Yeni Depo"))
+    );
+    let xml = fs::read_to_string(&new_output).unwrap();
+    assert!(xml.contains("<type>İ ı I i Ş Ğ Ü Ö Ç</type>"));
+    assert!(xml.contains("<NEWS>\n<NO>"));
+    assert!(store.load_settings().value.month_names);
+    assert_eq!(store.load_settings().value.theme, ThemeSetting::Dark);
+
+    slint::platform::update_timers_and_animations();
+    assert!(window.get_dark());
+    window.set_dark(false);
+    slint::platform::update_timers_and_animations();
+    assert_eq!(store.load_settings().value.theme, ThemeSetting::Light);
+    assert_eq!(window.get_theme_index(), 1);
+
+    if let Some(path) = std::env::var_os("KAJE_025_CAPTURE_DIR") {
+        capture_settings_window(&window, &PathBuf::from(path).join("025-settings.png"));
+    }
+
+    window.set_current_page(3);
+    assert_eq!(window.get_today_index(), 2);
+    window.invoke_select_day(2);
+    window.invoke_edit_bulletin(2, "start".into(), "12:25".into());
+    assert!(
+        !window
+            .get_day_bulletins()
+            .row_data(2)
+            .unwrap()
+            .error
+            .is_empty()
+    );
+    assert!(!window.get_plan_error().is_empty());
+    window.invoke_save_plan();
+    assert!(!store.dir().join("schedule.toml").exists());
+    assert_eq!(window.get_next_bulletin().as_str(), "13:00 Günün İçinden");
+
+    window.invoke_add_exception("31.02.2026".into());
+    assert!(!window.get_schedule_new_exception_error().is_empty());
+    window.invoke_discard_plan();
+    assert!(!window.get_schedule_dirty());
+    window.invoke_edit_bulletin(2, "start".into(), "13:05".into());
+    window.invoke_add_exception("12.12.2026".into());
+    window.invoke_add_exception_change(0, "add".into());
+    window.invoke_edit_exception_change(0, 0, "bulletin".into(), "Özel Yayın".into());
+    window.invoke_edit_exception_change(0, 0, "start".into(), "23:00".into());
+    window.invoke_edit_exception_change(0, 0, "end".into(), "23:59".into());
+    let exception = window.get_exceptions().row_data(0).unwrap();
+    assert_eq!(exception.weekday_label.as_str(), "Cumartesi");
+    assert!(exception.changes.row_data(0).unwrap().error.is_empty());
+    assert!(window.get_plan_error().is_empty());
+    window.invoke_save_plan();
+    wait_for_view(events, || !window.get_busy());
+    assert_eq!(window.get_next_bulletin().as_str(), "13:05 Günün İçinden");
+    assert!(
+        fs::read_to_string(&new_output)
+            .unwrap()
+            .contains("<bulletin>13:05:00</bulletin>")
+    );
+    let reopened = ConfigStore::at(store.dir()).load_schedule().value;
+    assert_eq!(
+        reopened.week.days[2].1.bulletins[2]
+            .start
+            .format("%H:%M")
+            .to_string(),
+        "13:05"
+    );
+    assert_eq!(reopened.exceptions[0].changes.len(), 1);
+    let reopened_window = crate::AppWindow::new().unwrap();
+    crate::schedule_view::bind(
+        &reopened_window,
+        Some(store.clone()),
+        reopened.clone(),
+        |_, _| {},
+    );
+    reopened_window.invoke_select_day(2);
+    assert_eq!(
+        reopened_window
+            .get_day_bulletins()
+            .row_data(2)
+            .unwrap()
+            .start
+            .as_str(),
+        "13:05"
+    );
+    assert_eq!(reopened_window.get_exceptions().row_count(), 1);
+    assert!(!window.get_schedule_dirty());
+    if let Some(path) = std::env::var_os("KAJE_025_CAPTURE_DIR") {
+        capture_settings_window(&window, &PathBuf::from(path).join("025-schedule.png"));
+    }
+    window.invoke_copy_day_to_weekdays();
+    window.invoke_select_day(0);
+    assert_eq!(
+        window
+            .get_day_bulletins()
+            .row_data(2)
+            .unwrap()
+            .start
+            .as_str(),
+        "13:05"
+    );
+    window.invoke_select_day(5);
+    assert_eq!(
+        window
+            .get_day_bulletins()
+            .row_data(2)
+            .unwrap()
+            .start
+            .as_str(),
+        "13:00"
+    );
+    window.invoke_add_bulletin();
+    let rows = window.get_day_bulletins();
+    let new_id = rows.row_data(8).unwrap().id;
+    assert_eq!(rows.iter().filter(|row| row.id == new_id).count(), 1);
+    window.invoke_remove_bulletin(8);
+    window.invoke_reset_defaults();
+    assert!(window.get_schedule_dirty());
+    assert_eq!(store.load_schedule().value, reopened);
+    window.invoke_save_plan();
+    assert_eq!(store.load_schedule().value, ScheduleConfig::default());
+    wait_for_view(events, || !window.get_busy());
+}
+
+fn capture_settings_window(window: &crate::AppWindow, path: &std::path::Path) {
+    use slint::ComponentHandle;
+
+    let frame = window.window().take_snapshot().unwrap();
+    let mut image = image::RgbImage::new(frame.width(), frame.height());
+    for (pixel, source) in image.pixels_mut().zip(frame.as_slice()) {
+        *pixel = image::Rgb([source.r, source.g, source.b]);
+    }
+    image.save(path).unwrap();
 }

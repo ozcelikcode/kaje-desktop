@@ -150,6 +150,7 @@ pub struct Settings {
     pub type_: String,
     pub repo_roots: Vec<RepoRootSetting>,
     pub folder_template: String,
+    pub month_names: bool,
     pub theme: ThemeSetting,
     pub search_rescan_minutes: u32,
 }
@@ -170,6 +171,7 @@ impl Default for Settings {
                 .into_iter()
                 .collect(),
             folder_template: "{yıl}/{ay}/{gün}/{bülten}".into(),
+            month_names: false,
             theme: ThemeSetting::default(),
             search_rescan_minutes: DEFAULT_SEARCH_RESCAN_MINUTES,
         }
@@ -262,22 +264,70 @@ impl Settings {
         if self
             .output_path
             .as_ref()
-            .is_some_and(|path| !path.is_absolute() || path.file_name().is_none())
+            .is_some_and(|path| !Self::valid_output_path(path))
         {
             return Err(SettingsError::OutputPath);
         }
-        if self
-            .repo_roots
-            .iter()
-            .any(|root| root.label.trim().is_empty() || !root.path.is_absolute())
-        {
+        if self.repo_roots.iter().any(|root| !root.valid()) {
             return Err(SettingsError::RepoRoot);
         }
-        if self.search_rescan_minutes > 1440 {
+        if !Self::valid_rescan_minutes(self.search_rescan_minutes) {
             return Err(SettingsError::SearchRescanMinutes);
         }
         Ok(())
     }
+
+    pub fn valid_output_path(path: &Path) -> bool {
+        path.is_absolute() && path.file_name().is_some() && !has_nul(path)
+    }
+
+    pub fn valid_rescan_minutes(minutes: u32) -> bool {
+        minutes <= 1440
+    }
+}
+
+impl RepoRootSetting {
+    pub fn valid(&self) -> bool {
+        !self.label.trim().is_empty()
+            && !has_nul(&self.path)
+            && (self.path.is_absolute() || is_unc(&self.path))
+    }
+}
+
+fn has_nul(path: &Path) -> bool {
+    path.as_os_str().as_encoded_bytes().contains(&0)
+}
+
+#[cfg(windows)]
+pub fn is_unc(path: &Path) -> bool {
+    use std::path::{Component, Prefix};
+    matches!(
+        path.components().next(),
+        Some(Component::Prefix(prefix))
+            if matches!(
+                prefix.kind(),
+                Prefix::UNC(server, share) | Prefix::VerbatimUNC(server, share)
+                    if !server.is_empty() && !share.is_empty()
+            )
+    )
+}
+
+#[cfg(not(windows))]
+pub fn is_unc(path: &Path) -> bool {
+    let Some(path) = path.to_str() else {
+        return false;
+    };
+    let Some(share) = path
+        .strip_prefix(r"\\?\UNC\")
+        .or_else(|| path.strip_prefix(r"\\"))
+    else {
+        return false;
+    };
+    let mut parts = share.split(['\\', '/']);
+    parts
+        .next()
+        .is_some_and(|host| !matches!(host, "" | "." | "?"))
+        && parts.next().is_some_and(|name| !name.is_empty())
 }
 
 fn settings_read_error(error: io::Error) -> SettingsError {

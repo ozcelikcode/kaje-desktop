@@ -10,12 +10,12 @@ use std::{
 };
 
 use arboard::Clipboard;
-use chrono::NaiveDateTime;
+use chrono::{Datelike, NaiveDateTime};
 use kaje_core::{
     schedule::{Clock, ScheduleConfig, SystemClock, expected_bulletin},
     session::Suggestion as CoreSuggestion,
 };
-use kaje_platform::{ConfigStore, Settings, config_dir};
+use kaje_platform::{Settings, config_dir};
 use rfd::FileDialog;
 use slint::{
     ComponentHandle, DataTransfer, Model, ModelRc, SharedString, Timer, TimerMode,
@@ -114,6 +114,10 @@ impl Actions {
         if window.get_busy() {
             return;
         }
+        self.queue(window, change);
+    }
+
+    fn queue(&self, window: &AppWindow, change: Option<Change>) {
         let mut ui = ui_state(&self.ui);
         ui.revision = ui.revision.wrapping_add(1);
         let busy = change.is_some();
@@ -147,22 +151,7 @@ fn model_index(model: &[usize], index: i32) -> Option<usize> {
     model.get(usize::try_from(index).ok()?).copied()
 }
 
-pub(crate) fn load_settings() -> (Settings, Option<Notice>) {
-    match ConfigStore::open_default() {
-        Ok(store) => {
-            let loaded = store.load_settings();
-            (loaded.value, loaded.warning.map(config_notice))
-        }
-        Err(error) => {
-            let notice = config_notice(format!(
-                "Ayarlar okunamadı: {error}. Varsayılan ayarlar kullanılıyor."
-            ));
-            (Settings::default(), Some(notice))
-        }
-    }
-}
-
-fn config_notice(warning: String) -> Notice {
+pub(crate) fn config_notice(warning: String) -> Notice {
     log_failure(&warning);
     Notice::warning(warning)
 }
@@ -324,28 +313,44 @@ fn set_manual(window: &AppWindow, pairs: &[(String, String)]) {
     window.set_manual_error(SharedString::default());
 }
 
-pub fn bind(window: &AppWindow) -> io::Result<Timer> {
-    let (settings, settings_notice) = load_settings();
-    let (schedule, schedule_notice) = match ConfigStore::open_default() {
-        Ok(store) => {
-            let loaded = store.load_schedule();
-            (loaded.value, loaded.warning.map(config_notice))
-        }
-        Err(error) => (
-            ScheduleConfig::default(),
-            Some(config_notice(format!(
-                "Bülten planı okunamadı: {error}. Varsayılan bülten planı kullanılıyor."
-            ))),
-        ),
-    };
+pub(crate) struct Binding {
+    actions: Actions,
+    schedule: Rc<RefCell<ScheduleConfig>>,
+    now: Rc<dyn Fn() -> NaiveDateTime>,
+    _clock: Timer,
+}
+
+impl Binding {
+    pub(crate) fn reload_settings(&self, window: &AppWindow, settings: Settings) {
+        self.actions
+            .queue(window, Some(Change::Settings(Box::new(settings))));
+    }
+
+    pub(crate) fn reload_schedule(&self, window: &AppWindow, schedule: ScheduleConfig) {
+        update_clock(window, (self.now)(), &schedule);
+        self.schedule.replace(schedule.clone());
+        self.actions
+            .queue(window, Some(Change::Schedule(Box::new(schedule))));
+    }
+
+    pub(crate) fn schedule(&self) -> ScheduleConfig {
+        self.schedule.borrow().clone()
+    }
+}
+
+pub(crate) fn bind(
+    window: &AppWindow,
+    settings: Settings,
+    schedule: ScheduleConfig,
+    notices: Vec<Notice>,
+) -> io::Result<Binding> {
     let session_schedule = schedule.clone();
     bind_with_schedule(
         window,
         move || {
-            let state = State::with_schedule(settings, session_schedule, Box::new(SystemClock));
             (
-                state,
-                settings_notice.into_iter().chain(schedule_notice).collect(),
+                State::with_schedule(settings, session_schedule, Box::new(SystemClock)),
+                notices,
             )
         },
         schedule,
@@ -358,7 +363,7 @@ pub(super) fn bind_session(
     window: &AppWindow,
     initialize: impl FnOnce() -> (State, Option<Notice>) + Send + 'static,
     now: impl Fn() -> NaiveDateTime + 'static,
-) -> io::Result<Timer> {
+) -> io::Result<Binding> {
     bind_with_schedule(
         window,
         || {
@@ -375,7 +380,7 @@ fn bind_with_schedule(
     initialize: impl FnOnce() -> (State, Vec<Notice>) + Send + 'static,
     schedule: ScheduleConfig,
     now: impl Fn() -> NaiveDateTime + 'static,
-) -> io::Result<Timer> {
+) -> io::Result<Binding> {
     let actions = Actions::start(window, initialize)?;
     bind_loading(window, &actions);
     bind_editing(window, &actions);
@@ -384,14 +389,23 @@ fn bind_with_schedule(
 
     actions.request(window, None);
     update_clock(window, now(), &schedule);
+    let schedule = Rc::new(RefCell::new(schedule));
+    let now: Rc<dyn Fn() -> NaiveDateTime> = Rc::new(now);
     let clock = Timer::default();
     let weak = window.as_weak();
+    let clock_now = now.clone();
+    let clock_schedule = schedule.clone();
     clock.start(TimerMode::Repeated, Duration::from_secs(30), move || {
         if let Some(window) = weak.upgrade() {
-            update_clock(&window, now(), &schedule);
+            update_clock(&window, clock_now(), &clock_schedule.borrow());
         }
     });
-    Ok(clock)
+    Ok(Binding {
+        actions,
+        schedule,
+        now,
+        _clock: clock,
+    })
 }
 
 fn bind_loading(window: &AppWindow, actions: &Actions) {
@@ -456,9 +470,15 @@ fn bind_loading(window: &AppWindow, actions: &Actions) {
 }
 
 fn file_dialog(window: &AppWindow, title: &str) -> FileDialog {
-    let dialog = FileDialog::new()
-        .set_title(title)
-        .add_filter("Word (.docx)", &["docx"]);
+    parented_dialog(
+        window,
+        FileDialog::new()
+            .set_title(title)
+            .add_filter("Word (.docx)", &["docx"]),
+    )
+}
+
+pub(crate) fn parented_dialog(window: &AppWindow, dialog: FileDialog) -> FileDialog {
     window
         .window()
         .with_winit_window(|parent| dialog.clone().set_parent(parent))
@@ -651,15 +671,7 @@ fn bind_clipboard(window: &AppWindow) {
         if xml.is_empty() {
             return;
         }
-        let result = (|| {
-            let mut clipboard = clipboard.borrow_mut();
-            let clipboard = match clipboard.as_mut() {
-                Some(clipboard) => clipboard,
-                None => clipboard.insert(Clipboard::new()?),
-            };
-            clipboard.set_text(xml.as_str())
-        })();
-        match result {
+        match copy_to_clipboard(&clipboard, xml.as_str()) {
             Ok(()) => {
                 window.set_copied_feedback(true);
                 let weak = weak.clone();
@@ -680,8 +692,21 @@ fn bind_clipboard(window: &AppWindow) {
     });
 }
 
+pub(crate) fn copy_to_clipboard(
+    clipboard: &RefCell<Option<Clipboard>>,
+    text: &str,
+) -> Result<(), arboard::Error> {
+    let mut clipboard = clipboard.borrow_mut();
+    let clipboard = match clipboard.as_mut() {
+        Some(clipboard) => clipboard,
+        None => clipboard.insert(Clipboard::new()?),
+    };
+    clipboard.set_text(text)
+}
+
 fn update_clock(window: &AppWindow, now: NaiveDateTime, schedule: &ScheduleConfig) {
     let next = expected_bulletin(now, &schedule.week, &schedule.exceptions);
+    window.set_today_index(now.weekday().num_days_from_monday() as i32);
     window.set_clock(now.format("%H:%M").to_string().into());
     window.set_next_bulletin(
         next.map_or_else(
