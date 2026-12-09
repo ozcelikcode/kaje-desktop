@@ -587,3 +587,47 @@ fn split_command_targets_one_of_two_same_named_news_files() {
     assert_eq!(after.len(), 1);
     assert_eq!(after[0].key, before[1].key);
 }
+
+#[test]
+fn reveal_opens_folder_expands_tree_and_selects_file() {
+    let local_dir = tempfile::tempdir().unwrap();
+    let other_dir = tempfile::tempdir().unwrap();
+    let nested = local_dir.path().join("2026").join("ŞUBAT").join("04");
+    fs::create_dir_all(&nested).unwrap();
+    let target = nested.join("bülten.txt");
+    fs::write(&target, "KJ: ŞEHİT - ANILDI\n").unwrap();
+    fs::write(nested.join("diğer.txt"), "x").unwrap();
+    let other_file = other_dir.path().join("ağ.txt");
+    fs::write(&other_file, "x").unwrap();
+    let mut repo = repo(vec![
+        root(other_dir.path(), true),
+        root(local_dir.path(), false),
+    ]);
+    assert_eq!(repo.root_index, Some(0));
+
+    repo.run(Command::Reveal(target.clone())).unwrap();
+    assert_eq!(repo.root_index, Some(1));
+    assert_eq!(repo.current.as_deref(), Some(nested.as_path()));
+    assert_eq!(repo.selected.as_deref(), Some(target.as_path()));
+    for folder in nested.ancestors().take(4) {
+        assert!(repo.folders.contains_key(folder), "{}", folder.display());
+    }
+
+    repo.run(Command::Reveal(other_file.clone())).unwrap();
+    assert_eq!(repo.root_index, Some(0));
+    assert_eq!(repo.selected.as_deref(), Some(other_file.as_path()));
+
+    let outside = tempfile::tempdir().unwrap();
+    let error = repo
+        .run(Command::Reveal(outside.path().join("x.txt")))
+        .unwrap_err();
+    assert_eq!(error.to_string(), "Dosya hiçbir depo kökünün içinde değil.");
+    let error = repo
+        .run(Command::Reveal(nested.join("silinmiş.txt")))
+        .unwrap_err();
+    assert!(error.to_string().contains("bulunamadı"));
+    let error = repo
+        .run(Command::Reveal(local_dir.path().join("..").join("x.txt")))
+        .unwrap_err();
+    assert!(!error.to_string().is_empty());
+}

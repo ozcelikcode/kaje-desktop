@@ -81,6 +81,20 @@ pub(crate) struct Binding {
     timer: Timer,
 }
 
+impl Binding {
+    /// Arama sayfasının "Dosyaya git" girişi: Depo sayfasına geçer, dosyanın
+    /// klasörünü açar ve dosyayı seçer. Depo meşgulse iş sıraya alınır.
+    pub(crate) fn revealer(&self) -> impl Fn(&AppWindow, PathBuf) + 'static {
+        let sender = self.sender.clone();
+        move |window, path| {
+            window.set_current_page(2);
+            window.set_repo_busy(true);
+            window.set_busy_label("Dosya açılıyor…".into());
+            sender.send(window, Job::Command(Command::Reveal(path)));
+        }
+    }
+}
+
 impl Drop for Binding {
     fn drop(&mut self) {
         self.timer.stop();
@@ -208,6 +222,7 @@ fn run(
             | Command::OpenFolder(_)
             | Command::Refresh
             | Command::Retry
+            | Command::Reveal(_)
     );
     let renamed_path = rename
         .and_then(|index| usize::try_from(index).ok())
