@@ -1,6 +1,6 @@
 # Active Context
 
-> 2026-12-09: Faz 0 tamam. Faz 1: 1.1 text, 1.2 docx, 1.3 extract, 1.4 ranking tamam. Faz 1 TAMAM (1.5 XML+pipeline, 1.6 fixture'lar). Sıradaki: Faz 2 schedule (bülten kuralı, dosya adı/tarih tanıma).
+> 2026-12-09: Faz 0 tamam. Faz 1: 1.1 text, 1.2 docx, 1.3 extract, 1.4 ranking tamam. Faz 1 ve Faz 2 TAMAM. Faz 3 arayüz kabuğu Neon'da (012). Sıradaki: Faz 4 Sıralama ekranını core'a bağlama.
 
 ## Şu anki odak (2026-12-09)
 Proje iskeleti kuruldu: AGENTS.md, memory-bank, ADR-0001, eski kaynak `legacy/web/` altında. Henüz Rust kodu yok.

@@ -70,7 +70,13 @@ pub fn default_week_plan() -> WeekPlan {
                 hm(10, 50),
                 &["SABAH"] as &[_],
             ),
-            ("ogle-arasi", "Öğle Arası", hm(12, 0), hm(12, 25), &["OGLE"]),
+            (
+                "ogle-arasi",
+                "Öğle Arası",
+                hm(12, 0),
+                hm(12, 25),
+                &["OGLE", "OGLEN"],
+            ),
             ("gunun-icinden", "Günün İçinden", hm(13, 0), hm(14, 40), &[]),
             ("gun-ortasi", "Gün Ortası", hm(15, 0), hm(15, 25), &[]),
             (
@@ -92,7 +98,7 @@ pub fn default_week_plan() -> WeekPlan {
                 "Ana Haber'e Doğru",
                 hm(18, 0),
                 hm(18, 25),
-                &["ANA HABERE DOGRU"],
+                &["ANA HABERE DOGRU", "ANA HABERE"],
             ),
             (
                 "ana-haber",
