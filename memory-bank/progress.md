@@ -19,6 +19,8 @@
 - 2026-12-09 — **Faz 1 / 007 sıralama eşleştirme** (GPT 6.2 Sol high, task/007-ranking): `ranking.rs` — 04 Şubat 23/23 satır golden ile tam eşit (skorlar bit düzeyinde), D16 uygulandı (`duplicate_of`). Müdür doğruladı.
 - 2026-12-09 — **Faz 1 / 008 XML + pipeline** (Opus 5.5 medium, task/008-xml): `xml.rs` (TagCase, legacy başlık, tr_upper, manuel KJ kuralları), `pipeline.rs` (`build_bulletin`). 04 Şubat uçtan uca 64/64 öğe 0 fark; 106 test. D17/D18/D19. Müdür doğruladı.
 - 2026-12-09 — **Faz 1 / 009 fixture'lar + NEL** (GPT 6.2 Sol high, task/009-fixtures): 17 senaryo / 25 sentetik DOCX (deterministik), harness `--fixtures`, `fixtures_golden` (D5/D8/D16/D-NFC ayrı testler); docx NEL paritesi düzeltildi. Mevcut golden'lar değişmedi. Müdür doğruladı.
+- 2026-12-09 — **Faz 1 TAMAM** (main dd384cd; 113 test). CI: Windows + macOS check yeşil.
+- 2026-12-09 — **Faz 2 sözleşmesi** (müdür): `schedule/mod.rs` ortak tipler (Bulletin, WeekPlan, DateException, BulletinRecognition, DateRecognition, Clock); chrono 0.4.45 + serde 1.0.230 eklendi. Briefler 010 (GPT: plan/beklenen/uyarı kapısı) ∥ 011 (Opus: dosya adı tanıma).
 - Değerlendirme: GPT 6.2 Sol ve Opus ikisi de ilk denemede kabul ölçütlerini karşıladı; Hydrogen CI'da bir sürüm davranışını kaçırdı (küçük).
 
 ## Müdür kararları (golden açık noktaları, 2026-12-09)
