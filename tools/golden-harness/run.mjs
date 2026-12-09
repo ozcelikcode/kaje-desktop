@@ -1,14 +1,18 @@
 // Golden harness — legacy kaje.js'i DEĞİŞTİRMEDEN Node + jsdom içinde çalıştırır
-// ve örnek DOCX'ler için ara/son çıktıları deterministik JSON olarak yazar.
+// ve DOCX'ler için ara/son çıktıları deterministik JSON olarak yazar.
 //
 // Kullanım (repo kökünden):
 //   cd tools/golden-harness && npm ci      # yalnız ilk kez
 //   node tools/golden-harness/run.mjs
+//   python3 tools/fixtures/make_fixtures.py
+//   node tools/golden-harness/run.mjs --fixtures
 //
 // Girdi : samples/word/*.docx (adlar glob/desen ile bulunur; bozuk karakterler sabit kodlanmaz)
 //         legacy/web/kaje.html + legacy/web/assets/kaje.js (salt okunur; yalnız okunur)
 // Çıktı : crates/kaje-core/tests/golden/<ascii-ad>.json  (her örnek için)
 //         crates/kaje-core/tests/golden/text_cases.json  (metin yardımcıları, plan.md görev 1.1)
+// --fixtures, tests/fixtures içindeki .haber[-N].docx ve .siralama.docx dosyalarını
+// senaryo adına göre eşler ve yalnız tests/golden/fixtures/*.json yazar.
 // Çıkış kodu: herhangi bir örnekte hata olursa 1 (hata JSON'un `error` alanına yazılır), yoksa 0.
 //
 // Sahte/sabit ortam (plan.md "Golden test stratejisi" adım 2–5):
@@ -24,7 +28,8 @@
 //   globalleri (panel1Headlines vb.) ancak böyle sonraki okumalarda görünür kalır.
 // - Her örnek ayrı, temiz bir jsdom penceresinde çalışır.
 //
-// Not: Çoklu haber dosyası modu (D5 taklidi) yok — örneklerde çoklu dosya senaryosu bulunmuyor.
+// Çoklu dosya fixture'ında legacy paralel yükleyicisinin bitiş sırası kontrollü
+// olarak ters çevrilir. d5_selection_order, dönüşümleri seçim sırasına alır.
 
 process.env.TZ = 'Europe/Istanbul';
 
@@ -44,6 +49,7 @@ const LEGACY_HTML = join(ROOT, 'legacy/web/kaje.html');
 const LEGACY_JS = join(ROOT, 'legacy/web/assets/kaje.js');
 const SAMPLES_DIR = join(ROOT, 'samples/word');
 const OUT_DIR = join(ROOT, 'crates/kaje-core/tests/golden');
+const FIXTURES_DIR = join(ROOT, 'crates/kaje-core/tests/fixtures');
 
 const FIXED_NOW_ISO = '2026-02-04T12:32:00+03:00';
 const FIXED_NOW_MS = Date.parse(FIXED_NOW_ISO);
@@ -111,6 +117,26 @@ function resolveSampleFiles() {
     throw new HarnessError('sample-unmapped', `eşlenmemiş örnek DOCX: ${unused.join(', ')}`);
   }
   return resolved;
+}
+
+function resolveFixtures() {
+  const fixtures = new Map();
+  for (const name of readdirSync(FIXTURES_DIR).filter((name) => name.endsWith('.docx')).sort()) {
+    const match = /^([a-z0-9-]+)\.(haber(?:-[1-9])?|siralama)\.docx$/u.exec(name);
+    if (!match) throw new HarnessError('fixture-name', `geçersiz fixture adı: ${name}`);
+    const [, slug, role] = match;
+    if (!fixtures.has(slug)) fixtures.set(slug, { slug, newsFiles: [], rankingFile: null });
+    const fixture = fixtures.get(slug);
+    if (role === 'siralama') fixture.rankingFile = name;
+    else fixture.newsFiles.push(name);
+  }
+  for (const fixture of fixtures.values()) {
+    if (!fixture.newsFiles.length) {
+      throw new HarnessError('fixture-news', `haber DOCX'i eksik: ${fixture.slug}`);
+    }
+  }
+  if (!fixtures.size) throw new HarnessError('fixture-empty', 'fixture DOCX bulunamadı');
+  return [...fixtures.values()];
 }
 
 const VERSIONS = {
@@ -200,10 +226,13 @@ function createLegacyWindow() {
   return { dom, window, ctx, events, g: (expr) => vm.runInContext(expr, ctx) };
 }
 
-function makeFile(fileName) {
-  const bytes = readFileSync(join(SAMPLES_DIR, fileName));
+// Örnek golden'larında kayıtlı NFD adları, dosya sisteminden bağımsız üret.
+const goldenFileName = (fileName) => fileName.normalize('NFD');
+
+function makeFile(directory, fileName) {
+  const bytes = readFileSync(join(directory, fileName));
   const ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
-  return { name: fileName, size: bytes.byteLength, arrayBuffer: async () => ab.slice(0) };
+  return { name: goldenFileName(fileName), size: bytes.byteLength, arrayBuffer: async () => ab.slice(0) };
 }
 
 function mammothLines(window, html) {
@@ -271,25 +300,51 @@ async function waitFor(predicate, what) {
   }
 }
 
-async function runSample(sample) {
+async function loadNews(legacy, directory, names, selectionOrder) {
+  const { window, g, events } = legacy;
+  const completionOrder = selectionOrder ? names : [...names].reverse();
+  const warningStarts = [];
+  const files = names.map((name) => {
+    const file = makeFile(directory, name);
+    const read = file.arrayBuffer;
+    const index = completionOrder.indexOf(name);
+    file.arrayBuffer = async () => {
+      // Bir önceki dosya dönüştürülmeden bu dosyanın baytlarını mammoth'a verme.
+      if (index > 0) await waitFor(() => events.conversions.length >= index, name);
+      warningStarts[index] = events.warnings.length;
+      return read();
+    };
+    return file;
+  });
+  await g('loadPanel1')(files);
+  if (events.conversions.length !== files.length) {
+    throw new HarnessError('panel1', 'haber dosyaları mammoth ile dönüştürülmedi');
+  }
+  return {
+    lines: names.flatMap((name) => mammothLines(window, events.conversions[completionOrder.indexOf(name)])),
+    warnings: completionOrder.flatMap((name, index) => emptyKjWarnings(
+      events.warnings.slice(warningStarts[index], warningStarts[index + 1]), goldenFileName(name))),
+  };
+}
+
+async function runSample(sample, directory, selectionOrder = false) {
   const legacy = createLegacyWindow();
   const { window, g, events } = legacy;
+  const newsFiles = sample.newsFiles ?? [sample.newsFile];
+  const newsFile = newsFiles[0];
   try {
-    const newsFile = makeFile(sample.newsFile);
-    await g('loadPanel1')([newsFile]);
-    if (events.conversions.length !== 1) throw new HarnessError('panel1', 'haber dosyası mammoth ile dönüştürülmedi');
-    const newsHtml = events.conversions[0];
+    const news = await loadNews(legacy, directory, newsFiles, selectionOrder);
 
     const out = {
-      source_file: sample.rankingFile ?? sample.newsFile,
-      news_file: sample.newsFile,
-      ranking_file: sample.rankingFile,
+      source_file: goldenFileName(sample.rankingFile ?? newsFile),
+      news_file: goldenFileName(newsFile),
+      ranking_file: sample.rankingFile ? goldenFileName(sample.rankingFile) : null,
       mode: sample.rankingFile ? 'full' : 'extract',
-      mammoth_lines: mammothLines(window, newsHtml),
+      mammoth_lines: news.lines,
       blocks: plain(g('panel1Headlines')).map(({ headline, matchHeadline, kjBlock, source }) => ({
         headline, matchHeadline, kjBlock, source,
       })),
-      empty_kj_warnings: emptyKjWarnings(events.warnings, sample.newsFile),
+      empty_kj_warnings: news.warnings,
       empty_alt_indices: plain(g('emptyAltKajeIndices')),
       panel3: null,
       matches: null,
@@ -298,11 +353,14 @@ async function runSample(sample) {
       missing_indices: null,
       error: null,
     };
+    if (sample.newsFiles) out.news_files = newsFiles;
 
     if (sample.rankingFile) {
-      await g('loadPanel3')(makeFile(sample.rankingFile));
-      if (events.conversions.length !== 2) throw new HarnessError('panel3', 'sıralama dosyası mammoth ile dönüştürülmedi');
-      const rankingHtml = events.conversions[1];
+      await g('loadPanel3')(makeFile(directory, sample.rankingFile));
+      if (events.conversions.length !== newsFiles.length + 1) {
+        throw new HarnessError('panel3', 'sıralama dosyası mammoth ile dönüştürülmedi');
+      }
+      const rankingHtml = events.conversions[newsFiles.length];
       await waitFor(
         () => g('verificationData').length === g('panel3Lines').length &&
           !window.document.getElementById('autoVerifyStatus')?.className.includes('is-checking'),
@@ -337,7 +395,7 @@ async function runSample(sample) {
   } catch (err) {
     return {
       out: {
-        source_file: sample.rankingFile ?? sample.newsFile,
+        source_file: goldenFileName(sample.rankingFile ?? newsFile),
         error: { name: err.name, code: err.code ?? null, message: err.message },
         harness: harnessMeta(events),
       },
@@ -347,6 +405,17 @@ async function runSample(sample) {
   } finally {
     window.close();
   }
+}
+
+async function runFixture(fixture) {
+  const legacy = await runSample(fixture, FIXTURES_DIR);
+  if (legacy.failed || fixture.newsFiles.length === 1) return legacy;
+  const d5 = await runSample(fixture, FIXTURES_DIR, true);
+  if (d5.failed) return d5;
+  const { blocks, empty_kj_warnings, empty_alt_indices, matches, verification, xml } = d5.out;
+  legacy.out.d5_selection_order = { blocks, empty_kj_warnings, empty_alt_indices, matches, verification, xml };
+  legacy.out.harness.network_calls += d5.out.harness.network_calls;
+  return legacy;
 }
 
 let HASHES;
@@ -385,15 +454,19 @@ function textCases(lines) {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const fixtures = args.length === 1 && args[0] === '--fixtures';
+  if (args.length && !fixtures) throw new HarnessError('arguments', 'kullanım: run.mjs [--fixtures]');
   HASHES = { js: sha256(LEGACY_JS), html: sha256(LEGACY_HTML) };
-  mkdirSync(OUT_DIR, { recursive: true });
-  const samples = resolveSampleFiles();
+  const output = fixtures ? join(OUT_DIR, 'fixtures') : OUT_DIR;
+  mkdirSync(output, { recursive: true });
+  const samples = fixtures ? resolveFixtures() : resolveSampleFiles();
   let failed = 0;
   let totalNetwork = 0;
   const allLines = [];
   for (const sample of samples) {
-    const res = await runSample(sample);
-    writeFileSync(join(OUT_DIR, `${sample.slug}.json`), stableStringify(res.out));
+    const res = fixtures ? await runFixture(sample) : await runSample(sample, SAMPLES_DIR);
+    writeFileSync(join(output, `${sample.slug}.json`), stableStringify(res.out));
     totalNetwork += res.out.harness.network_calls;
     if (res.failed) {
       failed++;
@@ -404,9 +477,11 @@ async function main() {
       console.log(`ok ${sample.slug}: bloklar=${res.out.blocks.length}${extra}`);
     }
   }
-  const cases = textCases(allLines);
-  writeFileSync(join(OUT_DIR, 'text_cases.json'), stableStringify({ cases }));
-  console.log(`ok text_cases: ${cases.length} girdi`);
+  if (!fixtures) {
+    const cases = textCases(allLines);
+    writeFileSync(join(OUT_DIR, 'text_cases.json'), stableStringify({ cases }));
+    console.log(`ok text_cases: ${cases.length} girdi`);
+  }
   console.log(`ağ çağrısı (fetch/XHR/WebSocket/EventSource sahtesi): ${totalNetwork}`);
   if (sha256(LEGACY_JS) !== HASHES.js || sha256(LEGACY_HTML) !== HASHES.html) {
     console.error('HATA: legacy dosyaları çalışma sırasında değişti');

@@ -1,0 +1,119 @@
+{
+  "blocks": [
+    {
+      "headline": "ŞEHİRDE YENİULAŞIM PLANI",
+      "kjBlock": [
+        "ULAŞIM PLANI - YENİ GÜZERGÂH"
+      ],
+      "matchHeadline": "ULAŞIM PLANI",
+      "source": "satir-ici-kesme.haber.docx"
+    }
+  ],
+  "empty_alt_indices": [],
+  "empty_kj_warnings": [],
+  "error": null,
+  "harness": {
+    "fixed_now": "2026-02-04T12:32:00+03:00",
+    "jsdom": "31.0.1",
+    "kaje_html_sha256": "9e39120e418c4a6705073a822f6169138c55f175fc6a636bb73659eb009495be",
+    "kaje_js_sha256": "063359a37a4d79f789bdfe4a9b1a478aa34db58484ffcee9907007aba329eb88",
+    "mammoth": "1.4.2",
+    "network_calls": 0,
+    "tz": "Europe/Istanbul"
+  },
+  "mammoth_lines": [
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "***"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ŞEHİRDE YENİULAŞIM PLANI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "İ ı I i Ş Ğ Ü Ö Ç"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ULAŞIM PLANI - YENİ GÜZERGÂH"
+    }
+  ],
+  "matches": [
+    {
+      "exactMatch": true,
+      "itemIndex": 0,
+      "reused": false,
+      "score": 1,
+      "text": "ŞEHİRDE YENİULAŞIM PLANI"
+    }
+  ],
+  "missing_indices": [],
+  "mode": "full",
+  "news_file": "satir-ici-kesme.haber.docx",
+  "news_files": [
+    "satir-ici-kesme.haber.docx"
+  ],
+  "panel3": {
+    "display_rows": [
+      {
+        "isTransition": false,
+        "newsIndex": 0,
+        "order": "1",
+        "text": "ŞEHİRDE YENİULAŞIM PLANI"
+      }
+    ],
+    "news_lines": [
+      "ŞEHİRDE YENİULAŞIM PLANI"
+    ],
+    "orders": [
+      "1"
+    ],
+    "raw_lines": [
+      "ŞEHİRDE YENİULAŞIM PLANI"
+    ]
+  },
+  "ranking_file": "satir-ici-kesme.siralama.docx",
+  "ranking_mammoth_lines": [
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ŞEHİRDE YENİULAŞIM PLANI"
+    }
+  ],
+  "source_file": "satir-ici-kesme.siralama.docx",
+  "verification": {
+    "rows": [
+      {
+        "header": "ŞEHİRDE YENİULAŞIM PLANI",
+        "index": 1,
+        "matchMethod": "Tam başlık eşleşmesi",
+        "matchScore": 1,
+        "status": "success"
+      }
+    ],
+    "state": "auto-verify-status is-success",
+    "text": "Kontrol tamamlandı · 1/1 eşleşme"
+  },
+  "xml": {
+    "footer": "</items>\n</bulletin>",
+    "header": {
+      "bulletin": "12:32:00",
+      "date": "2026-02-04",
+      "id": "<masked>",
+      "type": "NEWS"
+    },
+    "items": [
+      {
+        "alt": "YENİ GÜZERGÂH",
+        "no": "1",
+        "row": 0,
+        "üst": "ULAŞIM PLANI"
+      }
+    ]
+  }
+}
