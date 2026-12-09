@@ -24,17 +24,17 @@ use std::{
 use arboard::Clipboard;
 use chrono::Local;
 use kaje_core::{
-    repo::{RepoRoot, RepoRootKind},
+    repo::RepoRoot,
     search::{KjIndex, fold},
 };
-use kaje_platform::cache_dir;
+use kaje_platform::{Settings, cache_dir};
 use slint::{ComponentHandle, Timer, TimerMode, Weak};
 
 use crate::{
     AppWindow,
-    actions::{load_settings, log_failure},
+    actions::{copy_to_clipboard, log_failure},
     ranking_view::model,
-    repo::is_unc,
+    repo::configured_roots,
 };
 use engine::Engine;
 use view::{CopyKind, HitRow, RECENT_LIMIT, RESULT_LIMIT};
@@ -57,7 +57,14 @@ impl QueryClock {
     }
 }
 
-type SharedIndex = Arc<RwLock<Arc<KjIndex>>>;
+#[derive(Clone, Default)]
+struct Snapshot {
+    revision: u64,
+    index: Arc<KjIndex>,
+    roots: Arc<Vec<RepoRoot>>,
+}
+
+type SharedIndex = Arc<RwLock<Snapshot>>;
 type Rows = Arc<Mutex<Vec<HitRow>>>;
 
 struct Query {
@@ -128,6 +135,10 @@ fn apply_results(
 
 enum ScanJob {
     Scan,
+    Reload {
+        revision: u64,
+        roots: Arc<Vec<RepoRoot>>,
+    },
     Stop,
 }
 
@@ -135,7 +146,34 @@ pub(crate) struct Binding {
     jobs: mpsc::Sender<ScanJob>,
     cancel: Arc<AtomicBool>,
     stopped: mpsc::Receiver<()>,
-    _rescan: Timer,
+    rescan: Timer,
+    index: SharedIndex,
+    rows: Rows,
+    searcher: Searcher,
+}
+
+impl Binding {
+    fn reset_timer(&self, window: &AppWindow, minutes: u32) {
+        self.rescan.stop();
+        if minutes > 0 {
+            let jobs = self.jobs.clone();
+            let weak = window.as_weak();
+            self.rescan.start(
+                TimerMode::Repeated,
+                Duration::from_secs(u64::from(minutes) * 60),
+                move || {
+                    if let Some(window) = weak.upgrade() {
+                        request_scan(&window, &jobs, ScanJob::Scan);
+                    }
+                },
+            );
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn rescan_interval(&self) -> Option<Duration> {
+        self.rescan.running().then(|| self.rescan.interval())
+    }
 }
 
 impl Drop for Binding {
@@ -149,35 +187,81 @@ impl Drop for Binding {
     }
 }
 
-pub(crate) fn roots_from_settings() -> (Vec<RepoRoot>, u32) {
-    let settings = load_settings().0;
-    let roots = settings
-        .repo_roots
-        .into_iter()
-        .enumerate()
-        .map(|(index, item)| RepoRoot {
-            id: index.to_string(),
-            kind: if is_unc(&item.path) {
-                RepoRootKind::Network
-            } else {
-                RepoRootKind::Local
-            },
-            label: item.label,
-            path: item.path,
-        })
-        .collect();
-    (roots, settings.search_rescan_minutes)
-}
-
 pub(crate) fn bind(
     window: &AppWindow,
+    settings: &Settings,
     reveal: impl Fn(&AppWindow, PathBuf) + 'static,
 ) -> io::Result<Binding> {
-    let (roots, minutes) = roots_from_settings();
     let dir = cache_dir()
         .inspect_err(|error| log_failure(&format!("Arama önbellek klasörü: {error:?}")))
         .ok();
-    bind_engine(window, Engine::new(roots, dir), minutes, reveal)
+    bind_engine(
+        window,
+        Engine::new(configured_roots(settings), dir),
+        settings.search_rescan_minutes,
+        reveal,
+    )
+}
+
+#[cfg(test)]
+pub(crate) fn bind_without_cache(
+    window: &AppWindow,
+    settings: &Settings,
+    reveal: impl Fn(&AppWindow, PathBuf) + 'static,
+) -> io::Result<Binding> {
+    bind_engine(
+        window,
+        Engine::new(configured_roots(settings), None),
+        settings.search_rescan_minutes,
+        reveal,
+    )
+}
+
+pub(crate) fn reload_settings(binding: &Binding, window: &AppWindow, settings: &Settings) {
+    let roots = configured_roots(settings);
+    binding.reset_timer(window, settings.search_rescan_minutes);
+
+    let mut snapshot = binding
+        .index
+        .write()
+        .unwrap_or_else(PoisonError::into_inner);
+    let job = if *snapshot.roots == roots {
+        ScanJob::Scan
+    } else {
+        snapshot.revision = snapshot.revision.wrapping_add(1);
+        snapshot.index = Arc::default();
+        snapshot.roots = Arc::new(roots);
+        binding.searcher.clock.next();
+        binding
+            .rows
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
+        window.set_results(Default::default());
+        window.set_result_label("".into());
+        window.set_index_summary("".into());
+        window.set_index_warning("".into());
+        window.set_skipped_files(Default::default());
+        ScanJob::Reload {
+            revision: snapshot.revision,
+            roots: snapshot.roots.clone(),
+        }
+    };
+    drop(snapshot);
+    window.set_indexing(true);
+    window.set_index_empty(false);
+    window.set_index_progress(-1.0);
+    window.set_index_progress_label("Depo taranıyor…".into());
+    request_scan(window, &binding.jobs, job);
+}
+
+fn request_scan(window: &AppWindow, jobs: &mpsc::Sender<ScanJob>, job: ScanJob) {
+    if jobs.send(job).is_err() {
+        let message = "Arama taraması başlatılamadı.";
+        log_failure(message);
+        window.set_indexing(false);
+        window.set_index_warning(message.into());
+    }
 }
 
 fn bind_engine(
@@ -186,8 +270,10 @@ fn bind_engine(
     rescan_minutes: u32,
     reveal: impl Fn(&AppWindow, PathBuf) + 'static,
 ) -> io::Result<Binding> {
-    let roots: Arc<Vec<RepoRoot>> = Arc::new(engine.roots.clone());
-    let index: SharedIndex = Arc::default();
+    let index: SharedIndex = Arc::new(RwLock::new(Snapshot {
+        roots: Arc::new(engine.roots.clone()),
+        ..Snapshot::default()
+    }));
     let rows: Rows = Arc::default();
     let clock = QueryClock::default();
     let (queries, query_rx) = mpsc::channel::<Query>();
@@ -199,7 +285,6 @@ fn bind_engine(
     {
         let weak = window.as_weak();
         let index = index.clone();
-        let roots = roots.clone();
         let rows = rows.clone();
         let clock = clock.clone();
         thread::Builder::new()
@@ -210,9 +295,13 @@ fn bind_engine(
                         query = newer;
                     }
                     let current = index.read().unwrap_or_else(PoisonError::into_inner).clone();
-                    let Some((found, label)) =
-                        run_query(&current, &roots, &clock, &query.text, query.version)
-                    else {
+                    let Some((found, label)) = run_query(
+                        &current.index,
+                        &current.roots,
+                        &clock,
+                        &query.text,
+                        query.version,
+                    ) else {
                         continue;
                     };
                     let rows = rows.clone();
@@ -251,65 +340,93 @@ fn bind_engine(
                     )
                 });
                 let empty = loaded.index.is_empty();
-                *index.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(loaded.index);
+                publish_index(&index, 0, loaded.index);
                 let warning = loaded.warning.unwrap_or_default();
                 let rerun = searcher.clone();
-                let mut connected = deliver(&weak, move |window| {
+                let mut connected = deliver_scan(&weak, &index, 0, move |window| {
                     window.set_index_summary(summary.unwrap_or_default().into());
                     window.set_index_warning(warning.into());
                     window.set_index_empty(empty && !window.get_indexing());
                     rerun.rerun(window);
                 });
+                let mut revision = 0;
                 while connected {
-                    match job_rx.recv() {
-                        Ok(ScanJob::Scan) => {
-                            let mut stop = false;
-                            while let Ok(job) = job_rx.try_recv() {
-                                stop |= matches!(job, ScanJob::Stop);
-                            }
-                            if stop {
-                                break;
-                            }
-                            connected = run_scan(&mut engine, &index, &weak, &searcher, &cancel);
+                    let Ok(mut job) = job_rx.recv() else { break };
+                    while !matches!(job, ScanJob::Stop) {
+                        match job_rx.try_recv() {
+                            Ok(ScanJob::Scan) => {}
+                            Ok(newer) => job = newer,
+                            Err(_) => break,
                         }
-                        Ok(ScanJob::Stop) | Err(_) => break,
                     }
+                    match job {
+                        ScanJob::Scan => {}
+                        ScanJob::Reload {
+                            revision: current,
+                            roots,
+                        } => {
+                            revision = current;
+                            engine.roots.clone_from(&roots);
+                        }
+                        ScanJob::Stop => break,
+                    }
+                    connected = run_scan(&mut engine, &index, &weak, &searcher, &cancel, revision);
                 }
                 let _ = done.send(());
             })?;
     }
-    if jobs.send(ScanJob::Scan).is_err() {
-        log_failure("Arama taraması başlatılamadı.");
-    }
+    request_scan(window, &jobs, ScanJob::Scan);
 
     let toast = Rc::new(Timer::default());
     bind_query(window, &searcher);
     bind_copy(window, &rows, &toast);
-    bind_open(window, &rows, &toast, roots, reveal);
+    bind_open(window, &rows, &toast, index.clone(), reveal);
     {
         let jobs = jobs.clone();
+        let weak = window.as_weak();
         window.on_refresh_index(move || {
-            if jobs.send(ScanJob::Scan).is_err() {
-                log_failure("Arama taraması başlatılamadı.");
+            if let Some(window) = weak.upgrade() {
+                request_scan(&window, &jobs, ScanJob::Scan);
             }
         });
     }
-    let rescan = Timer::default();
-    if rescan_minutes > 0 {
-        let jobs = jobs.clone();
-        rescan.start(
-            TimerMode::Repeated,
-            Duration::from_secs(u64::from(rescan_minutes) * 60),
-            move || {
-                let _ = jobs.send(ScanJob::Scan);
-            },
-        );
-    }
-    Ok(Binding {
+    let binding = Binding {
         jobs,
         cancel,
         stopped,
-        _rescan: rescan,
+        rescan: Timer::default(),
+        index,
+        rows,
+        searcher,
+    };
+    binding.reset_timer(window, rescan_minutes);
+    Ok(binding)
+}
+
+fn publish_index(index: &SharedIndex, revision: u64, updated: KjIndex) -> bool {
+    let mut current = index.write().unwrap_or_else(PoisonError::into_inner);
+    if current.revision != revision {
+        return false;
+    }
+    current.index = Arc::new(updated);
+    true
+}
+
+fn deliver_scan(
+    weak: &Weak<AppWindow>,
+    index: &SharedIndex,
+    revision: u64,
+    update: impl FnOnce(&AppWindow) + Send + 'static,
+) -> bool {
+    let index = index.clone();
+    deliver(weak, move |window| {
+        let current = index
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .revision;
+        if current == revision {
+            update(window);
+        }
     })
 }
 
@@ -319,8 +436,9 @@ fn run_scan(
     weak: &Weak<AppWindow>,
     searcher: &Searcher,
     cancel: &AtomicBool,
+    revision: u64,
 ) -> bool {
-    if !deliver(weak, |window| {
+    if !deliver_scan(weak, index, revision, |window| {
         window.set_indexing(true);
         window.set_index_empty(false);
         window.set_index_progress(-1.0);
@@ -341,7 +459,7 @@ fn run_scan(
         last.set(Some(now));
         let ratio = step.done as f32 / step.total.max(1) as f32;
         let label = view::progress_label(step.done, step.total);
-        deliver(weak, move |window| {
+        deliver_scan(weak, index, revision, move |window| {
             window.set_index_progress(ratio);
             window.set_index_progress_label(label.into());
         });
@@ -358,9 +476,11 @@ fn run_scan(
     );
     let (warning, skipped) = view::scan_warning(&engine.roots, &scanned.report, &scanned.warnings);
     let empty = scanned.index.is_empty();
-    *index.write().unwrap_or_else(PoisonError::into_inner) = Arc::new(scanned.index);
+    if !publish_index(index, revision, scanned.index) {
+        return true;
+    }
     let searcher = searcher.clone();
-    deliver(weak, move |window| {
+    deliver_scan(weak, index, revision, move |window| {
         window.set_indexing(false);
         window.set_index_progress(-1.0);
         window.set_index_progress_label("".into());
@@ -401,23 +521,13 @@ fn bind_copy(window: &AppWindow, rows: &Rows, toast: &Rc<Timer>) {
             });
             let Some(row) = row else { return };
             let message = match view::copy_text(kind, &row.upper, &row.lower) {
-                Ok((text, message)) => {
-                    let result = (|| {
-                        let mut clipboard = clipboard.borrow_mut();
-                        let clipboard = match clipboard.as_mut() {
-                            Some(clipboard) => clipboard,
-                            None => clipboard.insert(Clipboard::new()?),
-                        };
-                        clipboard.set_text(text)
-                    })();
-                    match result {
-                        Ok(()) => message.to_owned(),
-                        Err(error) => {
-                            log_failure(&format!("Arama panoya kopyalama: {error:?}"));
-                            format!("Panoya kopyalanamadı: {error}")
-                        }
+                Ok((text, message)) => match copy_to_clipboard(&clipboard, &text) {
+                    Ok(()) => message.to_owned(),
+                    Err(error) => {
+                        log_failure(&format!("Arama panoya kopyalama: {error:?}"));
+                        format!("Panoya kopyalanamadı: {error}")
                     }
-                }
+                },
                 Err(message) => message.to_owned(),
             };
             show_toast(&window, &toast, message);
@@ -442,7 +552,7 @@ fn bind_open(
     window: &AppWindow,
     rows: &Rows,
     toast: &Rc<Timer>,
-    roots: Arc<Vec<RepoRoot>>,
+    snapshot: SharedIndex,
     reveal: impl Fn(&AppWindow, PathBuf) + 'static,
 ) {
     let weak = window.as_weak();
@@ -457,7 +567,13 @@ fn bind_open(
                 .map(|row| row.source.clone())
         });
         let Some(source) = source else { return };
-        if roots.iter().any(|root| source.starts_with(&root.path)) {
+        let current = snapshot.read().unwrap_or_else(PoisonError::into_inner);
+        if current
+            .roots
+            .iter()
+            .any(|root| source.starts_with(&root.path))
+        {
+            drop(current);
             reveal(&window, source);
         } else {
             log_failure(&format!(

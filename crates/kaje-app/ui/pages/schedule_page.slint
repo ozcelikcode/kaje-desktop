@@ -33,10 +33,13 @@ export component SchedulePage inherits Rectangle {
     in property <int> today-index: -1;
     in property <[BulletinRow]> day-bulletins: [];
     in property <[string]> bulletin-choices: [];
+    in property <[[string]]> exception-choices: [];
     in property <[ExceptionRow]> exceptions: [];
     in property <string> plan-error: "";
     in property <bool> dirty: false;
     in property <string> status-text: "";
+    in property <bool> status-danger: false;
+    in property <string> new-exception-error: "";
 
     // Etkileşim durumları (onay diyaloğu, satır içi istisna tarihi)
     in-out property <bool> reset-confirm-open: false;
@@ -544,11 +547,8 @@ export component SchedulePage inherits Rectangle {
                                 text <=> root.new-exception-date;
                                 placeholder: "23.04.2026";
                                 monospace: true;
-                                accepted(val) => {
-                                    root.add-exception(val);
-                                    root.new-exception-date = "";
-                                    root.add-exception-open = false;
-                                }
+                                invalid: root.new-exception-error != "";
+                                accepted(val) => { root.add-exception(val); }
                             }
 
                             Button {
@@ -556,8 +556,6 @@ export component SchedulePage inherits Rectangle {
                                 variant: "secondary";
                                 clicked => {
                                     root.add-exception(root.new-exception-date);
-                                    root.new-exception-date = "";
-                                    root.add-exception-open = false;
                                 }
                             }
 
@@ -570,6 +568,13 @@ export component SchedulePage inherits Rectangle {
                                 }
                             }
                         }
+                    }
+
+                    if root.add-exception-open && root.new-exception-error != "" : Text {
+                        text: root.new-exception-error;
+                        color: Theme.danger;
+                        font-size: Theme.font-caption;
+                        horizontal-alignment: right;
                     }
 
                     if root.exceptions.length == 0 : Rectangle {
@@ -790,7 +795,7 @@ export component SchedulePage inherits Rectangle {
 
                                         if ch.kind != "add" : Select {
                                             width: Theme.col-name-width + Theme.space-32;
-                                            options: root.bulletin-choices;
+                                            options: ex-idx < root.exception-choices.length ? root.exception-choices[ex-idx] : root.bulletin-choices;
                                             current-value: ch.name;
                                             placeholder: "Bülten seçin";
                                             invalid: ch-error;
@@ -919,22 +924,23 @@ export component SchedulePage inherits Rectangle {
                         }
                     }
 
-                    if !root.dirty && root.status-text != "" : HorizontalLayout {
+                    if root.status-text != "" && (!root.dirty || root.status-danger) : HorizontalLayout {
                         spacing: Theme.space-4;
                         alignment: start;
 
                         VerticalLayout {
                             alignment: center;
                             Icon {
-                                name: "check";
+                                name: root.status-danger ? "danger" : "check";
                                 size: Theme.icon-sm;
-                                icon-color: Theme.success;
+                                icon-color: root.status-danger ? Theme.danger : Theme.success;
                             }
                         }
 
                         Text {
                             text: root.status-text;
-                            color: Theme.text-muted;
+                            color: root.status-danger ? Theme.danger : Theme.text-muted;
+                            wrap: word-wrap;
                             font-size: Theme.font-caption;
                             vertical-alignment: center;
                         }

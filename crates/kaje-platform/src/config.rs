@@ -57,6 +57,10 @@ impl ConfigStore {
         Self { dir: dir.into() }
     }
 
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
+
     pub fn load_settings(&self) -> Loaded<Settings> {
         SETTINGS.load(&self.dir, Settings::parse)
     }
@@ -233,7 +237,19 @@ impl ConfigFile {
     }
 }
 
-pub(super) fn lock_config(path: &Path) -> io::Result<File> {
+pub(super) struct ConfigLock(File);
+
+impl Drop for ConfigLock {
+    fn drop(&mut self) {
+        // fork/exec sırasında çocuk süreç aynı açık dosya tanımını geçici
+        // olarak devralabilir. Yalnızca tanıtıcıyı kapatmak kilidi bırakmayabilir.
+        if let Err(error) = self.0.unlock() {
+            eprintln!("Yapılandırma dosyası kilidi bırakılamadı: {error}");
+        }
+    }
+}
+
+pub(super) fn lock_config(path: &Path) -> io::Result<ConfigLock> {
     let parent = path
         .parent()
         .filter(|path| !path.as_os_str().is_empty())
@@ -252,7 +268,20 @@ pub(super) fn lock_config(path: &Path) -> io::Result<File> {
         ),
         TryLockError::Error(error) => error,
     })?;
-    Ok(lock)
+    Ok(ConfigLock(lock))
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn config_lock_releases_with_an_inherited_file_handle() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(SETTINGS.name);
+    let lock = lock_config(&path).unwrap();
+    let inherited = lock.0.try_clone().unwrap();
+    assert!(matches!(lock_config(&path), Err(error) if error.kind() == io::ErrorKind::WouldBlock));
+    drop(lock);
+    let _next = lock_config(&path).unwrap();
+    drop(inherited);
 }
 
 pub(super) fn read_source(path: &Path, max_bytes: u64) -> io::Result<Option<String>> {

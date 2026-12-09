@@ -36,6 +36,7 @@ fn repo(roots: Vec<RepoRoot>) -> Repository {
     Repository::new(
         roots,
         "{yıl}/{ay}/{gün}/{bülten}",
+        kaje_core::repo::MonthFormat::Number,
         User::new("Ayşe", "iş"),
         PdfPreview::new(Vec::new()),
     )

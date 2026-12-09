@@ -1,5 +1,6 @@
 // Kaje Desktop — Ana uygulama penceresi (kabuk, sol gezinme, 5 sayfa, klavye kısayolları)
 
+import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { SideNav } from "components/side_nav.slint";
 import {
@@ -220,7 +221,10 @@ export component AppWindow inherits Window {
     callback drop-repo-transfer(data-transfer);
     callback repo-page-changed(bool);
     callback repo-trash-changed(bool);
-    changed current-page => { root.repo-page-changed(root.current-page == 2); }
+    changed current-page => {
+        root.repo-page-changed(root.current-page == 2);
+        if (root.current-page == 4) { root.settings-page-opened(); }
+    }
     changed trash-open => { root.repo-trash-changed(root.trash-open); }
     changed rename-index => {
         if root.rename-index < 0 { root.repo-rename-error = ""; }
@@ -240,16 +244,26 @@ export component AppWindow inherits Window {
     in property <int> today-index: -1;
     in property <[BulletinRow]> day-bulletins: [];
     in property <[string]> bulletin-choices: [];
+    in property <[[string]]> exception-choices: [];
     in property <[ExceptionRow]> exceptions: [];
     in property <string> plan-error: "";
     // SettingsPage.dirty ve status-text ile çakışmayı önlemek için `schedule-*` öneki
     in property <bool> schedule-dirty: false;
     in property <string> schedule-status-text: "";
+    in property <bool> schedule-status-danger: false;
+    in-out property <string> schedule-new-exception-error: "";
+    changed schedule-add-exception-open => {
+        if (!root.schedule-add-exception-open && root.schedule-new-exception-error != "") {
+            root.schedule-new-exception-error = "";
+            root.schedule-exception-input-closed();
+        }
+    }
     in-out property <bool> schedule-reset-confirm-open: false;
     in-out property <bool> schedule-add-exception-open: false;
     in-out property <string> schedule-new-exception-date: "";
     in property <bool> schedule-scroll-to-exceptions: false;
 
+    callback schedule-exception-input-closed();
     callback select-day(int);
     callback edit-bulletin(int, string, string);
     callback add-bulletin();
@@ -280,13 +294,25 @@ export component AppWindow inherits Window {
     in property <string> rescan-error: "";
     in property <bool> settings-dirty: false;
     in property <string> settings-status-text: "";
+    in property <bool> settings-status-danger: false;
+    in property <int> saved-theme-index: 0;
+    out property <bool> effective-dark: saved-theme-index == 2
+        || (saved-theme-index == 0 && Palette.color-scheme == ColorScheme.dark);
+    changed effective-dark => { root.dark = root.effective-dark; }
+    changed dark => {
+        if (root.dark != root.effective-dark) { root.sidebar-theme-changed(root.dark); }
+    }
     in property <string> config-warning: "";
     in property <string> version-label: "";
     in property <bool> settings-scroll-to-about: false;
 
+    callback settings-page-opened();
+    callback sidebar-theme-changed(bool);
     callback add-repo-root();
+    callback add-network-root();
     callback remove-repo-root(int);
     callback edit-repo-root-label(int, string);
+    callback edit-repo-root-path(int, string);
     callback browse-repo-root(int);
     callback browse-xml-output();
     callback template-edited();
@@ -772,10 +798,13 @@ export component AppWindow inherits Window {
                     today-index: root.today-index;
                     day-bulletins: root.day-bulletins;
                     bulletin-choices: root.bulletin-choices;
+                    exception-choices: root.exception-choices;
                     exceptions: root.exceptions;
                     plan-error: root.plan-error;
                     dirty: root.schedule-dirty;
                     status-text: root.schedule-status-text;
+                    status-danger: root.schedule-status-danger;
+                    new-exception-error: root.schedule-new-exception-error;
                     reset-confirm-open <=> root.schedule-reset-confirm-open;
                     add-exception-open <=> root.schedule-add-exception-open;
                     new-exception-date <=> root.schedule-new-exception-date;
@@ -839,6 +868,7 @@ export component AppWindow inherits Window {
                     rescan-error: root.rescan-error;
                     dirty: root.settings-dirty;
                     status-text: root.settings-status-text;
+                    status-danger: root.settings-status-danger;
                     config-warning: root.config-warning;
                     version-label: root.version-label;
                     scroll-to-about: root.settings-scroll-to-about;
@@ -846,6 +876,8 @@ export component AppWindow inherits Window {
                     add-repo-root => {
                         root.add-repo-root();
                     }
+                    add-network-root => { root.add-network-root(); }
+                    edit-repo-root-path(idx, val) => { root.edit-repo-root-path(idx, val); }
                     remove-repo-root(idx) => {
                         root.remove-repo-root(idx);
                     }

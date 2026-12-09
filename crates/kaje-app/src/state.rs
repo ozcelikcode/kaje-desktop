@@ -27,6 +27,7 @@ impl Clock for SharedClock {
     }
 }
 
+#[cfg(test)]
 pub fn default_schedule() -> ScheduleConfig {
     ScheduleConfig::default()
 }
@@ -87,6 +88,8 @@ pub enum Change {
     Pick(usize, usize),
     Manual(usize, Vec<(String, String)>),
     Split(usize, Split),
+    Settings(Box<Settings>),
+    Schedule(Box<ScheduleConfig>),
 }
 
 #[derive(Clone, Copy)]
@@ -131,14 +134,10 @@ impl State {
         clock: Box<dyn Clock + Send + Sync>,
     ) -> Self {
         let clock = SharedClock(clock.into());
-        let tag_case = match settings.tag_case {
-            TagCaseSetting::Lower => TagCase::Lower,
-            TagCaseSetting::Upper => TagCase::Upper,
-        };
         let session = RankingSession::new(
             SessionSettings {
                 schedule,
-                tag_case,
+                tag_case: tag_case(settings.tag_case),
                 type_: settings.type_.clone(),
                 template_id: new_template_id((RandomState::new().hash_one(()) % 100_000) as u32),
             },
@@ -155,7 +154,9 @@ impl State {
     }
 
     pub fn change(&mut self, change: Change) -> Result<ChangeOutcome, ChangeError> {
-        self.notices.clear();
+        if !matches!(change, Change::Settings(_) | Change::Schedule(_)) {
+            self.notices.clear();
+        }
         let mut outcome = match change {
             Change::Load(kind, paths) => self.load(kind, &paths),
             Change::Remove(index) => {
@@ -175,6 +176,20 @@ impl State {
             }
             Change::Manual(row, pairs) => {
                 self.session.assign_manual(row, pairs)?;
+                ChangeOutcome::edited()
+            }
+            Change::Settings(settings) => {
+                let mut session = self.session.settings().clone();
+                session.type_.clone_from(&settings.type_);
+                session.tag_case = tag_case(settings.tag_case);
+                self.session.set_settings(session);
+                self.settings = *settings;
+                ChangeOutcome::edited()
+            }
+            Change::Schedule(schedule) => {
+                let mut session = self.session.settings().clone();
+                session.schedule = *schedule;
+                self.session.set_settings(session);
                 ChangeOutcome::edited()
             }
             Change::Split(index, action) => {
@@ -281,6 +296,13 @@ impl ChangeOutcome {
             changed: true,
             ..Self::default()
         }
+    }
+}
+
+fn tag_case(setting: TagCaseSetting) -> TagCase {
+    match setting {
+        TagCaseSetting::Lower => TagCase::Lower,
+        TagCaseSetting::Upper => TagCase::Upper,
     }
 }
 
