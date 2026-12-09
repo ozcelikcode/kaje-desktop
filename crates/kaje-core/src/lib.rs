@@ -8,5 +8,6 @@ pub mod ranking;
 pub mod repo;
 pub mod schedule;
 pub mod search;
+pub mod session;
 pub mod text;
 pub mod xml;

@@ -7,7 +7,7 @@ use crate::{
     docx::Document,
     extract::{EmptyAltKj, ExtractResult, extract_many},
     ranking::{
-        Match, MatchCandidate, MatchQuality, build_display_rows, extract_lines,
+        Match, MatchCandidate, MatchQuality, RowMatch, build_display_rows, extract_lines,
         resolve_matches_with_duplicates,
     },
     xml::{BulletinXml, RowOutput, XmlHeader, XmlItem},
@@ -53,26 +53,53 @@ pub fn build_bulletin(
     header: XmlHeader,
 ) -> BulletinOutput {
     let extract = extract_many(news);
-    let candidates: Vec<_> = extract
+    let candidates = match_candidates(&extract);
+    let (orders, headers) = ranking_rows(ranking);
+    let matches = resolve_matches_with_duplicates(&headers, &candidates);
+    let manual = vec![None; headers.len()];
+    assemble_bulletin(extract, orders, headers, matches, manual, header)
+}
+
+/// Haber bloklarının eşleştirme adayları; indeksler `extract.blocks` ile aynıdır.
+pub(crate) fn match_candidates(extract: &ExtractResult) -> Vec<MatchCandidate> {
+    extract
         .blocks
         .iter()
         .map(|block| MatchCandidate {
             headline: block.headline.clone(),
             match_headline: block.match_headline.clone(),
         })
-        .collect();
-    let (orders, headers): (Vec<_>, Vec<_>) = build_display_rows(&extract_lines(ranking))
+        .collect()
+}
+
+/// Sıralama dosyasındaki haber satırlarının `<no>` değerleri ve başlıkları (geçişler hariç).
+pub(crate) fn ranking_rows(ranking: &Document) -> (Vec<String>, Vec<String>) {
+    build_display_rows(&extract_lines(ranking))
         .into_iter()
         .filter_map(|row| row.text.map(|text| (row.order, text)))
-        .unzip();
-    let matches = resolve_matches_with_duplicates(&headers, &candidates);
+        .unzip()
+}
 
+/// Satır kararlarından çıktıyı kurar. `manual[i]` doluysa satır blok yerine o öğeleri yazar;
+/// böyle bir satırın `matches[i].matched` değeri `None` olmalıdır.
+pub(crate) fn assemble_bulletin(
+    extract: ExtractResult,
+    orders: Vec<String>,
+    headers: Vec<String>,
+    matches: Vec<RowMatch>,
+    manual: Vec<Option<Vec<XmlItem>>>,
+    header: XmlHeader,
+) -> BulletinOutput {
     let mut rows = Vec::with_capacity(headers.len());
     let mut reports = Vec::with_capacity(headers.len());
     let mut missing_rows = Vec::new();
     let mut duplicate_rows = Vec::new();
-    for (index, ((order, title), row_match)) in
-        orders.into_iter().zip(headers).zip(matches).enumerate()
+    for (index, (((order, title), row_match), manual)) in orders
+        .into_iter()
+        .zip(headers)
+        .zip(matches)
+        .zip(manual)
+        .enumerate()
     {
         let kj_lines = row_match.matched.as_ref().map_or(&[][..], |m| {
             extract.blocks[m.item_index].kj_lines.as_slice()
@@ -86,10 +113,12 @@ pub fn build_bulletin(
                 None => skipped_kj_lines.push(line.clone()),
             }
         }
+        let has_manual = manual.is_some();
+        items.extend(manual.into_iter().flatten());
 
         // Müdür kararı (008 ek): legacy "boş olmayan satır var mı" yerine "XML'e yazılabilir
         // öğe var mı"; böylece XML'de eksik kalan satır kalitede de Missing olur.
-        let quality = row_match.quality(!items.is_empty(), false);
+        let quality = row_match.quality(!items.is_empty(), has_manual);
 
         let output = if let Some(first_row) = row_match.duplicate_of {
             duplicate_rows.push(index);
