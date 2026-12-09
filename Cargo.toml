@@ -24,3 +24,5 @@ toml = "=1.2.3"
 unicode-normalization = "=0.1.26"
 windows-sys = "=0.61.2"
 zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+image = { version = "=0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
+pdfium-render = { version = "=0.9.7", default-features = false, features = ["pdfium_8179", "image_025", "thread_safe"] }

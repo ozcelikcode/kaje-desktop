@@ -12,11 +12,16 @@ path = "src/main.rs"
 [dependencies]
 arboard.workspace = true
 chrono.workspace = true
+image.workspace = true
 kaje-core = { path = "../kaje-core" }
 kaje-platform = { path = "../kaje-platform" }
+pdfium-render.workspace = true
 rfd.workspace = true
+roxmltree.workspace = true
 slint = { workspace = true, features = ["unstable-winit-030"] }
 thiserror.workspace = true
+unicode-normalization.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
