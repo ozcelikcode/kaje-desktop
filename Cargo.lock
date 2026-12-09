@@ -2380,11 +2380,14 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "roxmltree",
+ "rustix 1.1.6",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "toml",
  "unicode-normalization",
+ "windows-sys 0.61.2",
  "zip",
 ]
 
@@ -2396,6 +2399,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "toml",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

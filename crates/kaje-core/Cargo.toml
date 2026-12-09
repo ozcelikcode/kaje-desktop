@@ -8,11 +8,16 @@ publish.workspace = true
 [dependencies]
 chrono.workspace = true
 serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
 thiserror.workspace = true
 toml.workspace = true
 roxmltree.workspace = true
 unicode-normalization.workspace = true
 zip.workspace = true
 
-[dev-dependencies]
-serde_json.workspace = true
+[target.'cfg(any(target_os = "macos", target_os = "linux"))'.dependencies]
+rustix = { workspace = true, features = ["fs"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_Storage_FileSystem"] }
