@@ -1,0 +1,46 @@
+// Kaje Desktop — Depo sayfası veri sözleşmesi (Rust tarafı görev 020'de bu tiplere bağlanır)
+
+export struct RepoRootItem {
+    id: string,
+    label: string,
+    path: string,
+    network: bool,
+    reachable: bool,
+}
+
+export struct TreeNode {
+    path: string,
+    name: string,
+    depth: int,
+    expanded: bool,
+    has-children: bool,
+    loading: bool,
+}
+
+export struct RepoEntry {
+    path: string,
+    name: string,
+    is-dir: bool,
+    // "docx" | "doc" | "txt" | "pdf" | "image" | "other" | "folder"
+    kind: string,
+    size-label: string,
+    modified-label: string,
+    // "" | "Ayşe Y. düzenliyor" | "Birisi düzenliyor"
+    editing: string,
+}
+
+export struct TrashItem {
+    id: string,
+    name: string,
+    original-path: string,
+    deleted-by: string,
+    deleted-at: string,
+}
+
+export struct EditLine {
+    index: int,
+    text: string,
+    is-kj: bool,
+    is-heading: bool,
+    dirty: bool,
+}
