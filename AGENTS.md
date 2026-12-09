@@ -12,8 +12,8 @@ Haber merkezi için **Windows'ta çalışan, saf Rust masaüstü uygulaması**: 
 3. **Taşıma birebir anlam korur.** `legacy/web/assets/kaje.js` davranışı referanstır. Bir kural değiştirilecekse önce `memory-bank/port-notes.md` içine "eski davranış → yeni davranış → neden" yazılır.
 4. **legacy/ salt okunur.** `legacy/web/` dosyaları düzenlenmez. `gundem-siralama.html` taşınmaz, dokunulmaz.
 5. **Gemini/AI kontrolü kaldırıldı.** Hiçbir AI API çağrısı eklenmez.
-6. **Boş ALT_KJ asla XML'e yazılmaz.** Bir KJ bloğu birden fazla sıralama satırına atanmaz.
-7. **Sıralama saat kontrolü reddeder, uyarmaz.** Uyumsuz bülten dosyası işleme alınmaz (bkz. productContext).
+6. **Boş ALT_KJ asla XML'e yazılmaz.** Bir KJ bloğu birden fazla sıralama satırına atanmaz; sıralamada aynı başlık iki kez geçerse KJ yalnız bir kez eklenir. ÜST ve ALT KJ her zaman Türkçe kurallı BÜYÜK HARF yazılır (i→İ, ı→I).
+7. **Saat/bülten kontrolü bilgi amaçlıdır: uyarır, asla engellemez.** Dosya her durumda yüklenir (bkz. productContext §2). (2026-12-09 kararı; önceki "RET" kararının yerine geçer.)
 8. **Her iş not alınır.** İş bitince `memory-bank/progress.md` güncellenir; açık iş `activeContext.md`'ye yazılır.
 9. Kütüphane API'si hafızadan yazılmaz; güncel doküman (context7 / docs.rs) kontrol edilir. Yeni bağımlılık eklemeden önce crates.io'da gerçekten var olduğu ve bakımının sürdüğü doğrulanır.
 10. Sırlar (API anahtarı, şifre) koda yazılmaz.

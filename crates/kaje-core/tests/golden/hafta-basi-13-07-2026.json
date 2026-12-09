@@ -1,0 +1,151 @@
+{
+  "blocks": [],
+  "empty_alt_indices": [],
+  "empty_kj_warnings": [],
+  "error": null,
+  "harness": {
+    "fixed_now": "2026-02-04T12:32:00+03:00",
+    "jsdom": "31.0.1",
+    "kaje_html_sha256": "9e39120e418c4a6705073a822f6169138c55f175fc6a636bb73659eb009495be",
+    "kaje_js_sha256": "063359a37a4d79f789bdfe4a9b1a478aa34db58484ffcee9907007aba329eb88",
+    "mammoth": "1.4.2",
+    "network_calls": 0,
+    "tz": "Europe/Istanbul"
+  },
+  "mammoth_lines": [
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ÜST_KJ: ABD GERİLİMİ ARTIRIYOR"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: ABD NEDEN İRAN'A YÖNELİK SALDIRILARI YOĞUNLAŞTIRDI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:ABD SALDIRGANLIĞININ BÖLGESEL VE KÜRESEL YANSIMALARI NASIL OLUR?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ÜST_KJ: ABD'Yİ KİM SAVAŞA ZORLUYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:NETİCE ALMAYACAKLARINI BİLDİKLERİ HALDE NEDEN SAVAŞA DEVAM EDİYORLAR? "
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ÜST_KJ: 10. YILINDA 15 TEMMUZ DARBE GİRİŞİMİ"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:ÖNCESİ-SONRASIYLA 15 TEMMUZ DARBE GİRİŞİMİ VE YAŞANANLAR"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:DARBE İLE AMAÇLANAN NEYDİ, DARBENİN ARKASINDAKİ GÜÇLER KİMLERDİ?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:DARBE SONRASINDAKİ SÜREÇ DOĞRU İŞLETİLDİ Mİ?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:GÜVENLİK SORUŞTURMALARI NEDENİYLE NE GİBİ MAĞDURİYETLER OLUŞTU?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:FETÖ YAPILANMASININ KİRLETTİĞİ DEVLET HAFIZASI TEMİZLENEBİLDİ Mİ?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:TÜRKİYE'DE DARBELER DÖNEMİ KAPANDI MI?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ÜST_KJ: SREBRENİTSA KATLİAMI "
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:BOŞNAK MÜSLÜMANLAR NEDEN SOYKIRIM İLE HEDEF ALINDI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:KİMLER SOYKIRIMIN GERÇEKLEŞMESİNE GÖZ YUMDU?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ÜST_KJ: 93. YILINDA ZİLAN KATLİAMI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:BİNLERCE MASUM İNSANIN KATLEDİLDİĞİ SÜREÇTE NELER YAŞANDI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:1925-1950 DÖNEMİNDE NE GİBİ TÜM HUKUK DIŞI UYGULAMALAR YAPILDI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:DERSİM, ŞEYH SAİD VE ZİLAN'A DAİR ARŞİVLER NEDEN AÇILMIYOR?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ÜST_KJ: KÜRT HALKININ MAZLUMİYETİ"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:KÜRT HALKININ TOPLUMSAL HAFIZASINDA TARİHE DAİR NELER VAR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:KÜRDİSTAN COĞRAFYASINDA YAŞANAN SÜRGÜN VE KATLİAMLAR"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:ON BİNLERCE MÜSLÜMAN KÜRT KATLEDİLDİ"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ÜST_KJ: NEDEN KÜRTLER?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ:CUMHURİYET REJİMİNİN İLK KADROLARI NEDEN MÜSLÜMAN KÜRTLERİ HEDEF ALDI?"
+    }
+  ],
+  "matches": null,
+  "missing_indices": null,
+  "mode": "extract",
+  "news_file": "HAFTA BAûI 13.07.2026.docx",
+  "panel3": null,
+  "ranking_file": null,
+  "source_file": "HAFTA BAûI 13.07.2026.docx",
+  "verification": null,
+  "xml": null
+}

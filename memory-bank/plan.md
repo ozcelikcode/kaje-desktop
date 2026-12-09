@@ -1,5 +1,7 @@
 # Uygulama Planı — Kaje Desktop
 
+> **2026-12-09 kullanıcı cevapları işlendi (müdür):** Bülten/tarih kontrolü RET değil UYARI (engelleme yok). Aynı başlık tekrarında KJ tek kez (eski 3. aşama kaldırılır). KJ'ler her zaman Türkçe BÜYÜK HARF. XML etiket harfi ayardan; `<bulletin>` = `HH:MM:SS`. Bitiş dakikası dahil. pdfium onaylı. npm kurulumu onaylı. Doğru XML referansını ekip üretir. Tarihli dosya adları gerçek kullanım (kelime benzerliğiyle tarih tanıma). Bu not plan içindeki çelişen ifadelerin önüne geçer; ayrıntı productContext.md.
+
 Tarih: 2026-12-09 · Yazan: planlama ajanı (Opus 5.5) · Dayanak: `productContext.md` (bağlayıcı), `port-notes.md`, `systemPatterns.md`, ADR-0001
 
 ## Okuma kuralları

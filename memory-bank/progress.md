@@ -9,6 +9,15 @@
 - 2026-12-09 — Rust 1.100.1 (rustup) kuruldu, windows-msvc hedefi eklendi.
 - 2026-12-09 — Örnek dosyalar `samples/` altına alındı.
 - 2026-12-09 — Planlama ajanı (Opus 5.5 medium) `port-notes.md` (eski kodun fonksiyon fonksiyon analizi, D1–D15 bilinçli değişiklikler) ve `plan.md` (Faz 0–8) yazdı; müdür kontrolü: satır referansları örneklemle doğrulandı.
+- 2026-12-09 — Kullanıcı cevapları işlendi: saat kontrolü UYARI (RET değil), KJ büyük harf, tekrar başlık tek KJ, XML etiket harfi ayardan, `<bulletin>` HH:MM:SS, pdfium onaylı.
+- 2026-12-09 — **Faz 0 / 001 workspace** (GPT 6.2 Sol high, codex): Cargo workspace (resolver 3, edition 2024, Rust 1.100.1), kaje-core / kaje-platform / kaje-app, Slint 1.19.1 fluent. Müdür doğruladı: build, test, clippy -D warnings, fmt, Windows hedefi lib derlemesi, kaje-core'da slint yok. Pencere ekran görüntüsü alınamadı (Remote Control; ekran izni yok) — Faz 3'te ilk arayüz kabulünde yapılacak.
+- 2026-12-09 — **Faz 0 / 002 golden harness** (Opus 5.5 medium): `tools/golden-harness/run.mjs` eski kaje.js'i jsdom'da değiştirmeden çalıştırır; 7 örnek + text_cases.json → `crates/kaje-core/tests/golden/`. Müdür yeniden çalıştırdı: deterministik, legacy değişmedi. 04 Şubat: 23/23 satır eşleşti, 64 XML öğesi.
+
+## Müdür kararları (golden açık noktaları, 2026-12-09)
+- Dosya adında bülten yoksa `<bulletin>` = yükleme anındaki **beklenen bültenin** başlangıç saati (12:32'de yüklenirse 13:00:00).
+- `<date>` yerel (makine saat dilimi) tarihtir; eski koddaki UTC hatası düzeltilir (D-değişikliği olarak port-notes'a işlenecek).
+- Dosya adları Rust tarafında NFC'ye normalize edilerek karşılaştırılır.
+- Japonya kar KJ'sinin FAS bloğuna karışması (kaynakta `***` eksik): kullanıcıya soruldu; cevaba kadar golden legacy davranışını tutar.
 
 ## Yapılacaklar
 Bkz. `activeContext.md` → Sıradaki adımlar.

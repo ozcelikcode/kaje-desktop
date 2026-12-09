@@ -1,0 +1,181 @@
+{
+  "blocks": [],
+  "empty_alt_indices": [],
+  "empty_kj_warnings": [],
+  "error": null,
+  "harness": {
+    "fixed_now": "2026-02-04T12:32:00+03:00",
+    "jsdom": "31.0.1",
+    "kaje_html_sha256": "9e39120e418c4a6705073a822f6169138c55f175fc6a636bb73659eb009495be",
+    "kaje_js_sha256": "063359a37a4d79f789bdfe4a9b1a478aa34db58484ffcee9907007aba329eb88",
+    "mammoth": "1.4.2",
+    "network_calls": 0,
+    "tz": "Europe/Istanbul"
+  },
+  "mammoth_lines": [
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: AHBAP SORUŞTURMASI YENİDEN SORGULATTI "
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: \"DOĞRULUK\" VE \"DÜRÜSTLÜK\" GİBİ KAVRAMLAR BİR KEZ DAHA GÜNDEM OLDU"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: AHLAKİ YOZLAŞMANIN NEDENLERİ"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: AHLAKİ KAVRAMLARIN İÇİ NASIL BOŞALTILIYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: GAYRİ AHLAKİ VAKALAR TOPLUMDA GÜVEN DUYGUSUNU NASIL ZEDELİYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: AHLAK SORUNU SEKÜLER KESİMDE YAŞANINCA NEDEN SESSİZLİK HÂKİM OLUYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: SEKÜLERİZM TOPLUMA AHLAK DERSİ VEREBİLİR Mİ?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: MODERNİZM NE GETİRDİ NE GÖTÜRDÜ? "
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: MODERNİZM, YAŞAM BİÇİMİNİ NASIL DEĞİŞTİRDİ?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: HAZCILIK VE AŞIRI BİREYSELLİK HANGİ DEĞERLERİ ZAYIFLATTI"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: AHLAKI İNŞA ETMENİN YOLLARI NELERDİR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: AHLAK VE ERDEMİN GELİŞMESİNDE DİNİ/MANEVİ ÖĞRETİLERİN ETKİSİ"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: GÜZEL AHLAK NASIL YAŞATILIR, NASIL YAYGINLAŞTIRILIR?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: TEKNOLOJİNİN AHLAK ÖĞRETİSİ VAR MI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: DİJİTALLEŞME VE SINIRSIZ İNTERNET KÜLTÜREL DEĞERLERİ YOZLAŞTIRDI MI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: MEDYA VE POPÜLER KÜLTÜRÜN DAYATTIĞI HAYAT NASIL BİR TOPLUM OLUŞTURUYOR?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: \"ÖZGÜRLÜKÇÜLÜK\" NEYE MAL OLUYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: NEOLİBERAL POLİTİKALAR KURALSIZ VE SINIRSIZ BİR NESİL Mİ YETİŞTİRİYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "***  "
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: GAZZE'DE NELER OLUYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: GAZZE'DE ATEŞKES SÜRECİNDE NELER YAŞANIYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: GAZZE'DE HAMAS YETKİLİLERİNE YÖNELİK SUİKASTLAR SÜRÜYOR "
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: KAHİRE’DE NELER KONUŞULUYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: İŞGAL REJİMİNİN HAMAS'A \"SİLAH BIRAKMA\" DAYATMASI SÜRÜYOR"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: GAZZE'DE NASIL BİR YÖNETİM OLACAK?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: HAMAS, GAZZE ŞERİDİ'NDEKİ SİVİL HÜKÜMET YAPISINI FESHETTİ"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: TRUMP'IN GAZZE’Yİ YENİDEN \"İNŞA PLANI\" NE OLDU?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: GAZZE'NİN GELECEĞİ"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: İŞGAL REJİMİNİN SEÇİMLERİ GAZZE'DE SÜRECİ NASIL ETKİLEYECEK?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BAŞLIK: GAZETECİLER BASKI ALTINDA"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ALT_KJ: 40 GAZETECİ İŞGAL ZİNDANLARINDA ESİR TUTULUYOR"
+    }
+  ],
+  "matches": null,
+  "missing_indices": null,
+  "mode": "extract",
+  "news_file": "REHBER'DE GöNDEM 17.07.2026.docx",
+  "panel3": null,
+  "ranking_file": null,
+  "source_file": "REHBER'DE GöNDEM 17.07.2026.docx",
+  "verification": null,
+  "xml": null
+}

@@ -1,6 +1,6 @@
 # Active Context
 
-> 2026-12-09: port-notes.md ve plan.md yazıldı (planlama ajanı). Sıradaki: kullanıcı cevapları → Faz 0.
+> 2026-12-09: Faz 0'ın 0.1 ve 0.3 görevleri tamamlandı. Sıradaki: 0.2 CI (Hydrogen) + Faz 1 (1.1 metin yardımcıları Opus ∥ 1.2 DOCX okuyucu GPT 6.2).
 
 ## Şu anki odak (2026-12-09)
 Proje iskeleti kuruldu: AGENTS.md, memory-bank, ADR-0001, eski kaynak `legacy/web/` altında. Henüz Rust kodu yok.
