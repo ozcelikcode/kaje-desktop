@@ -15,7 +15,7 @@ use kaje_core::{
     schedule::{Clock, ScheduleConfig, SystemClock, expected_bulletin},
     session::Suggestion as CoreSuggestion,
 };
-use kaje_platform::{Settings, SettingsError, config_dir};
+use kaje_platform::{ConfigStore, Settings, config_dir};
 use rfd::FileDialog;
 use slint::{
     ComponentHandle, DataTransfer, Model, ModelRc, SharedString, Timer, TimerMode,
@@ -25,7 +25,7 @@ use slint::{
 use crate::{
     AppWindow,
     ranking_view::{Filter, View, banner, model, slint_index},
-    state::{Change, ChangeOutcome, LoadKind, Notice, Split, State, default_schedule},
+    state::{Change, ChangeOutcome, LoadKind, Notice, Split, State},
 };
 
 #[derive(Default)]
@@ -71,7 +71,7 @@ struct ResultView {
 impl Actions {
     fn start(
         window: &AppWindow,
-        initialize: impl FnOnce() -> (State, Option<Notice>) + Send + 'static,
+        initialize: impl FnOnce() -> (State, Vec<Notice>) + Send + 'static,
     ) -> io::Result<Self> {
         let ui = Ui::default();
         let (worker, jobs) = mpsc::channel::<Job>();
@@ -80,7 +80,7 @@ impl Actions {
         thread::Builder::new()
             .name("sıralama".into())
             .spawn(move || {
-                let (mut state, startup_notice) = initialize();
+                let (mut state, startup_notices) = initialize();
                 for job in jobs {
                     if job.change.is_none() && job.revision != ui_state(&shared_ui).revision {
                         continue;
@@ -92,7 +92,7 @@ impl Actions {
                         job.change,
                         &filter,
                         job.selected,
-                        startup_notice.as_ref(),
+                        &startup_notices,
                     );
                     let ui = shared_ui.clone();
                     let weak = weak.clone();
@@ -148,19 +148,23 @@ fn model_index(model: &[usize], index: i32) -> Option<usize> {
 }
 
 pub(crate) fn load_settings() -> (Settings, Option<Notice>) {
-    let settings = config_dir()
-        .map_err(SettingsError::from)
-        .and_then(|path| Settings::load(&path.join("settings.toml")));
-    match settings {
-        Ok(settings) => (settings, None),
+    match ConfigStore::open_default() {
+        Ok(store) => {
+            let loaded = store.load_settings();
+            (loaded.value, loaded.warning.map(config_notice))
+        }
         Err(error) => {
-            let notice = Notice::danger(format!(
+            let notice = config_notice(format!(
                 "Ayarlar okunamadı: {error}. Varsayılan ayarlar kullanılıyor."
             ));
-            log_failure(&notice.text);
             (Settings::default(), Some(notice))
         }
     }
+}
+
+fn config_notice(warning: String) -> Notice {
+    log_failure(&warning);
+    Notice::warning(warning)
 }
 
 fn run_job(
@@ -168,7 +172,7 @@ fn run_job(
     change: Option<Change>,
     filter: &Filter,
     selected: Option<usize>,
-    startup_notice: Option<&Notice>,
+    startup_notices: &[Notice],
 ) -> ResultView {
     let mut manual_error = None;
     let mut outcome = ChangeOutcome::default();
@@ -206,8 +210,8 @@ fn run_job(
             .unwrap_or_default()
             .to_vec(),
         manual_error,
-        notices: startup_notice
-            .into_iter()
+        notices: startup_notices
+            .iter()
             .chain(&state.notices)
             .chain(&state.save_error)
             .cloned()
@@ -321,19 +325,55 @@ fn set_manual(window: &AppWindow, pairs: &[(String, String)]) {
 }
 
 pub fn bind(window: &AppWindow) -> io::Result<Timer> {
-    bind_session(
+    let (settings, settings_notice) = load_settings();
+    let (schedule, schedule_notice) = match ConfigStore::open_default() {
+        Ok(store) => {
+            let loaded = store.load_schedule();
+            (loaded.value, loaded.warning.map(config_notice))
+        }
+        Err(error) => (
+            ScheduleConfig::default(),
+            Some(config_notice(format!(
+                "Bülten planı okunamadı: {error}. Varsayılan bülten planı kullanılıyor."
+            ))),
+        ),
+    };
+    let session_schedule = schedule.clone();
+    bind_with_schedule(
         window,
-        || {
-            let (settings, notice) = load_settings();
-            (State::new(settings, Box::new(SystemClock)), notice)
+        move || {
+            let state = State::with_schedule(settings, session_schedule, Box::new(SystemClock));
+            (
+                state,
+                settings_notice.into_iter().chain(schedule_notice).collect(),
+            )
         },
+        schedule,
         || SystemClock.now(),
     )
 }
 
+#[cfg(test)]
 pub(super) fn bind_session(
     window: &AppWindow,
     initialize: impl FnOnce() -> (State, Option<Notice>) + Send + 'static,
+    now: impl Fn() -> NaiveDateTime + 'static,
+) -> io::Result<Timer> {
+    bind_with_schedule(
+        window,
+        || {
+            let (state, notice) = initialize();
+            (state, notice.into_iter().collect())
+        },
+        ScheduleConfig::default(),
+        now,
+    )
+}
+
+fn bind_with_schedule(
+    window: &AppWindow,
+    initialize: impl FnOnce() -> (State, Vec<Notice>) + Send + 'static,
+    schedule: ScheduleConfig,
     now: impl Fn() -> NaiveDateTime + 'static,
 ) -> io::Result<Timer> {
     let actions = Actions::start(window, initialize)?;
@@ -343,7 +383,6 @@ pub(super) fn bind_session(
     bind_clipboard(window);
 
     actions.request(window, None);
-    let schedule = default_schedule();
     update_clock(window, now(), &schedule);
     let clock = Timer::default();
     let weak = window.as_weak();

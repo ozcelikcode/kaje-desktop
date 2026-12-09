@@ -1,7 +1,6 @@
 use std::{
-    env,
-    fs::{self, File},
-    io::{self, Read, Write},
+    env, fs,
+    io::{self, Write},
     path::{Path, PathBuf},
 };
 
@@ -9,8 +8,14 @@ use serde::{Deserialize, Serialize};
 use tempfile::NamedTempFile;
 use thiserror::Error;
 
+use crate::config::{check_replaceable, lock_config, read_source};
+
 const APP_FOLDER: &str = "KajeDesktop";
-const MAX_SETTINGS_BYTES: u64 = 64 * 1024;
+pub(super) const MAX_SETTINGS_BYTES: u64 = 64 * 1024;
+pub const CURRENT_SETTINGS_VERSION: u32 = 1;
+pub(super) const FUTURE_SETTINGS_WARNING: &str =
+    "Bu ayar dosyası daha yeni bir Kaje sürümüyle yazılmış.";
+const DEFAULT_SEARCH_RESCAN_MINUTES: u32 = 10;
 
 fn profile_dir() -> io::Result<PathBuf> {
     absolute_env_path(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
@@ -35,6 +40,19 @@ pub fn config_dir() -> io::Result<PathBuf> {
         profile_dir()?.join("Library").join("Application Support")
     };
     Ok(base.join(APP_FOLDER))
+}
+
+pub fn cache_dir() -> io::Result<PathBuf> {
+    if cfg!(windows) {
+        Ok(absolute_env_path("LOCALAPPDATA")?
+            .join(APP_FOLDER)
+            .join("cache"))
+    } else {
+        Ok(profile_dir()?
+            .join("Library")
+            .join("Caches")
+            .join(APP_FOLDER))
+    }
 }
 
 pub fn default_output_path() -> io::Result<PathBuf> {
@@ -106,6 +124,15 @@ pub enum TagCaseSetting {
     Upper,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeSetting {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RepoRootSetting {
     pub label: String,
@@ -115,17 +142,22 @@ pub struct RepoRootSetting {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
+    #[serde(default)]
+    pub version: u32,
     pub tag_case: TagCaseSetting,
     pub output_path: Option<PathBuf>,
     #[serde(rename = "type")]
     pub type_: String,
     pub repo_roots: Vec<RepoRootSetting>,
     pub folder_template: String,
+    pub theme: ThemeSetting,
+    pub search_rescan_minutes: u32,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            version: CURRENT_SETTINGS_VERSION,
             tag_case: TagCaseSetting::Lower,
             output_path: None,
             type_: "NEWS".into(),
@@ -138,6 +170,8 @@ impl Default for Settings {
                 .into_iter()
                 .collect(),
             folder_template: "{yıl}/{ay}/{gün}/{bülten}".into(),
+            theme: ThemeSetting::default(),
+            search_rescan_minutes: DEFAULT_SEARCH_RESCAN_MINUTES,
         }
     }
 }
@@ -156,6 +190,10 @@ pub enum SettingsError {
     OutputPath,
     #[error("Depo kökleri için bir etiket ve mutlak klasör yolu girin")]
     RepoRoot,
+    #[error("Arama tarama aralığı 0 ile 1440 dakika arasında olmalı")]
+    SearchRescanMinutes,
+    #[error("{FUTURE_SETTINGS_WARNING}")]
+    FutureVersion,
 }
 
 impl Settings {
@@ -164,36 +202,52 @@ impl Settings {
     }
 
     pub fn load(path: &Path) -> Result<Self, SettingsError> {
-        let file = match File::open(path) {
-            Ok(file) => file,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
-            Err(error) => return Err(error.into()),
-        };
-        let mut bytes = Vec::new();
-        file.take(MAX_SETTINGS_BYTES + 1).read_to_end(&mut bytes)?;
-        if bytes.len() as u64 > MAX_SETTINGS_BYTES {
-            return Err(SettingsError::TooLarge);
-        }
+        Ok(read_source(path, MAX_SETTINGS_BYTES)
+            .map_err(settings_read_error)?
+            .as_deref()
+            .map(Self::parse)
+            .transpose()?
+            .unwrap_or_default())
+    }
 
-        let source = std::str::from_utf8(&bytes)
-            .map_err(|_| SettingsError::Parse("UTF-8 metin bekleniyor".into()))?;
-        let settings: Self = toml::from_str(source).map_err(|error: toml::de::Error| {
+    pub(super) fn parse(source: &str) -> Result<Self, SettingsError> {
+        let mut settings: Self = toml::from_str(source).map_err(|error: toml::de::Error| {
             let location = error
                 .span()
                 .map(|span| format!(" (bayt {})", span.start + 1));
             SettingsError::Parse(format!("TOML okunamadı{}", location.unwrap_or_default()))
         })?;
         settings.validate()?;
+        settings.migrate();
         Ok(settings)
     }
 
+    fn migrate(&mut self) {
+        if self.version == 0 {
+            self.version = CURRENT_SETTINGS_VERSION;
+        }
+    }
+
     pub fn save(&self, path: &Path) -> Result<(), SettingsError> {
+        if self.version > CURRENT_SETTINGS_VERSION {
+            return Err(SettingsError::FutureVersion);
+        }
         self.validate()?;
-        let contents = toml::to_string_pretty(self)?;
-        if contents.len() as u64 > MAX_SETTINGS_BYTES {
+        let mut settings = self.clone();
+        settings.migrate();
+        let contents = toml::to_string_pretty(&settings)?;
+        let bytes = contents.as_bytes();
+        if bytes.len() as u64 > MAX_SETTINGS_BYTES {
             return Err(SettingsError::TooLarge);
         }
-        Ok(write_atomic(path, contents.as_bytes())?)
+        let _lock = lock_config(path)?;
+        check_replaceable(
+            read_source(path, MAX_SETTINGS_BYTES).map_err(settings_read_error)?,
+            CURRENT_SETTINGS_VERSION,
+            SettingsError::FutureVersion,
+            Self::parse,
+        )?;
+        Ok(write_atomic(path, bytes)?)
     }
 
     pub fn resolved_output_path(&self) -> Result<PathBuf, SettingsError> {
@@ -204,7 +258,7 @@ impl Settings {
         }
     }
 
-    fn validate(&self) -> Result<(), SettingsError> {
+    pub fn validate(&self) -> Result<(), SettingsError> {
         if self
             .output_path
             .as_ref()
@@ -219,6 +273,17 @@ impl Settings {
         {
             return Err(SettingsError::RepoRoot);
         }
+        if self.search_rescan_minutes > 1440 {
+            return Err(SettingsError::SearchRescanMinutes);
+        }
         Ok(())
+    }
+}
+
+fn settings_read_error(error: io::Error) -> SettingsError {
+    match error.kind() {
+        io::ErrorKind::FileTooLarge => SettingsError::TooLarge,
+        io::ErrorKind::InvalidData => SettingsError::Parse(error.to_string()),
+        _ => SettingsError::Io(error),
     }
 }
