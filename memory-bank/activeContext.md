@@ -30,3 +30,6 @@ Proje iskeleti kuruldu: AGENTS.md, memory-bank, ADR-0001, eski kaynak `legacy/we
 - ~~Japonya KJ'si~~ → karar: ayrı haber + karışma tespit algoritması (D20, görev 016).
 - XML çıktı dosyasının Windows'taki varsayılan konumu?
 - Doğru (beklenen) XML örnekleri.
+
+- Karışma ağırlıkları tek gerçek örnekle ayarlandı; yeni gerçek karışma örnekleri gelince yeniden ayarla (016 raporu).
+- Sıradaki: 014 bağlama (GPT 6.2 Sol high).
