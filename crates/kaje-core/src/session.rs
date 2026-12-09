@@ -5,6 +5,9 @@
 //! Kullanıcı seçimleri (`pick_block`) kural 6'ya uyar: bir blok tek satırda kullanılır.
 //! Manuel KJ'ler satırın normalize başlık anahtarına bağlıdır ve aynı sıralama dosyası
 //! yüklü kaldıkça korunur (D9).
+//! D20: karışan haber bulguları (`crate::mixing`) her hesapta üretilir; `Auto` bulgular
+//! bölünmüş olarak uygulanır, `Suggest` bulgular kullanıcı kararını bekler. Kararlar bulgu
+//! kimliğine (dosya adı + paragraf) bağlıdır ve o haber dosyası yüklü kaldıkça korunur.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -17,6 +20,7 @@ use thiserror::Error;
 use crate::{
     docx::Document,
     extract::extract_many,
+    mixing::{MixFinding, MixFindingId, MixLevel, apply_splits, detect_mixing},
     pipeline::{BulletinOutput, assemble_bulletin, match_candidates, ranking_rows},
     ranking::{Match, MatchQuality, resolve_matches_with_duplicates, score_headline_item},
     schedule::{
@@ -53,6 +57,10 @@ pub enum SessionError {
     DuplicateRow { row: usize, first_row: usize },
     #[error(transparent)]
     Manual(#[from] ManualKjError),
+    #[error("Karışma bulgusu bulunamadı: {0}")]
+    MixFindingNotFound(MixFindingId),
+    #[error("Bu bölme otomatik yapılmadı ya da zaten geri alındı: {0}")]
+    NotAutoSplit(MixFindingId),
 }
 
 /// Oturum uyarıları; hiçbiri yüklemeyi engellemez.
@@ -65,6 +73,13 @@ pub enum SessionWarning {
     },
     /// Ne dosyadaki ne beklenen bülten bulunabildi; XML saati `00:00:00` yazıldı.
     NoBulletinSlot,
+    /// D20: karışan haber otomatik bölündü (bilgi; `undo_auto_split` ile geri alınır).
+    AutoSplit {
+        id: MixFindingId,
+        headline: String,
+        new_headline: String,
+        moved: usize,
+    },
 }
 
 impl fmt::Display for SessionWarning {
@@ -74,6 +89,17 @@ impl fmt::Display for SessionWarning {
             Self::News { file, warning } => write!(f, "{file}: {warning}"),
             Self::NoBulletinSlot => f.write_str(
                 "Bülten saati belirlenemedi; XML'e 00:00:00 yazıldı, bülten planını kontrol edin",
+            ),
+            Self::AutoSplit {
+                id,
+                headline,
+                new_headline,
+                moved,
+            } => write!(
+                f,
+                "{}: «{headline}» bloğunda iki haber karışmıştı; «{new_headline}» ayrı habere \
+                 ayrıldı ({moved} KJ taşındı). Geri alınabilir.",
+                id.source
             ),
         }
     }
@@ -141,6 +167,38 @@ pub struct Summary {
     pub empty_alt: usize,
 }
 
+/// Karışma bulgusunun oturumdaki durumu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MixStatus {
+    /// Yüksek güven; otomatik bölündü.
+    AutoApplied,
+    /// Kullanıcı bölmeyi onayladı.
+    Applied,
+    /// Öneri; kullanıcı kararı bekleniyor.
+    Pending,
+    /// Otomatik bölme kullanıcı tarafından geri alındı (yeniden uygulanabilir).
+    Undone,
+}
+
+/// `mix_findings` öğesi.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MixFindingView {
+    pub finding: MixFinding,
+    pub status: MixStatus,
+    /// Bölme uygulandıysa güncel blok listesinde `(kalan haber, ayrılan haber)` indeksleri.
+    pub blocks: Option<(usize, usize)>,
+}
+
+/// Bulgular ve uygulandıysa `(kalan blok, yeni blok)` indeksleri.
+type MixState = Vec<(MixFinding, Option<(usize, usize)>)>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MixDecision {
+    Applied,
+    Rejected,
+    Undone,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum ManualKey {
     Headline(String),
@@ -167,12 +225,24 @@ pub struct RankingSession {
     picks: BTreeMap<usize, usize>,
     output: BulletinOutput,
     no_slot: bool,
+    /// D20 kullanıcı kararları.
+    mix_decisions: BTreeMap<MixFindingId, MixDecision>,
+    /// Son hesaplanan `Auto`/`Suggest` bulgular ve uygulandıysa blok yerleri.
+    mix: MixState,
 }
 
 impl RankingSession {
     /// `clock` yalnız haber dosyası tarih kontrolü için kullanılır.
     pub fn new(settings: SessionSettings, clock: Box<dyn Clock + Send + Sync>) -> Self {
-        let output = compute(&settings, &[], None, &BTreeMap::new(), &BTreeMap::new()).0;
+        let output = compute(
+            &settings,
+            &[],
+            None,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+        )
+        .0;
         Self {
             settings,
             clock,
@@ -183,6 +253,8 @@ impl RankingSession {
             picks: BTreeMap::new(),
             output,
             no_slot: false,
+            mix_decisions: BTreeMap::new(),
+            mix: Vec::new(),
         }
     }
 
@@ -420,7 +492,86 @@ impl RankingSession {
                 })
             });
         let slot = self.no_slot.then_some(SessionWarning::NoBulletinSlot);
-        ranking.chain(news).chain(slot).collect()
+        let splits = self
+            .mix_findings()
+            .into_iter()
+            .filter(|view| view.status == MixStatus::AutoApplied)
+            .map(|view| SessionWarning::AutoSplit {
+                id: view.finding.id,
+                headline: view.finding.headline,
+                new_headline: view.finding.new_headline,
+                moved: view.finding.moved_kj_lines.len(),
+            });
+        ranking.chain(news).chain(slot).chain(splits).collect()
+    }
+
+    /// D20 karışma bulguları (`Auto` ve `Suggest`), blok ve paragraf sırasıyla.
+    /// Reddedilen öneriler tekrar gösterilmez.
+    pub fn mix_findings(&self) -> Vec<MixFindingView> {
+        self.mix
+            .iter()
+            .filter_map(|(finding, blocks)| {
+                let status = match (self.mix_decisions.get(&finding.id), finding.level) {
+                    (Some(MixDecision::Rejected), _) => return None,
+                    (Some(MixDecision::Undone), _) => MixStatus::Undone,
+                    (Some(MixDecision::Applied), _) => MixStatus::Applied,
+                    (None, MixLevel::Auto) => MixStatus::AutoApplied,
+                    (None, _) => MixStatus::Pending,
+                };
+                Some(MixFindingView {
+                    finding: finding.clone(),
+                    status,
+                    blocks: *blocks,
+                })
+            })
+            .collect()
+    }
+
+    /// Öneriyi (ya da geri alınmış otomatik bölmeyi) uygular: blok bölünür, eşleştirme ve
+    /// XML yeniden hesaplanır.
+    pub fn apply_split(&mut self, id: &MixFindingId) -> Result<(), SessionError> {
+        self.mix_finding(id)?;
+        self.decide(id, MixDecision::Applied);
+        Ok(())
+    }
+
+    /// Öneriyi reddeder ("Birleşik bırak"); bulgu bir daha gösterilmez. Uygulanmış bir
+    /// bölme için de geçerlidir: blok birleşik kalır.
+    pub fn reject_split(&mut self, id: &MixFindingId) -> Result<(), SessionError> {
+        self.mix_finding(id)?;
+        self.decide(id, MixDecision::Rejected);
+        Ok(())
+    }
+
+    /// Otomatik bölmeyi geri alır; blok yeniden birleşir.
+    pub fn undo_auto_split(&mut self, id: &MixFindingId) -> Result<(), SessionError> {
+        let finding = self.mix_finding(id)?;
+        let applied_auto = finding.level == MixLevel::Auto
+            && !matches!(
+                self.mix_decisions.get(id),
+                Some(MixDecision::Undone | MixDecision::Rejected)
+            );
+        if !applied_auto {
+            return Err(SessionError::NotAutoSplit(id.clone()));
+        }
+        self.decide(id, MixDecision::Undone);
+        Ok(())
+    }
+
+    fn mix_finding(&self, id: &MixFindingId) -> Result<&MixFinding, SessionError> {
+        self.mix
+            .iter()
+            .map(|(finding, _)| finding)
+            .find(|finding| &finding.id == id)
+            .ok_or_else(|| SessionError::MixFindingNotFound(id.clone()))
+    }
+
+    fn decide(&mut self, id: &MixFindingId, decision: MixDecision) {
+        if self.mix_decisions.insert(id.clone(), decision) != Some(decision) {
+            // Blok indeksleri değişir; seçimler geçersizdir, manuel KJ'ler kalır (D9).
+            self.picks.clear();
+            self.recompute();
+        }
     }
 
     /// Panel araması: sıra no, başlık ya da KJ metninde geçen satırlar (`normalize_search_text`).
@@ -451,19 +602,25 @@ impl RankingSession {
     fn news_changed(&mut self) {
         // Blok indeksleri değiştiği için seçimler geçersizdir; manuel KJ'ler kalır (D9).
         self.picks.clear();
+        // D20 kararları yalnız yüklü kalan dosyalar için korunur.
+        let loaded: BTreeSet<&str> = self.news.iter().map(|(name, _)| name.as_str()).collect();
+        self.mix_decisions
+            .retain(|id, _| loaded.contains(id.source.as_str()));
         self.recompute();
     }
 
     fn recompute(&mut self) {
-        let (output, no_slot) = compute(
+        let (output, no_slot, mix) = compute(
             &self.settings,
             &self.news,
             self.ranking.as_ref(),
             &self.manual,
             &self.picks,
+            &self.mix_decisions,
         );
         self.output = output;
         self.no_slot = no_slot;
+        self.mix = mix;
     }
 
     fn check_row(&self, row: usize) -> Result<(), SessionError> {
@@ -599,11 +756,34 @@ fn compute(
     ranking: Option<&RankingFile>,
     manual: &BTreeMap<ManualKey, Vec<(String, String)>>,
     picks: &BTreeMap<usize, usize>,
-) -> (BulletinOutput, bool) {
-    let extract = extract_many(news);
-    let candidates = match_candidates(&extract);
+    mix_decisions: &BTreeMap<MixFindingId, MixDecision>,
+) -> (BulletinOutput, bool, MixState) {
     let (orders, headers) =
         ranking.map_or_else(Default::default, |ranking| ranking_rows(&ranking.document));
+    let extract = extract_many(news);
+    let findings: Vec<MixFinding> = detect_mixing(news, &extract, &headers)
+        .into_iter()
+        .filter(|finding| finding.level != MixLevel::None)
+        .collect();
+    let applied: Vec<&MixFinding> = findings
+        .iter()
+        .filter(|finding| match mix_decisions.get(&finding.id) {
+            Some(decision) => *decision == MixDecision::Applied,
+            None => finding.level == MixLevel::Auto,
+        })
+        .collect();
+    let (extract, placements) = apply_splits(extract, &applied);
+    let mix = findings
+        .iter()
+        .map(|finding| {
+            let blocks = applied
+                .iter()
+                .position(|applied| applied.id == finding.id)
+                .and_then(|index| placements[index]);
+            (finding.clone(), blocks)
+        })
+        .collect();
+    let candidates = match_candidates(&extract);
     let mut matches = resolve_matches_with_duplicates(&headers, &candidates);
     let picked_blocks: BTreeSet<usize> = picks.values().copied().collect();
 
@@ -645,5 +825,5 @@ fn compute(
 
     let (header, no_slot) = xml_header(settings, ranking);
     let output = assemble_bulletin(extract, orders, headers, matches, manual_rows, header);
-    (output, no_slot)
+    (output, no_slot, mix)
 }

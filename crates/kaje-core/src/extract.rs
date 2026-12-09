@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 
 use unicode_normalization::UnicodeNormalization;
 
-use crate::docx::{Document, ParagraphKind};
+use crate::docx::{Document, Paragraph, ParagraphKind};
 use crate::text::{has_empty_alt_kaje, is_js_whitespace, js_trim, split_kj, split_pipe};
 
 /// Bir haber bloğu: başlık ve bloktaki KJ satırları (`panel1Headlines` öğesi).
@@ -107,6 +107,22 @@ pub struct ExtractResult {
     pub empty_alt_kj: Vec<EmptyAltKj>,
     pub orphan_kj_lines: Vec<OrphanKjLine>,
     pub headless_kj_groups: Vec<HeadlessKjGroup>,
+    /// D20: her bloğun belgedeki yeri; `blocks` ile aynı indekslidir. Karışma tespiti
+    /// (`crate::mixing`) kullanır; eşleştirmeyi ve legacy çıktısını etkilemez.
+    pub layouts: Vec<BlockLayout>,
+}
+
+/// Bir bloğun kaynak belgedeki paragraf aralığı (D20).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BlockLayout {
+    /// `extract_many` girdisindeki belge sırası; `extract_blocks` için 0.
+    pub doc_index: usize,
+    /// Blok başlığının paragraf indeksi.
+    pub headline_paragraph: usize,
+    /// Bloğu kapatan paragrafın (ayraç, kurtarma başlığı ya da belge sonu) indeksi; hariç.
+    pub end_paragraph: usize,
+    /// `kj_lines` ile aynı sırada, her KJ satırının paragraf indeksi.
+    pub kj_paragraphs: Vec<usize>,
 }
 
 impl ExtractResult {
@@ -122,6 +138,7 @@ impl ExtractResult {
                 entry
             }));
         self.orphan_kj_lines.extend(other.orphan_kj_lines);
+        self.layouts.extend(other.layouts);
         self.headless_kj_groups
             .extend(other.headless_kj_groups.into_iter().map(|mut group| {
                 group.merged_into = group.merged_into.map(|i| i + offset);
@@ -133,20 +150,29 @@ impl ExtractResult {
 /// Tek belgeden blokları çıkarır; bloklar belge sırasındadır.
 pub fn extract_blocks(doc: &Document, source: &str) -> ExtractResult {
     let mut scanner = Scanner::new(source);
-    for paragraph in &doc.paragraphs {
+    for (index, paragraph) in doc.paragraphs.iter().enumerate() {
         let text: String = paragraph.text.nfc().collect();
-        let emphasized =
-            matches!(paragraph.kind, ParagraphKind::Heading(_)) || paragraph.has_bold_run;
-        scanner.line(&text, emphasized);
+        scanner.paragraph = index;
+        scanner.line(&text, is_emphasized(paragraph));
     }
+    scanner.paragraph = doc.paragraphs.len();
     scanner.finish()
+}
+
+/// Paragraf vurgulu mu: başlık stili ya da kalın run (`isEmphasized`).
+pub(crate) fn is_emphasized(paragraph: &Paragraph) -> bool {
+    matches!(paragraph.kind, ParagraphKind::Heading(_)) || paragraph.has_bold_run
 }
 
 /// Birden çok belgeden blokları çıkarır (D5): dosya verilen sırayla, dosya içinde belge sırasıyla.
 pub fn extract_many(docs: &[(String, Document)]) -> ExtractResult {
     let mut result = ExtractResult::default();
-    for (source, doc) in docs {
-        result.append(extract_blocks(doc, source));
+    for (doc_index, (source, doc)) in docs.iter().enumerate() {
+        let mut one = extract_blocks(doc, source);
+        for layout in &mut one.layouts {
+            layout.doc_index = doc_index;
+        }
+        result.append(one);
     }
     result
 }
@@ -160,6 +186,11 @@ struct Scanner<'a> {
     added: BTreeSet<String>,
     /// Önceki başlıksız bloklardan devralınan satır sayısı (`group` başında).
     carried: usize,
+    /// İşlenen paragrafın indeksi (D20 yerleşimi için).
+    paragraph: usize,
+    headline_paragraph: usize,
+    /// `group` ile aynı sırada KJ paragraf indeksleri.
+    kj_paragraphs: Vec<usize>,
     result: ExtractResult,
 }
 
@@ -173,6 +204,9 @@ impl<'a> Scanner<'a> {
             group: Vec::new(),
             added: BTreeSet::new(),
             carried: 0,
+            paragraph: 0,
+            headline_paragraph: 0,
+            kj_paragraphs: Vec::new(),
             result: ExtractResult::default(),
         }
     }
@@ -230,6 +264,7 @@ impl<'a> Scanner<'a> {
     fn set_headline(&mut self, headline: &str) {
         headline.clone_into(&mut self.headline);
         self.headline_found = true;
+        self.headline_paragraph = self.paragraph;
     }
 
     fn kj_line(&mut self, trimmed: &str, line: &str) {
@@ -260,6 +295,7 @@ impl<'a> Scanner<'a> {
 
         if line.chars().count() > 5 && self.added.insert(duplicate_key(line)) {
             self.group.push(line.to_owned());
+            self.kj_paragraphs.push(self.paragraph);
         }
     }
 
@@ -296,6 +332,12 @@ impl<'a> Scanner<'a> {
                 }
             }
 
+            self.result.layouts.push(BlockLayout {
+                doc_index: 0,
+                headline_paragraph: self.headline_paragraph,
+                end_paragraph: self.paragraph,
+                kj_paragraphs: std::mem::take(&mut self.kj_paragraphs),
+            });
             self.result.blocks.push(NewsBlock {
                 headline: std::mem::take(&mut self.headline),
                 match_headline,
@@ -304,6 +346,7 @@ impl<'a> Scanner<'a> {
             });
         }
         self.group.clear();
+        self.kj_paragraphs.clear();
         self.headline.clear();
         self.headline_found = false;
         self.added.clear();
@@ -325,7 +368,7 @@ impl<'a> Scanner<'a> {
 }
 
 /// `trimmed.length > 15 && upperRatio > 0.70` (port-notes §3.1 adım 3).
-fn is_likely_headline(trimmed: &str) -> bool {
+pub(crate) fn is_likely_headline(trimmed: &str) -> bool {
     let len = trimmed.chars().count();
     if len <= 15 {
         return false;
@@ -343,7 +386,7 @@ fn is_likely_headline(trimmed: &str) -> bool {
 }
 
 /// `/^k\s*j(?:(?:\s*:\s*)|\s+)(.+)$/i` — eşleşirse yakalanan grup.
-fn kj_prefix_rest(trimmed: &str) -> Option<&str> {
+pub(crate) fn kj_prefix_rest(trimmed: &str) -> Option<&str> {
     let rest = trimmed.strip_prefix(['k', 'K'])?;
     let rest = rest.trim_start_matches(is_js_whitespace);
     let after_j = rest.strip_prefix(['j', 'J'])?;
@@ -369,7 +412,7 @@ fn kj_prefix_rest(trimmed: &str) -> Option<&str> {
 }
 
 /// `/^(?:https?:\/\/|VTR\b|EDİTÖR\s*:)/i` (u bayraksız: `İ` yalnız kendisiyle eşleşir).
-fn is_ignored_metadata_line(trimmed: &str) -> bool {
+pub(crate) fn is_ignored_metadata_line(trimmed: &str) -> bool {
     let starts_ci = |prefix: &str| {
         trimmed
             .get(..prefix.len())
@@ -444,7 +487,6 @@ fn strip_document_extension(name: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::docx::Paragraph;
 
     const H1: &str = "EGE'DE GÖÇMEN FACİASI YAŞANDI";
     const H2: &str = "İSTANBUL'DA ŞİDDETLİ YAĞIŞ ÇÖKTÜ";
