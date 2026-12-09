@@ -1,0 +1,162 @@
+{
+  "current-page": 1,
+  "dark": false,
+  "query": "son dakika",
+  "results": [
+    {
+      "upper-spans": [
+        {
+          "text": "SON DAKİKA",
+          "hit": true
+        },
+        {
+          "text": ": MERKEZ BANKASI FAİZ KARARINI AÇIKLADI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [],
+      "has-lower": false,
+      "heading": "EKONOMİ",
+      "source-name": "04 ŞUBAT SON DAKİKA.txt",
+      "source-folder": "Yerel depo › 2026/ŞUBAT/04",
+      "date-label": "04 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "SON DAKİKA",
+          "hit": true
+        },
+        {
+          "text": ": ANKARA'DA KABİNE TOPLANTISI SONA ERDİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [],
+      "has-lower": false,
+      "heading": "ANKARA",
+      "source-name": "04 ŞUBAT 2026.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/04",
+      "date-label": "04 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "SON DAKİKA",
+          "hit": true
+        },
+        {
+          "text": ": EGE DENİZİ'NDE 4,8 BÜYÜKLÜĞÜNDE DEPREM",
+          "hit": false
+        }
+      ],
+      "lower-spans": [],
+      "has-lower": false,
+      "heading": "YURT",
+      "source-name": "03 ŞUBAT FLAŞ.txt",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/03",
+      "date-label": "03 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "SON DAKİKA",
+          "hit": true
+        },
+        {
+          "text": ": İSTANBUL BOĞAZI GEMİ TRAFİĞİNE KAPATILDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [],
+      "has-lower": false,
+      "heading": "YURT",
+      "source-name": "02 ŞUBAT FLAŞ.docx",
+      "source-folder": "Yerel depo › 2026/ŞUBAT/02",
+      "date-label": "02 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "SON DAKİKA",
+          "hit": true
+        },
+        {
+          "text": ": DIŞİŞLERİ BAKANLIĞI'NDAN YAZILI AÇIKLAMA",
+          "hit": false
+        }
+      ],
+      "lower-spans": [],
+      "has-lower": false,
+      "heading": "DÜNYA",
+      "source-name": "01 ŞUBAT 2026.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/01",
+      "date-label": "01 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "SON DAKİKA",
+          "hit": true
+        },
+        {
+          "text": ": THY'DEN KÖTÜ HAVA KOŞULLARI UYARISI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [],
+      "has-lower": false,
+      "heading": "GÜNDEM",
+      "source-name": "31 OCAK 2026.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/31",
+      "date-label": "31 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "SON DAKİKA",
+          "hit": true
+        },
+        {
+          "text": ": MİLLİ SAVUNMA BAKANLIĞI OPERASYON BİLGİSİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [],
+      "has-lower": false,
+      "heading": "GÜNDEM",
+      "source-name": "29 OCAK 2026.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/29",
+      "date-label": "29 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "SON DAKİKA",
+          "hit": true
+        },
+        {
+          "text": ": ENFLASYON VERİLERİ YAYIMLANDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [],
+      "has-lower": false,
+      "heading": "EKONOMİ",
+      "source-name": "27 OCAK EKONOMİ.txt",
+      "source-folder": "Yerel depo › 2026/OCAK/27",
+      "date-label": "27 Ocak 2026"
+    }
+  ],
+  "result-label": "8 sonuç",
+  "selected-index": 1,
+  "index-summary": "12.480 KJ, 1.312 dosya. Son güncelleme 14:32",
+  "indexing": false,
+  "index-progress": -1.0,
+  "index-progress-label": "",
+  "index-warning": "",
+  "index-empty": false,
+  "toast": "",
+  "skipped-files": [],
+  "skipped-open": false
+}

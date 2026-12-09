@@ -1,0 +1,172 @@
+{
+  "current-page": 1,
+  "dark": false,
+  "query": "turkiye",
+  "results": [
+    {
+      "upper-spans": [
+        {
+          "text": "TÜRKİYE",
+          "hit": true
+        },
+        {
+          "text": " EKONOMİSİNDE BÜYÜME BEKLENTİSİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ULUSLARARASI KURULUŞLAR ",
+          "hit": false
+        },
+        {
+          "text": "TÜRKİYE",
+          "hit": true
+        },
+        {
+          "text": " İÇİN 2026 BÜYÜME TAHMİNİNİ YUKARI YÖNLÜ REVİZE ETTİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "EKONOMİ",
+      "source-name": "04 ŞUBAT EKONOMİ.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/04",
+      "date-label": "04 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "TÜRKİYE",
+          "hit": true
+        },
+        {
+          "text": " İLE AVRUPA ARASINDA ULAŞTIRMA KORİDORU",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "DEMİRYOLU TAŞIMACILIĞINDA YENİ GÜMRÜK KOLAYLIĞI ANLAŞMASI İMZALANDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "DÜNYA",
+      "source-name": "04 ŞUBAT 2026.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/04",
+      "date-label": "04 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "SAVUNMA SANAYİİNDE ",
+          "hit": false
+        },
+        {
+          "text": "TÜRKİYE",
+          "hit": true
+        },
+        {
+          "text": " MARKASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "YERLİ SİSTEMLER ULUSLARARASI FUARDA YOĞUN İLGİ GÖRDÜ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "03 ŞUBAT ANA HABER.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/03",
+      "date-label": "03 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "TURİZMDE ",
+          "hit": false
+        },
+        {
+          "text": "TÜRKİYE",
+          "hit": true
+        },
+        {
+          "text": " ZİYARETÇİ SAYISI ARTTI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "OCAK AYINDA ANTALYA VE İSTANBUL'A GELEN YABANCI ZİYARETÇİ SAYISI REKOR KIRDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "EKONOMİ",
+      "source-name": "02 ŞUBAT 2026.docx",
+      "source-folder": "Yerel depo › 2026/ŞUBAT/02",
+      "date-label": "02 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "TÜRKİYE",
+          "hit": true
+        },
+        {
+          "text": " GENELİNDE SOĞUK HAVA DALGASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "METEOROLOJİ 32 İL İÇİN SARI KODLU KAR VE BUZLANMA UYARISI YAYIMLADI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "01 ŞUBAT YURT.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/01",
+      "date-label": "01 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "TÜRKİYE",
+          "hit": true
+        },
+        {
+          "text": " - İTALYA İŞ FORUMU ROMA'DA TOPLANDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "İKİ ÜLKE ARASINDAKİ TİCARET HACMİNİN 40 MİLYAR DOLARA ÇIKARILMASI HEDEFLENİYOR",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "DÜNYA",
+      "source-name": "30 OCAK DÜNYA.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/30",
+      "date-label": "30 Ocak 2026"
+    }
+  ],
+  "result-label": "İlk 200 sonuç gösteriliyor",
+  "selected-index": 0,
+  "index-summary": "12.480 KJ, 1.312 dosya. Son güncelleme 14:32",
+  "indexing": false,
+  "index-progress": -1.0,
+  "index-progress-label": "",
+  "index-warning": "",
+  "index-empty": false,
+  "toast": "",
+  "skipped-files": [],
+  "skipped-open": false
+}
