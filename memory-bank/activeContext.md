@@ -1,16 +1,26 @@
 # Active Context
 
+> 2026-12-09: port-notes.md ve plan.md yazıldı (planlama ajanı). Sıradaki: kullanıcı cevapları → Faz 0.
+
 ## Şu anki odak (2026-12-09)
 Proje iskeleti kuruldu: AGENTS.md, memory-bank, ADR-0001, eski kaynak `legacy/web/` altında. Henüz Rust kodu yok.
 
 ## Sıradaki adımlar
-1. Geliştirme Mac'ine Rust (rustup) kurulumu — kullanıcı onayı bekleniyor.
-2. **Planlama ajanı (Opus 5.5 medium):** `legacy/web/assets/kaje.js` mantığını fonksiyon fonksiyon çıkarıp `memory-bank/port-notes.md` yazar (girdi, çıktı, kenar durumlar, eşik değerleri). Ardından faz planı `memory-bank/plan.md`.
-3. Golden test verisi: kullanıcıdan gerçek örnek haber + sıralama DOCX dosyaları ve beklenen XML çıktıları istenecek.
-4. Faz 1: workspace + `kaje-core` (docx, extract, ranking, xml) + golden testler.
-5. Faz 2: `schedule` (bülten kuralı) + testler. Faz 3: Slint arayüz iskeleti (Neon). Faz 4: Depo + Arama.
+1. ~~Rust kurulumu~~ ✓  2. ~~port-notes.md + plan.md~~ ✓
+3. Kullanıcıya plan.md "Kullanıcıya sorulacaklar" maddeleri soruldu — cevap bekleniyor.
+4. Faz 0 (plan.md): 0.1 workspace (GPT) ∥ 0.3 golden harness (Opus, npm onayı gerekli) → 0.2 CI (basit ajan).
+5. Faz 1 → 8 plan.md sırasıyla.
+
+## Kesinleşenler (2026-12-09)
+- Rust 1.100.1 kuruldu (rustup, mac). `x86_64-pc-windows-msvc` hedefi eklendi.
+- Örnek dosyalar `samples/word/` ve `samples/pdf/` altında. `samples/pdf/yanlis-cikti.xml` = eski uygulamanın **yanlış** çıktısı (doğru değil!).
+- Ağ deposu UNC yolu: `\\sunucu\paylasim` — **ortak alan**, birden fazla kişi aynı anda kullanır.
+
+## Gözlemler
+- Örnek dosya adlarında **bozuk kodlama** var: `04 ûUBAT 2026.docx` (Ş→û), `DöNYA` (Ü→ö). Kaynak: Türkçe OEM kod sayfası (CP857) baytları Mac Roman olarak okunmuş; macOS adları NFD saklar (planlama ajanı tespiti, port-notes §9). Dosya adından bülten tanıma bu bozulmalara dayanıklı olmalı.
+- Örnek sıralama `04-SUBAT-SIRALAMA.docx` bülten saati içermiyor (sadece tarih). → Kullanıcıya sorulacak: bu tür adlar gerçek kullanımda var mı?
+- yanlis-cikti.xml `<NEWS>/<NO>` büyük harf etiket kullanıyor; güncel kaje.js `<news>/<no>` küçük harf üretiyor. Hedef sistemin hangisini beklediği doğrulanacak.
 
 ## Açık sorular
-- Gerçek örnek dosyalar (anonim olabilir) nerede?
 - XML çıktı dosyasının Windows'taki varsayılan konumu?
-- Ağ paylaşımı türü (SMB `\\sunucu\paylasim` mı, eşlenmiş sürücü mü)?
+- Doğru (beklenen) XML örnekleri.

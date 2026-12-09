@@ -66,3 +66,6 @@ Tek sabit düzen yok: `15 BÜLTENİ`, `15 bulteni`, `15.00 sıralama`, `1500`, `
 - Yazdıkça anlık arama; kaynak depodaki `.txt`, `.docx`, `.doc` dosyalarından çıkarılan KJ'ler (indeks).
 - Sonuçtan tek tıkla ÜST/ALT KJ kopyalanır.
 - KJ Sıralama'ya dahil değildir (sıralama ekranının eşleşme önerileri ayrı özelliktir).
+
+## 5. Notlar
+- legacy kodundaki Gemini API anahtarı **eski ve geçersiz** (kullanıcı teyidi, 2026-12-09). Tekrar uyarı konusu yapılmaz; yeni koda hiçbir anahtar taşınmaz.
