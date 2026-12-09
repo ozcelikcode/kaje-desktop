@@ -1,0 +1,171 @@
+{
+  "blocks": [
+    {
+      "headline": "ABD VE İRAN ANLAŞTI",
+      "kjBlock": [
+        "RESMİ ANLAŞMA'NIN İMZASI 19 HAZİRAN'DA İSVİÇRE'DE ATILACAK",
+        "60 GÜN İÇERİSİNDE DİĞER KONULAR MÜZAKERE EDİLECEK",
+        "ABD–İRAN ANLAŞMASI KALICI MI, YOKSA GEÇİCİ BİR ATEŞKES Mİ?",
+        "MEVCUT SÜREÇ YENİ BİR OYALAMA TAKTİĞİ OLABİLİR Mİ?",
+        "BU SÜREÇTEN KİM KAZANÇLI ÇIKTI, KİMLER KAYBETTİ?",
+        "BU DURUM İRAN İÇİN SİYASİ BİR ZAFER ANLAMINA MI GELİYOR?",
+        "14 MADDELİK ANLAŞMANIN EN KRİTİK BAŞLIKLARI HANGİLERİ?"
+      ],
+      "matchHeadline": "RESMİ ANLAŞMA'NIN İMZASI 19 HAZİRAN'DA İSVİÇRE'DE ATILACAK",
+      "source": "DöNYA AJANDASI KJ'LER.docx"
+    },
+    {
+      "headline": "ANLAŞMA, İŞGAL REJİMİNİ SARSTI!",
+      "kjBlock": [
+        "ABD İLE İRAN ARASINDAKİ ANLAŞMA, İŞGAL REJİMİNDE BÜYÜK RAHATSIZLIĞA NEDEN OLDU",
+        "SMOTRİCH: İRAN İLE YAPILAN ANLAŞMA İSRAİL VE TÜM ÖZGÜR DÜNYA İÇİN KÖTÜDÜR",
+        "SİYONİST İŞGAL REJİMİ, ANLAŞMAYI SABOTE EDEBİLİR Mİ?",
+        "LÜBNAN'A SALDIRILAR SÜRERKEN ANLAŞMA TAMAMLANABİLİR Mİ?",
+        "LÜBNAN'DA OLASI SENARYOLAR NELER? ÇATIŞMA DEVAM EDER Mİ?",
+        "TRUMP İLE NETANYAHU ARASINDAKİ ÇELİŞKİLİ AÇIKLAMALAR NEYE İŞARET EDİYOR?",
+        "NETANYAHU: \"İSRAİL DEVLETİ'Nİ YOK OLMAKTAN KURTARDIK\""
+      ],
+      "matchHeadline": "ABD İLE İRAN ARASINDAKİ ANLAŞMA, İŞGAL REJİMİNDE BÜYÜK RAHATSIZLIĞA NEDEN OLDU",
+      "source": "DöNYA AJANDASI KJ'LER.docx"
+    },
+    {
+      "headline": "BÖLGEYİ BUNDAN SONRA NE BEKLİYOR?",
+      "kjBlock": [
+        "ANLAŞMANIN BÖLGEYE NASIL ETKİLERİ OLACAK?",
+        "ABD VE BÖLGEDEKİ MÜTTEFİKLERİ ARASINDAKİ İLİŞKİLER NEREYE EVRİLECEK?",
+        "İRAN ARTIK SADECE BÖLGESEL DEĞİL, KÜRESEL BİR AKTÖR OLMA YOLUNDA MI?",
+        "RUSYA VE ÇİN BU TABLOYU NASIL OKUYOR?"
+      ],
+      "matchHeadline": "ANLAŞMANIN BÖLGEYE NASIL ETKİLERİ OLACAK?",
+      "source": "DöNYA AJANDASI KJ'LER.docx"
+    }
+  ],
+  "empty_alt_indices": [],
+  "empty_kj_warnings": [],
+  "error": null,
+  "harness": {
+    "fixed_now": "2026-02-04T12:32:00+03:00",
+    "jsdom": "31.0.1",
+    "kaje_html_sha256": "9e39120e418c4a6705073a822f6169138c55f175fc6a636bb73659eb009495be",
+    "kaje_js_sha256": "063359a37a4d79f789bdfe4a9b1a478aa34db58484ffcee9907007aba329eb88",
+    "mammoth": "1.4.2",
+    "network_calls": 0,
+    "tz": "Europe/Istanbul"
+  },
+  "mammoth_lines": [
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ABD VE İRAN ANLAŞTI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: RESMİ ANLAŞMA'NIN İMZASI 19 HAZİRAN'DA İSVİÇRE'DE ATILACAK"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: 60 GÜN İÇERİSİNDE DİĞER KONULAR MÜZAKERE EDİLECEK"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ABD–İRAN ANLAŞMASI KALICI MI, YOKSA GEÇİCİ BİR ATEŞKES Mİ?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: MEVCUT SÜREÇ YENİ BİR OYALAMA TAKTİĞİ OLABİLİR Mİ?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: BU SÜREÇTEN KİM KAZANÇLI ÇIKTI, KİMLER KAYBETTİ?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: BU DURUM İRAN İÇİN SİYASİ BİR ZAFER ANLAMINA MI GELİYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: 14 MADDELİK ANLAŞMANIN EN KRİTİK BAŞLIKLARI HANGİLERİ?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ANLAŞMA, İŞGAL REJİMİNİ SARSTI! "
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ABD İLE İRAN ARASINDAKİ ANLAŞMA, İŞGAL REJİMİNDE BÜYÜK RAHATSIZLIĞA NEDEN OLDU"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: SMOTRİCH: İRAN İLE YAPILAN ANLAŞMA İSRAİL VE TÜM ÖZGÜR DÜNYA İÇİN KÖTÜDÜR"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: SİYONİST İŞGAL REJİMİ, ANLAŞMAYI SABOTE EDEBİLİR Mİ?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: LÜBNAN'A SALDIRILAR SÜRERKEN ANLAŞMA TAMAMLANABİLİR Mİ?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: LÜBNAN'DA OLASI SENARYOLAR NELER? ÇATIŞMA DEVAM EDER Mİ? \t"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: TRUMP İLE NETANYAHU ARASINDAKİ ÇELİŞKİLİ AÇIKLAMALAR NEYE İŞARET EDİYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: NETANYAHU: \"İSRAİL DEVLETİ'Nİ YOK OLMAKTAN KURTARDIK\" "
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "BÖLGEYİ BUNDAN SONRA NE BEKLİYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ANLAŞMANIN BÖLGEYE NASIL ETKİLERİ OLACAK? "
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ABD VE BÖLGEDEKİ MÜTTEFİKLERİ ARASINDAKİ İLİŞKİLER NEREYE EVRİLECEK?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: İRAN ARTIK SADECE BÖLGESEL DEĞİL, KÜRESEL BİR AKTÖR OLMA YOLUNDA MI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: RUSYA VE ÇİN BU TABLOYU NASIL OKUYOR?"
+    }
+  ],
+  "matches": null,
+  "missing_indices": null,
+  "mode": "extract",
+  "news_file": "DöNYA AJANDASI KJ'LER.docx",
+  "panel3": null,
+  "ranking_file": null,
+  "source_file": "DöNYA AJANDASI KJ'LER.docx",
+  "verification": null,
+  "xml": null
+}

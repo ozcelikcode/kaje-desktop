@@ -1,0 +1,237 @@
+{
+  "blocks": [
+    {
+      "headline": "ULUSLARARASI TİCARET KISKAÇ ALTINDA!",
+      "kjBlock": [
+        "SAVAŞ VE ÇATIŞMALAR, KÜRESEL POLEMİKLER PİYASALARI NASIL SARSIYOR?",
+        "HÜRMÜZ'DEKİ GERİLİMİN PİYASALARA ETKİSİ NASIL OLACAK?",
+        "BUGÜNE KADAR NELER OLDU, GELECEĞE DAİR ÖNGÖRÜLER NELER?",
+        "ABD'NİN DIŞ POLİTİKASI KÜRESEL PİYASALARI NEDEN VE NASIL ETKİLİYOR?",
+        "ABD VE ÇİN'İN FİNANSAL ÇATIŞMASI GELECEKTE NASIL BİR KAOSA İŞARET EDİYOR?",
+        "ABD VE ÇİN ÇATIŞMA RİSKİNİ GÖZE ALIR MI?",
+        "KÜRESEL EKONOMİYİ İKİ AKTİF FAY HATTINDAN KORUMANIN YOLLARI VAR MI?",
+        "FAİZE DAYALI İKTİSADİ SİSTEM NASIL BİR SÖMÜRÜ DÜZENİ KURUYOR?",
+        "KÜRESEL EKONOMİYİ KİMLER YÖNETİYOR? KİMLER KAZANIYOR KİMLER KAYBEDİYOR?",
+        "SEKTÖRLER, KÜRESEL RİSKLERE KARŞI NE GİBİ ÖNLEMLER ALABİLİR?",
+        "ALTIN NASIL YÜKSELDİ, NEDEN ÇAKILDI?",
+        "ALTIN PİYASASINDAKİ SARSINTININ ARKA PLANINDA NELER VAR?",
+        "YAPAY ZEKÂ, SEKTÖRLERE ETKİDE NASIL BİR İVME YAKALADI?",
+        "YAPAY ZEKÂ, GELECEKTE İSTİHDAMA NASIL ETKİ EDECEK?"
+      ],
+      "matchHeadline": "SAVAŞ VE ÇATIŞMALAR, KÜRESEL POLEMİKLER PİYASALARI NASIL SARSIYOR?",
+      "source": "REHBER'DE GöNDEM 03.07.2026.docx"
+    },
+    {
+      "headline": "GAZZE SOYKIRIMINDA 1000 GÜN",
+      "kjBlock": [
+        "NELER YAŞANDI, KİMLER NE YAPTI, KİMLER SUSTU, KİMLER KONUŞTU?",
+        "SOYKIRIM SUÇLUSU SADECE SİYONİST REJİM Mİ?",
+        "İSLAM ÜLKELERİ SOYKIRIMI NEDEN DURDURAMADI?",
+        "GAZZE, İNSANLIK İÇİN NASIL BİR İMTİHAN OLDU?"
+      ],
+      "matchHeadline": "NELER YAŞANDI, KİMLER NE YAPTI, KİMLER SUSTU, KİMLER KONUŞTU?",
+      "source": "REHBER'DE GöNDEM 03.07.2026.docx"
+    },
+    {
+      "headline": "ULUSLARARASI HUKUK NE ZAMAN İŞLER?",
+      "kjBlock": [
+        "SOYKIRIM SUÇLULARINDAN HESAP SORULACAK MI?",
+        "GAZZE SOYKIRIMININ KÜRESEL YANSIMALARI NASIL OLDU?"
+      ],
+      "matchHeadline": "SOYKIRIM SUÇLULARINDAN HESAP SORULACAK MI?",
+      "source": "REHBER'DE GöNDEM 03.07.2026.docx"
+    },
+    {
+      "headline": "GAZZE'YE 223 BİN TON BOMBA ATILDI",
+      "kjBlock": [
+        "TONLARCA BOMBA ATILDI, BİNLERCE AİLE NÜFUSTAN SİLİNDİ"
+      ],
+      "matchHeadline": "TONLARCA BOMBA ATILDI, BİNLERCE AİLE NÜFUSTAN SİLİNDİ",
+      "source": "REHBER'DE GöNDEM 03.07.2026.docx"
+    },
+    {
+      "headline": "SOYKIRIMI İZLEYENLERİN GAZZE RAPORU",
+      "kjBlock": [
+        "AB VE BM'NİN GAZZE RAPORUNUN DETAYLARINDA SOYKIRIM İZLERİ VAR"
+      ],
+      "matchHeadline": "AB VE BM'NİN GAZZE RAPORUNUN DETAYLARINDA SOYKIRIM İZLERİ VAR",
+      "source": "REHBER'DE GöNDEM 03.07.2026.docx"
+    },
+    {
+      "headline": "510 BİN KONUT ZARAR GÖRDÜ",
+      "kjBlock": [
+        "GAZZE'DE TOPLAM EKONOMİK KAYIP 80 MİLYAR DOLARI AŞTI"
+      ],
+      "matchHeadline": "GAZZE'DE TOPLAM EKONOMİK KAYIP 80 MİLYAR DOLARI AŞTI",
+      "source": "REHBER'DE GöNDEM 03.07.2026.docx"
+    }
+  ],
+  "empty_alt_indices": [],
+  "empty_kj_warnings": [],
+  "error": null,
+  "harness": {
+    "fixed_now": "2026-02-04T12:32:00+03:00",
+    "jsdom": "31.0.1",
+    "kaje_html_sha256": "9e39120e418c4a6705073a822f6169138c55f175fc6a636bb73659eb009495be",
+    "kaje_js_sha256": "063359a37a4d79f789bdfe4a9b1a478aa34db58484ffcee9907007aba329eb88",
+    "mammoth": "1.4.2",
+    "network_calls": 0,
+    "tz": "Europe/Istanbul"
+  },
+  "mammoth_lines": [
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ULUSLARARASI TİCARET KISKAÇ ALTINDA!"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: SAVAŞ VE ÇATIŞMALAR, KÜRESEL POLEMİKLER PİYASALARI NASIL SARSIYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: HÜRMÜZ'DEKİ GERİLİMİN PİYASALARA ETKİSİ NASIL OLACAK? "
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: BUGÜNE KADAR NELER OLDU, GELECEĞE DAİR ÖNGÖRÜLER NELER?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ABD'NİN DIŞ POLİTİKASI KÜRESEL PİYASALARI NEDEN VE NASIL ETKİLİYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ABD VE ÇİN'İN FİNANSAL ÇATIŞMASI GELECEKTE NASIL BİR KAOSA İŞARET EDİYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ABD VE ÇİN ÇATIŞMA RİSKİNİ GÖZE ALIR MI? "
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: KÜRESEL EKONOMİYİ İKİ AKTİF FAY HATTINDAN KORUMANIN YOLLARI VAR MI? "
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: FAİZE DAYALI İKTİSADİ SİSTEM NASIL BİR SÖMÜRÜ DÜZENİ KURUYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: KÜRESEL EKONOMİYİ KİMLER YÖNETİYOR? KİMLER KAZANIYOR KİMLER KAYBEDİYOR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: SEKTÖRLER, KÜRESEL RİSKLERE KARŞI NE GİBİ ÖNLEMLER ALABİLİR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ALTIN NASIL YÜKSELDİ, NEDEN ÇAKILDI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ALTIN PİYASASINDAKİ SARSINTININ ARKA PLANINDA NELER VAR?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: YAPAY ZEKÂ, SEKTÖRLERE ETKİDE NASIL BİR İVME YAKALADI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: YAPAY ZEKÂ, GELECEKTE İSTİHDAMA NASIL ETKİ EDECEK? "
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "GAZZE SOYKIRIMINDA 1000 GÜN"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: NELER YAŞANDI, KİMLER NE YAPTI, KİMLER SUSTU, KİMLER KONUŞTU?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: SOYKIRIM SUÇLUSU SADECE SİYONİST REJİM Mİ? "
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: İSLAM ÜLKELERİ SOYKIRIMI NEDEN DURDURAMADI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: GAZZE, İNSANLIK İÇİN NASIL BİR İMTİHAN OLDU?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "ULUSLARARASI HUKUK NE ZAMAN İŞLER?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: SOYKIRIM SUÇLULARINDAN HESAP SORULACAK MI?"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: GAZZE SOYKIRIMININ KÜRESEL YANSIMALARI NASIL OLDU?"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "GAZZE'YE 223 BİN TON BOMBA ATILDI "
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: TONLARCA BOMBA ATILDI, BİNLERCE AİLE NÜFUSTAN SİLİNDİ"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "SOYKIRIMI İZLEYENLERİN GAZZE RAPORU"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: AB VE BM'NİN GAZZE RAPORUNUN DETAYLARINDA SOYKIRIM İZLERİ VAR"
+    },
+    {
+      "has_strong": true,
+      "tag": "p",
+      "text": "510 BİN KONUT ZARAR GÖRDÜ"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: GAZZE'DE TOPLAM EKONOMİK KAYIP 80 MİLYAR DOLARI AŞTI "
+    }
+  ],
+  "matches": null,
+  "missing_indices": null,
+  "mode": "extract",
+  "news_file": "REHBER'DE GöNDEM 03.07.2026.docx",
+  "panel3": null,
+  "ranking_file": null,
+  "source_file": "REHBER'DE GöNDEM 03.07.2026.docx",
+  "verification": null,
+  "xml": null
+}
