@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kaje Desktop – Üçüncü taraf lisansları</title>
+    <style>
+        body { font: 1rem/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 70rem; padding: 0 1rem; }
+        pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    </style>
+</head>
+<body>
+    <h1>Kaje Desktop – Üçüncü taraf lisansları</h1>
+    <ul>
+        <li><a href="licenses/slint-Royalty-free-2.0.md">Slint 1.19.1 Royalty-free 2.0 lisansı</a> (Slint, slint-macros ve i-slint-* bileşenleri)</li>
+        <li><a href="licenses/inter-OFL.txt">Slint ile gelen Inter yazı tipinin lisansı</a></li>
+        <li><a href="licenses/pdfium-LICENSE.txt">PDFium lisansı</a> ve <code>licenses/pdfium/</code> klasöründe PDFium'un kullandığı bileşenlerin lisansları</li>
+    </ul>
+    {{#each licenses}}
+    <section>
+        <h2>{{name}} ({{id}})</h2>
+        <ul>
+            {{#each used_by}}
+            <li>{{crate.name}} {{crate.version}}</li>
+            {{/each}}
+        </ul>
+        <pre>{{text}}</pre>
+    </section>
+    {{/each}}
+</body>
+</html>
