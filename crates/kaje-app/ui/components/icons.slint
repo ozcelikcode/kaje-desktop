@@ -1,0 +1,365 @@
+// Kaje Desktop — Geometrik çizgi ikonlar (emoji yok, 24x24 viewBox)
+
+import { Theme } from "../theme.slint";
+
+export component Icon inherits Rectangle {
+    in property <string> name: "";
+    in property <color> icon-color: Theme.text-muted;
+    in property <length> size: Theme.icon-md;
+
+    width: root.size;
+    height: root.size;
+    background: transparent;
+
+    // Sıralama (list-ordered)
+    if root.name == "list-ordered" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 10 6 L 21 6 M 10 12 L 21 12 M 10 18 L 21 18 M 4 6 L 5 5 L 5 9 M 4 9 L 6 9 M 3.5 15.5 C 3.5 14.7 4.2 14 5 14 C 5.8 14 6.5 14.7 6.5 15.5 C 6.5 16.5 3.5 18 3.5 19 L 6.5 19";
+    }
+
+    // Arama (search)
+    if root.name == "search" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 11 19 A 8 8 0 1 0 11 3 A 8 8 0 1 0 11 19 Z M 21 21 L 16.65 16.65";
+    }
+
+    // Depo / Klasör (folder)
+    if root.name == "folder" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 3 7 C 3 5.9 3.9 5 5 5 L 9.5 5 L 11.5 7.5 L 19 7.5 C 20.1 7.5 21 8.4 21 9.5 L 21 17.5 C 21 18.6 20.1 19.5 19 19.5 L 5 19.5 C 3.9 19.5 3 18.6 3 17.5 Z";
+    }
+
+    // Bülten Planı / Takvim (calendar)
+    if root.name == "calendar" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 8 2 L 8 6 M 16 2 L 16 6 M 3 10 L 21 10 M 5 4 L 19 4 C 20.1 4 21 4.9 21 6 L 21 19 C 21 20.1 20.1 21 19 21 L 5 21 C 3.9 21 3 20.1 3 19 L 3 6 C 3 4.9 3.9 4 5 4 Z";
+    }
+
+    // Ayarlar (sliders)
+    if root.name == "settings" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 4 6 L 10 6 M 14 6 L 20 6 M 12 4 A 2 2 0 1 0 12 8 A 2 2 0 1 0 12 4 Z M 4 12 L 15 12 M 19 12 L 20 12 M 17 10 A 2 2 0 1 0 17 14 A 2 2 0 1 0 17 10 Z M 4 18 L 6 18 M 10 18 L 20 18 M 8 16 A 2 2 0 1 0 8 20 A 2 2 0 1 0 8 16 Z";
+    }
+
+    // Ekle (plus)
+    if root.name == "plus" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 12 5 L 12 19 M 5 12 L 19 12";
+    }
+
+    // Kopyala (copy)
+    if root.name == "copy" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 9 9 L 19 9 C 20.1 9 21 9.9 21 11 L 21 19 C 21 20.1 20.1 21 19 21 L 11 21 C 9.9 21 9 20.1 9 19 Z M 5 15 L 4 15 C 3.4 15 3 14.6 3 14 L 3 5 C 3 3.9 3.9 3 5 3 L 14 3 C 14.6 3 15 3.4 15 4 L 15 5";
+    }
+
+    // Onay (check)
+    if root.name == "check" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 20 6 L 9 17 L 4 12";
+    }
+
+    // Uyarı (alert-triangle)
+    if root.name == "warning" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 10.3 3.9 L 1.8 18 C 1.1 19.2 1.9 20.7 3.3 20.7 L 20.7 20.7 C 22.1 20.7 22.9 19.2 22.2 18 L 13.7 3.9 C 12.9 2.7 11.1 2.7 10.3 3.9 Z M 12 9 L 12 13.5 M 12 17 L 12.01 17";
+    }
+
+    // Hata / Eksik (x-circle)
+    if root.name == "danger" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 12 22 A 10 10 0 1 0 12 2 A 10 10 0 1 0 12 22 Z M 15 9 L 9 15 M 9 9 L 15 15";
+    }
+
+    // Kapat (x)
+    if root.name == "x" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 18 6 L 6 18 M 6 6 L 18 18";
+    }
+
+    // Dosya (file-text)
+    if root.name == "file" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 14 2 L 6 2 C 4.9 2 4 2.9 4 4 L 4 20 C 4 21.1 4.9 22 6 22 L 18 22 C 19.1 22 20 21.1 20 20 L 20 8 Z M 14 2 L 14 8 L 20 8 M 8 13 L 16 13 M 8 17 L 13 17";
+    }
+
+    // Sağ ok (chevron-right)
+    if root.name == "chevron-right" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 9 18 L 15 12 L 9 6";
+    }
+
+    // Aşağı ok (chevron-down)
+    if root.name == "chevron-down" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 6 9 L 12 15 L 18 9";
+    }
+
+    // Sil (trash)
+    if root.name == "trash" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 3 6 L 21 6 M 8 6 L 8 4 C 8 3.4 8.4 3 9 3 L 15 3 C 15.6 3 16 3.4 16 4 L 16 6 M 19 6 L 18 20 C 18 20.6 17.6 21 17 21 L 7 21 C 6.4 21 6 20.6 6 20 L 5 6 M 10 11 L 10 17 M 14 11 L 14 17";
+    }
+
+    // Güneş / Açık tema (sun)
+    if root.name == "sun" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 12 16 A 4 4 0 1 0 12 8 A 4 4 0 1 0 12 16 Z M 12 2 L 12 4 M 12 20 L 12 22 M 4.9 4.9 L 6.3 6.3 M 17.7 17.7 L 19.1 19.1 M 2 12 L 4 12 M 20 12 L 22 12 M 4.9 19.1 L 6.3 17.7 M 17.7 6.3 L 19.1 4.9";
+    }
+
+    // Ay / Koyu tema (moon)
+    if root.name == "moon" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 21 12.8 A 9 9 0 1 1 11.2 3 A 7 7 0 0 0 21 12.8 Z";
+    }
+
+    // Saat (clock)
+    if root.name == "clock" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 12 22 A 10 10 0 1 0 12 2 A 10 10 0 1 0 12 22 Z M 12 6 L 12 12 L 16 14";
+    }
+
+    // Bilgi (info)
+    if root.name == "info" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 12 22 A 10 10 0 1 0 12 2 A 10 10 0 1 0 12 22 Z M 12 16 L 12 12 M 12 8 L 12.01 8";
+    }
+
+    // Dış bağlantı / Word'de aç (external)
+    if root.name == "external" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 15 3 L 21 3 L 21 9 M 10 14 L 21 3 M 18 13 L 18 19 C 18 20.1 17.1 21 16 21 L 5 21 C 3.9 21 3 20.1 3 19 L 3 8 C 3 6.9 3.9 6 5 6 L 11 6";
+    }
+
+    // Önizleme / Göz (eye)
+    if root.name == "eye" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 2 12 C 4.5 7 8 5 12 5 C 16 5 19.5 7 22 12 C 19.5 17 16 19 12 19 C 8 19 4.5 17 2 12 Z M 12 15 A 3 3 0 1 0 12 9 A 3 3 0 1 0 12 15 Z";
+    }
+
+    // Ağ / Sunucu (server)
+    if root.name == "server" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: transparent;
+        commands: "M 4 4 L 20 4 C 20.6 4 21 4.4 21 5 L 21 9 C 21 9.6 20.6 10 20 10 L 4 10 C 3.4 10 3 9.6 3 9 L 3 5 C 3 4.4 3.4 4 4 4 Z M 4 14 L 20 14 C 20.6 14 21 14.4 21 15 L 21 19 C 21 19.6 20.6 20 20 20 L 4 20 C 3.4 20 3 19.6 3 19 L 3 15 C 3 14.4 3.4 14 4 14 Z M 7 7 L 7.01 7 M 7 17 L 7.01 17";
+    }
+}

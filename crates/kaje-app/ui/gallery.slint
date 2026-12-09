@@ -1,0 +1,484 @@
+// Kaje Desktop — Bileşen galerisi (tüm bileşenler ve durumları, açık ve koyu tema)
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button } from "components/button.slint";
+import { TextInput } from "components/text_input.slint";
+import { Badge } from "components/badge.slint";
+import { Banner } from "components/banner.slint";
+import { EmptyState } from "components/empty_state.slint";
+import { ListRow } from "components/list_row.slint";
+import { SectionHeader } from "components/section_header.slint";
+import { Dialog } from "components/dialog.slint";
+import { NavItem } from "components/side_nav.slint";
+
+export { Theme }
+
+export component Gallery inherits Window {
+    title: "Kaje Desktop — Bileşen Galerisi";
+    preferred-width: Theme.default-window-width;
+    preferred-height: Theme.default-window-height;
+    background: Theme.bg;
+
+    in-out property <bool> dark <=> Theme.dark;
+    in-out property <bool> dialog-open: false;
+    in-out property <string> sample-text: "04 ŞUBAT 2026.docx";
+    in-out property <string> error-text-val: "\\\\sunucu\\gecersiz";
+
+    ScrollView {
+        width: parent.width;
+        height: parent.height;
+
+        VerticalLayout {
+            padding: Theme.space-16;
+            spacing: Theme.space-16;
+            alignment: start;
+
+            // Üst başlık
+            HorizontalLayout {
+                spacing: Theme.space-16;
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: Theme.space-4;
+
+                    Text {
+                        text: "Bileşen Galerisi";
+                        color: Theme.text;
+                        font-size: Theme.font-title;
+                        font-weight: Theme.weight-semibold;
+                    }
+
+                    Text {
+                        text: "Kaje Desktop temel bileşenleri, durumları ve odak görünümleri";
+                        color: Theme.text-muted;
+                        font-size: Theme.font-caption;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    HorizontalLayout {
+                        spacing: Theme.space-8;
+                        Button {
+                            text: root.dark ? "Açık tema" : "Koyu tema";
+                            icon: root.dark ? "sun" : "moon";
+                            variant: "secondary";
+                            clicked => {
+                                root.dark = !root.dark;
+                            }
+                        }
+                        Button {
+                            text: "Onay diyaloğunu aç";
+                            variant: "secondary";
+                            clicked => {
+                                root.dialog-open = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            // 1. Düğmeler (Button)
+            VerticalLayout {
+                spacing: Theme.space-8;
+
+                Text {
+                    text: "Düğmeler";
+                    color: Theme.text;
+                    font-size: Theme.font-body;
+                    font-weight: Theme.weight-semibold;
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.space-8;
+                    alignment: start;
+
+                    Button {
+                        text: "Kopyala";
+                        icon: "copy";
+                        variant: "primary";
+                    }
+                    Button {
+                        text: "Dosya ekle";
+                        icon: "plus";
+                        variant: "secondary";
+                    }
+                    Button {
+                        text: "Tüm KJ listesi";
+                        variant: "ghost";
+                    }
+                    Button {
+                        text: "Çöp kutusuna taşı";
+                        icon: "trash";
+                        variant: "danger";
+                    }
+                    Button {
+                        text: "Odaklı";
+                        variant: "secondary";
+                        force-focus: true;
+                    }
+                    Button {
+                        text: "Devre dışı";
+                        variant: "primary";
+                        enabled: false;
+                    }
+                    Button {
+                        icon: "x";
+                        variant: "ghost";
+                    }
+                }
+            }
+
+            Rectangle {
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            // 2. Rozetler (Badge) ve Gezinme Öğeleri (NavItem)
+            HorizontalLayout {
+                spacing: Theme.space-32;
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    spacing: Theme.space-8;
+
+                    Text {
+                        text: "Durum rozetleri";
+                        color: Theme.text;
+                        font-size: Theme.font-body;
+                        font-weight: Theme.weight-semibold;
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-8;
+                        alignment: start;
+
+                        Badge {
+                            text: "Nötr";
+                            variant: "neutral";
+                        }
+                        Badge {
+                            text: "Sıradaki";
+                            variant: "accent";
+                        }
+                        Badge {
+                            text: "Uyumlu";
+                            variant: "success";
+                            icon: "check";
+                        }
+                        Badge {
+                            text: "Benzer";
+                            variant: "warning";
+                            icon: "warning";
+                        }
+                        Badge {
+                            text: "Eksik";
+                            variant: "danger";
+                            icon: "danger";
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    width: Theme.nav-width;
+                    spacing: Theme.space-8;
+
+                    Text {
+                        text: "Gezinme öğeleri";
+                        color: Theme.text;
+                        font-size: Theme.font-body;
+                        font-weight: Theme.weight-semibold;
+                    }
+
+                    NavItem {
+                        label: "Sıralama";
+                        icon: "list-ordered";
+                        shortcut: "Ctrl+1";
+                        active: true;
+                    }
+                    NavItem {
+                        label: "KJ Arama";
+                        icon: "search";
+                        shortcut: "Ctrl+2";
+                        active: false;
+                    }
+                }
+            }
+
+            Rectangle {
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            // 3. Metin girişleri (TextInput)
+            VerticalLayout {
+                spacing: Theme.space-8;
+
+                Text {
+                    text: "Metin girişleri";
+                    color: Theme.text;
+                    font-size: Theme.font-body;
+                    font-weight: Theme.weight-semibold;
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.space-16;
+
+                    TextInput {
+                        horizontal-stretch: 1;
+                        label: "Standart alan";
+                        text <=> root.sample-text;
+                        helper-text: "Yüklü haber dosyasının adı";
+                    }
+
+                    TextInput {
+                        horizontal-stretch: 1;
+                        label: "Odaklı arama";
+                        leading-icon: "search";
+                        placeholder: "Üst KJ veya alt KJ ara...";
+                        force-focus: true;
+                    }
+
+                    TextInput {
+                        horizontal-stretch: 1;
+                        label: "Hatalı alan";
+                        text <=> root.error-text-val;
+                        error-text: "Ağ yoluna erişilemedi; sunucu adını kontrol edin.";
+                    }
+
+                    TextInput {
+                        horizontal-stretch: 1;
+                        label: "Devre dışı";
+                        text: "Salt okunur değer";
+                        enabled: false;
+                    }
+                }
+            }
+
+            Rectangle {
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            // 4. Satır içi uyarı şeritleri (Banner)
+            VerticalLayout {
+                spacing: Theme.space-8;
+
+                Text {
+                    text: "Satır içi uyarı şeritleri";
+                    color: Theme.text;
+                    font-size: Theme.font-body;
+                    font-weight: Theme.weight-semibold;
+                }
+
+                Banner {
+                    variant: "warning";
+                    message: "Şu an 13:00 Günün İçinden bülteninin sıralamasını almalısınız; yüklenen: 15 SIRALAMA";
+                    dismissible: true;
+                }
+
+                Banner {
+                    variant: "danger";
+                    message: "04 ŞUBAT 2026.docx okunamadı";
+                    detail: "Dosya bozuk veya Word tarafından kilitli olabilir. Kapatıp yeniden deneyin.";
+                    action-label: "Yeniden dene";
+                }
+
+                Banner {
+                    variant: "success";
+                    message: "XML çıktısı Belgeler\\KajeDesktop\\cikti.xml konumuna kaydedildi";
+                }
+
+                Banner {
+                    variant: "info";
+                    message: "Dosya adında bülten saati bulunamadı; başlık saati sıradaki bülten (13:00:00) olarak ayarlandı.";
+                }
+            }
+
+            Rectangle {
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            // 5. Liste satırları, bölüm başlığı, boş durum ve onay diyaloğu önizlemesi
+            HorizontalLayout {
+                spacing: Theme.space-24;
+
+                // Sol: SectionHeader + ListRow durumları
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 0px;
+
+                    SectionHeader {
+                        title: "Sıralama satır durumları";
+                        subtitle: "1 eksik, 1 benzer eşleşme";
+                        subtitle-tone: "danger";
+
+                        Button {
+                            text: "Dosya ekle";
+                            icon: "plus";
+                            variant: "secondary";
+                        }
+                    }
+
+                    ListRow {
+                        selected: false;
+                        status: "neutral";
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "1  EGE'DE GÖÇMEN FACİASI";
+                            color: Theme.text;
+                            font-size: Theme.font-body;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    ListRow {
+                        selected: true;
+                        status: "neutral";
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "2  FAS'TA SEL FELAKETİ (seçili satır)";
+                            color: Theme.text;
+                            font-size: Theme.font-body;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    ListRow {
+                        status: "warning";
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "3  İNSAN HAKLARI ÖRGÜTÜNDE SKANDAL";
+                            color: Theme.text;
+                            font-size: Theme.font-body;
+                            vertical-alignment: center;
+                        }
+                        Badge {
+                            text: "Benzer";
+                            variant: "warning";
+                            icon: "warning";
+                        }
+                    }
+
+                    ListRow {
+                        status: "danger";
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "4  GAZZE ATEŞKES GÖRÜŞMELERİNDE SON DURUM";
+                            color: Theme.text;
+                            font-size: Theme.font-body;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
+                        Badge {
+                            text: "Eksik";
+                            variant: "danger";
+                            icon: "danger";
+                        }
+                    }
+                }
+
+                // Orta: EmptyState (dekoratif kart çerçevesi yok, ince 1 px ayraçla ayrılır)
+                Rectangle {
+                    width: Theme.border-width;
+                    background: Theme.border;
+                }
+
+                EmptyState {
+                    horizontal-stretch: 1;
+                    icon: "file";
+                    title: "Sıralama dosyası yüklenmedi";
+                    description: "Bülten sıralama dosyasını ekleyerek eşleştirmeyi başlatın.";
+                    action-label: "Dosya ekle";
+                    action-icon: "plus";
+                    action-variant: "primary";
+                }
+
+                Rectangle {
+                    width: Theme.border-width;
+                    background: Theme.border;
+                }
+
+                // Sağ: Onay diyaloğu görünümü (tek seviye açılır pencere gölgesi)
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: Theme.dialog-width;
+                        background: Theme.bg;
+                        border-width: Theme.border-width;
+                        border-color: Theme.border;
+                        border-radius: Theme.radius;
+                        drop-shadow-blur: Theme.shadow-blur;
+                        drop-shadow-offset-y: Theme.shadow-offset-y;
+                        drop-shadow-color: Theme.shadow-popup;
+
+                        VerticalLayout {
+                            padding: Theme.space-16;
+                            spacing: Theme.space-12;
+
+                            VerticalLayout {
+                                spacing: Theme.space-8;
+
+                                Text {
+                                    text: "Dosya çöp kutusuna taşınsın mı?";
+                                    color: Theme.text;
+                                    font-size: Theme.font-title;
+                                    font-weight: Theme.weight-semibold;
+                                    wrap: word-wrap;
+                                }
+
+                                Text {
+                                    text: "04 ŞUBAT 2026.docx sistem çöp kutusuna taşınacak. İstediğiniz zaman geri yükleyebilirsiniz.";
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-body;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                alignment: end;
+                                spacing: Theme.space-8;
+
+                                Button {
+                                    text: "Vazgeç";
+                                    variant: "secondary";
+                                }
+
+                                Button {
+                                    text: "Çöp kutusuna taşı";
+                                    variant: "danger";
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Dialog {
+        width: parent.width;
+        height: parent.height;
+        open: root.dialog-open;
+        title: "Dosya çöp kutusuna taşınsın mı?";
+        description: "04 ŞUBAT 2026.docx dosyası sistem çöp kutusuna taşınacak. Bu işlem geri alınabilir.";
+        confirm-label: "Çöp kutusuna taşı";
+        cancel-label: "Vazgeç";
+        destructive: true;
+        confirmed => {
+            root.dialog-open = false;
+        }
+        cancelled => {
+            root.dialog-open = false;
+        }
+    }
+}

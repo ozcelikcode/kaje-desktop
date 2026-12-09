@@ -1,0 +1,446 @@
+// Kaje Desktop — Depo sayfası (klasör ağacı + dosya listesi + boş önizleme + silme onayı)
+
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Icon } from "../components/icons.slint";
+import { Button } from "../components/button.slint";
+import { Badge } from "../components/badge.slint";
+import { EmptyState } from "../components/empty_state.slint";
+import { ListRow } from "../components/list_row.slint";
+import { Dialog } from "../components/dialog.slint";
+
+struct FolderNode {
+    name: string,
+    depth: int,
+    icon: string,
+    expanded: bool,
+}
+
+struct RepoFileItem {
+    name: string,
+    kind: string,
+    lock-label: string,
+    lock-variant: string, // "" | "warning" | "success"
+    updated: string,
+}
+
+export component RepoPage inherits Rectangle {
+    in-out property <int> selected-folder: 4;
+    in-out property <int> selected-file: 0;
+    in-out property <bool> delete-dialog-open: false;
+    callback open-in-word;
+    callback new-folder;
+
+    private property <[FolderNode]> folders: [
+        { name: "Yerel depo (Belgeler)", depth: 0, icon: "folder", expanded: false },
+        { name: "\\\\sunucu\\paylasim", depth: 0, icon: "server", expanded: true },
+        { name: "2026", depth: 1, icon: "folder", expanded: true },
+        { name: "04 Şubat", depth: 2, icon: "folder", expanded: true },
+        { name: "13 Günün İçinden", depth: 3, icon: "folder", expanded: false },
+        { name: "15 Gün Ortası", depth: 3, icon: "folder", expanded: false },
+        { name: "19 Ana Haber", depth: 3, icon: "folder", expanded: false },
+        { name: "Tasarımlar", depth: 2, icon: "folder", expanded: false },
+    ];
+
+    private property <[RepoFileItem]> files: [
+        {
+            name: "04 ŞUBAT 2026.docx",
+            kind: "Word",
+            lock-label: "Şu anda A. Yılmaz düzenliyor",
+            lock-variant: "warning",
+            updated: "12:18",
+        },
+        {
+            name: "13 SIRALAMA.docx",
+            kind: "Word",
+            lock-label: "Hazır",
+            lock-variant: "success",
+            updated: "12:24",
+        },
+        {
+            name: "gundem-kj-notlari.txt",
+            kind: "Metin",
+            lock-label: "",
+            lock-variant: "",
+            updated: "11:45",
+        },
+        {
+            name: "ekran-alt-bant-tasarim.pdf",
+            kind: "PDF",
+            lock-label: "",
+            lock-variant: "",
+            updated: "10:30",
+        },
+        {
+            name: "ege-gocmen-harita-grafik.png",
+            kind: "Görsel",
+            lock-label: "",
+            lock-variant: "",
+            updated: "09:50",
+        },
+    ];
+
+    background: Theme.bg;
+
+    VerticalLayout {
+        spacing: 0px;
+
+        // ── Sayfa başlığı ve eylemler ────────────────────────────────────
+        Rectangle {
+            height: Theme.header-height;
+            background: Theme.bg;
+
+            Rectangle {
+                x: 0px;
+                y: parent.height - Theme.border-width;
+                width: parent.width;
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.space-24;
+                padding-right: Theme.space-16;
+                spacing: Theme.space-12;
+
+                Text {
+                    text: "Depo";
+                    color: Theme.text;
+                    font-size: Theme.font-title;
+                    font-weight: Theme.weight-semibold;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    horizontal-stretch: 1;
+                    text: "\\\\sunucu\\paylasim\\2026\\04 Şubat\\13 Günün İçinden";
+                    color: Theme.text-muted;
+                    font-size: Theme.font-caption;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Yeni klasör";
+                        icon: "plus";
+                        variant: "secondary";
+                        clicked => {
+                            root.new-folder();
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Word'de aç";
+                        icon: "external";
+                        variant: "primary";
+                        clicked => {
+                            root.open-in-word();
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Sil";
+                        icon: "trash";
+                        variant: "ghost";
+                        clicked => {
+                            root.delete-dialog-open = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── 3 sütunlu depo görünümü: Klasör ağacı + Dosya listesi + Önizleme ─
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: 0px;
+
+            // Sol: Klasör ağacı
+            Rectangle {
+                width: Theme.repo-tree-width;
+                background: Theme.surface;
+
+                Rectangle {
+                    x: parent.width - Theme.border-width;
+                    y: 0px;
+                    width: Theme.border-width;
+                    height: parent.height;
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    Rectangle {
+                        height: Theme.row-height;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            Text {
+                                text: "Klasörler";
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    ListView {
+                        vertical-stretch: 1;
+                        for node[idx] in root.folders : ListRow {
+                            selected: root.selected-folder == idx;
+                            show-divider: false;
+                            clicked => {
+                                root.selected-folder = idx;
+                            }
+
+                            Rectangle {
+                                width: node.depth * Theme.space-12;
+                                background: transparent;
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    name: node.expanded ? "chevron-down" : "chevron-right";
+                                    size: Theme.icon-sm;
+                                    icon-color: Theme.text-muted;
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    name: node.icon;
+                                    size: Theme.icon-sm;
+                                    icon-color: root.selected-folder == idx ? Theme.accent : Theme.text-muted;
+                                }
+                            }
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: node.name;
+                                color: root.selected-folder == idx ? Theme.text : Theme.text-muted;
+                                font-size: Theme.font-body;
+                                font-weight: root.selected-folder == idx ? Theme.weight-semibold : Theme.weight-regular;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Orta: Dosya listesi
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.bg;
+
+                Rectangle {
+                    x: parent.width - Theme.border-width;
+                    y: 0px;
+                    width: Theme.border-width;
+                    height: parent.height;
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    // Tablo başlığı
+                    Rectangle {
+                        height: Theme.row-height;
+                        background: Theme.surface;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            spacing: Theme.space-12;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Dosya adı";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                width: Theme.col-type-width;
+                                text: "Tür";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                width: Theme.col-status-width;
+                                text: "Durum";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                width: Theme.col-time-width;
+                                text: "Güncelleme";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                    }
+
+                    ListView {
+                        vertical-stretch: 1;
+                        for file[idx] in root.files : ListRow {
+                            selected: root.selected-file == idx;
+                            clicked => {
+                                root.selected-file = idx;
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    name: "file";
+                                    size: Theme.icon-sm;
+                                    icon-color: root.selected-file == idx ? Theme.accent : Theme.text-muted;
+                                }
+                            }
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: file.name;
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                font-weight: root.selected-file == idx ? Theme.weight-semibold : Theme.weight-regular;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            Text {
+                                width: Theme.col-type-width;
+                                text: file.kind;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
+
+                            HorizontalLayout {
+                                width: Theme.col-status-width;
+                                alignment: start;
+                                if file.lock-label != "" : VerticalLayout {
+                                    alignment: center;
+                                    Badge {
+                                        text: file.lock-label;
+                                        variant: file.lock-variant;
+                                    }
+                                }
+                            }
+
+                            Text {
+                                width: Theme.col-time-width;
+                                text: file.updated;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                                horizontal-alignment: right;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Sağ: Boş önizleme paneli
+            Rectangle {
+                width: Theme.repo-preview-width;
+                background: Theme.bg;
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    Rectangle {
+                        height: Theme.row-height;
+                        background: Theme.surface;
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            Text {
+                                text: "Önizleme";
+                                color: Theme.text;
+                                font-size: Theme.font-body;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    EmptyState {
+                        vertical-stretch: 1;
+                        icon: "eye";
+                        title: "Önizleme desteklenmiyor";
+                        description: "PDF ve görseller bu alanda önizlenir. Word belgelerini tam biçimiyle düzenlemek için Word'de açın.";
+                        action-label: "Word'de aç";
+                        action-icon: "external";
+                        action-variant: "secondary";
+                        action-clicked => {
+                            root.open-in-word();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Silme onay diyaloğu (çöp kutusu, geri alınabilir)
+    Dialog {
+        width: parent.width;
+        height: parent.height;
+        open: root.delete-dialog-open;
+        title: "Dosya çöp kutusuna taşınsın mı?";
+        description: "04 ŞUBAT 2026.docx dosyası sistem çöp kutusuna taşınacak. Gerekirse çöp kutusundan geri yükleyebilirsiniz.";
+        confirm-label: "Çöp kutusuna taşı";
+        cancel-label: "Vazgeç";
+        destructive: true;
+        confirmed => {
+            root.delete-dialog-open = false;
+        }
+        cancelled => {
+            root.delete-dialog-open = false;
+        }
+    }
+}
