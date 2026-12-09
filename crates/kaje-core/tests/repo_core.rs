@@ -258,7 +258,7 @@ fn trash_round_trip(kind: RepoRootKind) -> Result<(), Box<dyn std::error::Error>
         assert!(!item.is_dir());
     }
     fs::write(&original, "üçüncü")?;
-    let restored = restore(&first)?;
+    let restored = restore(&first)?.path;
     assert_eq!(restored, folder.join("Gündem (2).docx"));
     assert_eq!(fs::read_to_string(&restored)?, "birinci");
     assert_eq!(fs::read_to_string(&original)?, "üçüncü");
@@ -268,12 +268,12 @@ fn trash_round_trip(kind: RepoRootKind) -> Result<(), Box<dyn std::error::Error>
     let directory = move_to_trash(&root, &folder, &actor)?;
     assert!(directory.is_dir());
     assert!(!folder.exists());
-    let recreated = restore(&directory)?;
+    let recreated = restore(&directory)?.path;
     assert_eq!(fs::read_to_string(recreated.join("Gündem.docx"))?, "üçüncü");
 
     let file_again = move_to_trash(&root, &original, &actor)?;
     fs::remove_dir_all(&folder)?;
-    assert_eq!(restore(&file_again)?, original);
+    assert_eq!(restore(&file_again)?.path, original);
 
     let old = move_to_trash(&root, &original, &actor)?;
     assert_eq!(purge_older_than(&root, 7)?, 0);
@@ -356,35 +356,191 @@ fn does_not_restore_untrusted_or_oversized_metadata() -> Result<(), Box<dyn std:
         Err(RepoError::InvalidInput { .. })
     ));
     fs::write(record, valid)?;
-    assert_eq!(restore(&list_trash(&root)?[0])?, source);
+    assert_eq!(restore(&list_trash(&root)?[0])?.path, source);
     assert_eq!(fs::read_to_string(&external)?, "koru");
     Ok(())
 }
 
+const RACE_ROUNDS: usize = 50;
+
 #[test]
 fn simultaneous_restore_and_purge_have_one_winner() -> Result<(), Box<dyn std::error::Error>> {
-    let temp = tempfile::tempdir()?;
-    let root = root(temp.path(), RepoRootKind::Network);
     let actor = TrashUser {
         name: "Derya",
         machine: "KJ-02",
     };
-    let source = create_folder(temp.path(), "Haber")?;
-    fs::write(source.join("iç.txt"), "haber")?;
-    let item = move_to_trash(&root, &source, &actor)?;
-    let (restored, purged) = thread::scope(|scope| {
-        let restored = scope.spawn(|| restore(&item));
-        let purged = scope.spawn(|| purge(&item));
-        (restored.join().unwrap(), purged.join().unwrap())
-    });
-    assert_ne!(restored.is_ok(), purged.is_ok());
-    if let Ok(path) = restored {
-        assert_eq!(path, source);
-        assert_eq!(fs::read_to_string(path.join("iç.txt"))?, "haber");
-    } else {
-        assert!(!source.exists());
+    let (mut restores, mut purges) = (0, 0);
+    for _ in 0..RACE_ROUNDS {
+        let temp = tempfile::tempdir()?;
+        let root = root(temp.path(), RepoRootKind::Network);
+        let source = create_folder(temp.path(), "Haber İŞ")?;
+        fs::write(source.join("iç.txt"), "haber ı İ ş ğ")?;
+        fs::create_dir(source.join("alt"))?;
+        fs::write(source.join("alt").join("Ölçü.txt"), "çok")?;
+        let item = move_to_trash(&root, &source, &actor)?;
+        let barrier = std::sync::Barrier::new(2);
+        let (restored, purged) = thread::scope(|scope| {
+            let restored = scope.spawn(|| {
+                barrier.wait();
+                restore(&item)
+            });
+            let purged = scope.spawn(|| {
+                barrier.wait();
+                purge(&item)
+            });
+            (restored.join().unwrap(), purged.join().unwrap())
+        });
+        match (restored, purged) {
+            (Ok(restored), Err(loser)) => {
+                restores += 1;
+                assert!(matches!(loser, RepoError::Busy { .. }), "{loser:?}");
+                assert_eq!(restored.path, source);
+                assert!(!restored.partial);
+                assert_eq!(
+                    fs::read_to_string(restored.path.join("iç.txt"))?,
+                    "haber ı İ ş ğ"
+                );
+                assert_eq!(
+                    fs::read_to_string(restored.path.join("alt").join("Ölçü.txt"))?,
+                    "çok"
+                );
+            }
+            (Err(loser), Ok(())) => {
+                purges += 1;
+                assert!(matches!(loser, RepoError::Busy { .. }), "{loser:?}");
+                assert_eq!(
+                    loser.to_string(),
+                    "Bu öğe üzerinde başka bir işlem sürüyor."
+                );
+                assert!(!source.exists());
+            }
+            other => panic!("tam bir kazanan bekleniyordu: {other:?}"),
+        }
+        assert!(list_trash(&root)?.is_empty());
+        assert_eq!(fs::read_dir(temp.path().join(".kaje-cop"))?.count(), 0);
     }
+    assert_eq!(restores + purges, RACE_ROUNDS);
+    Ok(())
+}
+
+#[test]
+fn concurrent_restores_and_purges_of_one_item_have_one_winner()
+-> Result<(), Box<dyn std::error::Error>> {
+    let actor = TrashUser {
+        name: "Ilgın",
+        machine: "KJ-03",
+    };
+    for _ in 0..RACE_ROUNDS {
+        let temp = tempfile::tempdir()?;
+        let root = root(temp.path(), RepoRootKind::Network);
+        let source = temp.path().join("Gündem.docx");
+        fs::write(&source, "içerik")?;
+        let item = move_to_trash(&root, &source, &actor)?;
+        let barrier = std::sync::Barrier::new(4);
+        let results = thread::scope(|scope| {
+            let workers: Vec<_> = (0..4)
+                .map(|index| {
+                    let (item, barrier) = (&item, &barrier);
+                    scope.spawn(move || {
+                        barrier.wait();
+                        if index % 2 == 0 {
+                            restore(item).map(Some)
+                        } else {
+                            purge(item).map(|()| None)
+                        }
+                    })
+                })
+                .collect();
+            workers
+                .into_iter()
+                .map(|worker| worker.join().unwrap())
+                .collect::<Vec<_>>()
+        });
+        let winners: Vec<_> = results.iter().filter(|result| result.is_ok()).collect();
+        assert_eq!(winners.len(), 1, "{results:?}");
+        for result in &results {
+            if let Err(error) = result {
+                assert!(matches!(error, RepoError::Busy { .. }), "{error:?}");
+            }
+        }
+        match winners[0] {
+            Ok(Some(restored)) => {
+                assert_eq!(restored.path, source);
+                assert_eq!(fs::read_to_string(&source)?, "içerik");
+            }
+            _ => assert!(!source.exists()),
+        }
+        assert!(list_trash(&root)?.is_empty());
+    }
+    Ok(())
+}
+
+/// Silinemeyen bir alt klasörle kalıcı silmeyi yarıda bırakır: kalan içerik çöp kutusuna
+/// döner, kayıt `partial` olur ve geri yükleme bunu bildirir.
+#[cfg(unix)]
+#[test]
+fn interrupted_purge_is_recovered_and_reported_as_partial() -> Result<(), Box<dyn std::error::Error>>
+{
+    use std::os::unix::fs::PermissionsExt;
+
+    let temp = tempfile::tempdir()?;
+    let root = root(temp.path(), RepoRootKind::Network);
+    let actor = TrashUser {
+        name: "Şule",
+        machine: "KJ-04",
+    };
+    let source = create_folder(temp.path(), "Bülten")?;
+    fs::write(source.join("silinir.txt"), "geçici")?;
+    let locked = source.join("kilitli");
+    fs::create_dir(&locked)?;
+    fs::write(locked.join("kalır.txt"), "kalıcı")?;
+    let item = move_to_trash(&root, &source, &actor)?;
+    assert!(!item.is_partial());
+    let payload_locked = temp
+        .path()
+        .join(".kaje-cop")
+        .join(item.id())
+        .join("payload")
+        .join("kilitli");
+    fs::set_permissions(&payload_locked, fs::Permissions::from_mode(0o555))?;
+    if fs::remove_file(payload_locked.join("kalır.txt")).is_ok() {
+        // Yönetici olarak çalışırken izinler uygulanmaz; senaryo kurulamaz.
+        return Ok(());
+    }
+
+    let error = purge(&item).unwrap_err();
+    assert!(matches!(error, RepoError::Io { .. }), "{error:?}");
+    let listed = list_trash(&root)?;
+    assert_eq!(listed.len(), 1);
+    assert!(listed[0].is_partial());
+    assert!(listed[0].is_dir());
+
+    let restored = restore(&listed[0])?;
+    fs::set_permissions(source.join("kilitli"), fs::Permissions::from_mode(0o755))?;
+    assert_eq!(restored.path, source);
+    assert!(restored.partial);
+    assert_eq!(
+        fs::read_to_string(source.join("kilitli").join("kalır.txt"))?,
+        "kalıcı"
+    );
     assert!(list_trash(&root)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn operations_on_a_finished_item_report_busy() -> Result<(), Box<dyn std::error::Error>> {
+    let temp = tempfile::tempdir()?;
+    let root = root(temp.path(), RepoRootKind::Local);
+    let actor = TrashUser {
+        name: "Ümit",
+        machine: "KJ-05",
+    };
+    let source = temp.path().join("ı.txt");
+    fs::write(&source, "x")?;
+    let item = move_to_trash(&root, &source, &actor)?;
+    purge(&item)?;
+    assert!(matches!(restore(&item), Err(RepoError::Busy { .. })));
+    assert!(matches!(purge(&item), Err(RepoError::Busy { .. })));
     Ok(())
 }
 
@@ -438,7 +594,7 @@ fn trash_copy_keeps_original_and_records_reason() -> Result<(), Box<dyn std::err
     assert_eq!(first.original_path(), Path::new("İş.txt"));
     assert_eq!(first.reason(), Some("Düzenleme öncesi yedek"));
     assert_eq!(first.deleted_by(), "Ayşe");
-    let restored = restore(&first)?;
+    let restored = restore(&first)?.path;
     assert_eq!(restored, root.path.join("İş (2).txt"));
     assert_eq!(fs::read_to_string(restored)?, "özgün");
     assert!(copy_to_trash(&root, Path::new("../İş.txt"), user, "yedek").is_err());
