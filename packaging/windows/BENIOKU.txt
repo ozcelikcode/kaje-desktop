@@ -14,3 +14,13 @@ Made with Slint — Arayüz Slint ile geliştirildi. https://slint.dev/
 Üçüncü taraf lisansları: THIRD_PARTY_LICENSES.html ve licenses klasörü.
 
 Bilinen eksikler
+
+Bu beta henüz gerçek Windows bilgisayarında tam test edilmedi. Özellikle şunları deneyip sonucu bildirin:
+- Dosya seçme penceresi, sürükle-bırak ve panoya kopyalama.
+- \\sunucu\paylasim ortak alanına erişim; ağ yanıt vermezken uyarının çıkması.
+- Aynı dosyayı iki kişi açtığında "Şu anda ... düzenliyor" bilgisinin görünmesi (Word ile açıkken de).
+- PDF önizleme.
+- .doc dosyalarının Word ile .docx'e dönüştürülmesi (Word kurulu olmalı).
+- XML çıktısının grafik sisteminin okuduğu yere yazılması.
+- Karışan haber (eksik *** ayracı) tespiti tek gerçek örnekle ayarlandı; yanlış bölme veya kaçırma görürseniz dosyayı ekleyin.
+- XML biçimi eski uygulamanın çıktısına göre doğrulandı; doğru XML örneği ekip tarafından henüz verilmedi.

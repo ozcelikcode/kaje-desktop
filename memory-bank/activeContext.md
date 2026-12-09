@@ -1,5 +1,17 @@
 # Active Context
 
+> 2026-12-10: Faz 0–8 kodu TAMAM. Beta `v0.1.0-beta.1` GitHub prerelease olarak yayınlanıyor (kullanıcı kararı: "Beta diye paylaş, daha tam test etmedik"). Sıradaki: kullanıcının Windows'ta beta denemesi ve geri bildirim.
+
+## Beta sonrası açık işler (2026-12-10)
+- Windows elle test listesi: `packaging/windows/BENIOKU.txt` "Bilinen eksikler" + aşağıdaki Faz 4–5 listesi.
+- `kaje-app/src/search/engine.rs` `remove_stale`: ilk başarısız silme tüm temizliği durdurur (028 raporu) — ayrı küçük görev.
+- `kaje-platform/src/word.rs` Windows dosya çekişmesi gözden geçirilmedi (028 kapsamı dışı).
+- Çöp kutusunda `restoring`/`purging` adıyla kalan öğe (çökme sonrası) listede görünmez; kurtarma taraması eklenebilir.
+- Pano yardımcısı paylaşımlı hale getirildi (025). "İkisi" kopyalama LF kullanır (D22).
+- CI: macOS runner bazen atanmıyor; Windows işi artık bağımsız. Windows'a özgü yarışlar yalnız Windows CI'da görünür (kilit + çöp kutusu düzeltildi: `0d18267`, 028).
+- Doğru XML örneği ekipten bekleniyor; karışma ağırlıkları yeni gerçek örneklerle yeniden ayarlanmalı.
+
+
 > 2026-12-09: Faz 0 tamam. Faz 1: 1.1 text, 1.2 docx, 1.3 extract, 1.4 ranking tamam. Faz 1 ve Faz 2 TAMAM. Faz 3 arayüz kabuğu Neon'da (012). Sıradaki: Faz 4 Sıralama ekranını core'a bağlama.
 
 ## Şu anki odak (2026-12-09)
