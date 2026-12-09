@@ -21,8 +21,16 @@ import {
     TrashItem,
     EditLine,
 } from "pages/repo_page.slint";
-import { SchedulePage } from "pages/schedule_page.slint";
-import { SettingsPage } from "pages/settings_page.slint";
+import {
+    SchedulePage,
+    BulletinRow,
+    ExceptionChangeRow,
+    ExceptionRow,
+} from "pages/schedule_page.slint";
+import {
+    SettingsPage,
+    RepoRootRow,
+} from "pages/settings_page.slint";
 
 export {
     Theme,
@@ -40,6 +48,10 @@ export {
     RepoEntry,
     TrashItem,
     EditLine,
+    BulletinRow,
+    ExceptionChangeRow,
+    ExceptionRow,
+    RepoRootRow,
 }
 
 export component AppWindow inherits Window {
@@ -214,6 +226,75 @@ export component AppWindow inherits Window {
         if root.rename-index < 0 { root.repo-rename-error = ""; }
     }
 
+    // ── Bülten Planı sayfası veri sözleşmesi (Faz 7.2 / görev 025 & --load-data) ─
+    in property <[string]> day-names: [
+        "Pazartesi",
+        "Salı",
+        "Çarşamba",
+        "Perşembe",
+        "Cuma",
+        "Cumartesi",
+        "Pazar",
+    ];
+    in-out property <int> active-day: 0;
+    in property <int> today-index: -1;
+    in property <[BulletinRow]> day-bulletins: [];
+    in property <[string]> bulletin-choices: [];
+    in property <[ExceptionRow]> exceptions: [];
+    in property <string> plan-error: "";
+    // SettingsPage.dirty ve status-text ile çakışmayı önlemek için `schedule-*` öneki
+    in property <bool> schedule-dirty: false;
+    in property <string> schedule-status-text: "";
+    in-out property <bool> schedule-reset-confirm-open: false;
+    in-out property <bool> schedule-add-exception-open: false;
+    in-out property <string> schedule-new-exception-date: "";
+    in property <bool> schedule-scroll-to-exceptions: false;
+
+    callback select-day(int);
+    callback edit-bulletin(int, string, string);
+    callback add-bulletin();
+    callback remove-bulletin(int);
+    callback copy-day-to-weekdays();
+    callback add-exception(string);
+    callback remove-exception(int);
+    callback add-exception-change(int, string);
+    callback edit-exception-change(int, int, string, string);
+    callback remove-exception-change(int, int);
+    callback save-plan();
+    callback discard-plan();
+    callback reset-defaults();
+
+    // ── Ayarlar sayfası veri sözleşmesi (Faz 7.3 / görev 025 & --load-data) ─
+    in property <[RepoRootRow]> repo-roots: [];
+    in-out property <string> folder-template: "";
+    in-out property <bool> month-names: false;
+    // RepoPage.template-preview ile çakışmayı önlemek için `settings-template-preview`
+    in property <string> settings-template-preview: "";
+    in property <string> template-error: "";
+    in-out property <string> xml-output-path: "";
+    in property <string> xml-output-error: "";
+    in-out property <string> xml-type: "";
+    in-out property <bool> tag-uppercase: false;
+    in-out property <int> theme-index: 0;
+    in-out property <string> rescan-minutes: "";
+    in property <string> rescan-error: "";
+    in property <bool> settings-dirty: false;
+    in property <string> settings-status-text: "";
+    in property <string> config-warning: "";
+    in property <string> version-label: "";
+    in property <bool> settings-scroll-to-about: false;
+
+    callback add-repo-root();
+    callback remove-repo-root(int);
+    callback edit-repo-root-label(int, string);
+    callback browse-repo-root(int);
+    callback browse-xml-output();
+    callback template-edited();
+    callback save-settings();
+    callback discard-settings();
+    callback open-config-folder();
+    callback open-licenses();
+
     forward-focus: key-handler;
 
     key-handler := FocusScope {
@@ -262,6 +343,14 @@ export component AppWindow inherits Window {
                         root.save-edits();
                         return accept;
                     }
+                }
+                if (root.current-page == 3 && (event.text == "s" || event.text == "S")) {
+                    root.save-plan();
+                    return accept;
+                }
+                if (root.current-page == 4 && (event.text == "s" || event.text == "S")) {
+                    root.save-settings();
+                    return accept;
                 }
             }
 
@@ -363,6 +452,47 @@ export component AppWindow inherits Window {
                     }
                 }
             }
+            if (root.current-page == 3) {
+                if (event.text == Key.Escape) {
+                    if (root.schedule-reset-confirm-open) {
+                        root.schedule-reset-confirm-open = false;
+                        return accept;
+                    }
+                    if (root.schedule-add-exception-open) {
+                        root.schedule-add-exception-open = false;
+                        root.schedule-new-exception-date = "";
+                        return accept;
+                    }
+                    if (root.schedule-dirty) {
+                        root.discard-plan();
+                        return accept;
+                    }
+                }
+                if (!root.schedule-reset-confirm-open && !root.schedule-add-exception-open && root.day-names.length > 0) {
+                    if (event.text == Key.LeftArrow) {
+                        root.active-day = root.active-day <= 0
+                            ? root.day-names.length - 1
+                            : root.active-day - 1;
+                        root.select-day(root.active-day);
+                        return accept;
+                    }
+                    if (event.text == Key.RightArrow) {
+                        root.active-day = root.active-day + 1 >= root.day-names.length
+                            ? 0
+                            : root.active-day + 1;
+                        root.select-day(root.active-day);
+                        return accept;
+                    }
+                }
+            }
+
+            if (root.current-page == 4) {
+                if (event.text == Key.Escape && root.settings-dirty) {
+                    root.discard-settings();
+                    return accept;
+                }
+            }
+
             reject
         }
 
@@ -637,11 +767,112 @@ export component AppWindow inherits Window {
                 if root.current-page == 3 : SchedulePage {
                     width: parent.width;
                     height: parent.height;
+                    day-names: root.day-names;
+                    active-day <=> root.active-day;
+                    today-index: root.today-index;
+                    day-bulletins: root.day-bulletins;
+                    bulletin-choices: root.bulletin-choices;
+                    exceptions: root.exceptions;
+                    plan-error: root.plan-error;
+                    dirty: root.schedule-dirty;
+                    status-text: root.schedule-status-text;
+                    reset-confirm-open <=> root.schedule-reset-confirm-open;
+                    add-exception-open <=> root.schedule-add-exception-open;
+                    new-exception-date <=> root.schedule-new-exception-date;
+                    scroll-to-exceptions: root.schedule-scroll-to-exceptions;
+
+                    select-day(idx) => {
+                        root.select-day(idx);
+                    }
+                    edit-bulletin(idx, field, val) => {
+                        root.edit-bulletin(idx, field, val);
+                    }
+                    add-bulletin => {
+                        root.add-bulletin();
+                    }
+                    remove-bulletin(idx) => {
+                        root.remove-bulletin(idx);
+                    }
+                    copy-day-to-weekdays => {
+                        root.copy-day-to-weekdays();
+                    }
+                    add-exception(date) => {
+                        root.add-exception(date);
+                    }
+                    remove-exception(idx) => {
+                        root.remove-exception(idx);
+                    }
+                    add-exception-change(ex-idx, kind) => {
+                        root.add-exception-change(ex-idx, kind);
+                    }
+                    edit-exception-change(ex-idx, ch-idx, field, val) => {
+                        root.edit-exception-change(ex-idx, ch-idx, field, val);
+                    }
+                    remove-exception-change(ex-idx, ch-idx) => {
+                        root.remove-exception-change(ex-idx, ch-idx);
+                    }
+                    save-plan => {
+                        root.save-plan();
+                    }
+                    discard-plan => {
+                        root.discard-plan();
+                    }
+                    reset-defaults => {
+                        root.reset-defaults();
+                    }
                 }
 
                 if root.current-page == 4 : SettingsPage {
                     width: parent.width;
                     height: parent.height;
+                    repo-roots: root.repo-roots;
+                    folder-template <=> root.folder-template;
+                    month-names <=> root.month-names;
+                    template-preview: root.settings-template-preview;
+                    template-error: root.template-error;
+                    xml-output-path <=> root.xml-output-path;
+                    xml-output-error: root.xml-output-error;
+                    xml-type <=> root.xml-type;
+                    tag-uppercase <=> root.tag-uppercase;
+                    theme-index <=> root.theme-index;
+                    rescan-minutes <=> root.rescan-minutes;
+                    rescan-error: root.rescan-error;
+                    dirty: root.settings-dirty;
+                    status-text: root.settings-status-text;
+                    config-warning: root.config-warning;
+                    version-label: root.version-label;
+                    scroll-to-about: root.settings-scroll-to-about;
+
+                    add-repo-root => {
+                        root.add-repo-root();
+                    }
+                    remove-repo-root(idx) => {
+                        root.remove-repo-root(idx);
+                    }
+                    edit-repo-root-label(idx, val) => {
+                        root.edit-repo-root-label(idx, val);
+                    }
+                    browse-repo-root(idx) => {
+                        root.browse-repo-root(idx);
+                    }
+                    browse-xml-output => {
+                        root.browse-xml-output();
+                    }
+                    template-edited => {
+                        root.template-edited();
+                    }
+                    save-settings => {
+                        root.save-settings();
+                    }
+                    discard-settings => {
+                        root.discard-settings();
+                    }
+                    open-config-folder => {
+                        root.open-config-folder();
+                    }
+                    open-licenses => {
+                        root.open-licenses();
+                    }
                 }
             }
         }

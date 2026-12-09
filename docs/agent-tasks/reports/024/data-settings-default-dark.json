@@ -1,0 +1,34 @@
+{
+  "current-page": 4,
+  "repo-roots": [
+    {
+      "label": "Yerel Depo",
+      "path": "C:\\Kullanicilar\\Operator\\Belgeler\\KajeDepo",
+      "network": false,
+      "error": ""
+    },
+    {
+      "label": "Haber Merkezi Paylaşımı",
+      "path": "\\\\sunucu\\paylasim\\kaje-depo",
+      "network": true,
+      "error": ""
+    }
+  ],
+  "folder-template": "{yıl}/{ay}/{gün}/{bülten}/{tür}",
+  "month-names": true,
+  "settings-template-preview": "2026/ŞUBAT/04/13 SIRALAMA/KJ",
+  "template-error": "",
+  "xml-output-path": "C:\\Kullanicilar\\Operator\\Belgeler\\KajeDepo\\cikti.xml",
+  "xml-output-error": "",
+  "xml-type": "KJ",
+  "tag-uppercase": false,
+  "theme-index": 0,
+  "rescan-minutes": "15",
+  "rescan-error": "",
+  "settings-dirty": false,
+  "settings-status-text": "Kaydedildi 14:32",
+  "config-warning": "",
+  "version-label": "Kaje Desktop 0.1.0-beta",
+  "settings-scroll-to-about": false,
+  "dark": true
+}

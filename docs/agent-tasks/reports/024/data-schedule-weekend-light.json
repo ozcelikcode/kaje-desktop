@@ -1,0 +1,67 @@
+{
+  "current-page": 3,
+  "day-names": [
+    "Pazartesi",
+    "Salı",
+    "Çarşamba",
+    "Perşembe",
+    "Cuma",
+    "Cumartesi",
+    "Pazar"
+  ],
+  "active-day": 5,
+  "today-index": 2,
+  "day-bulletins": [
+    {
+      "id": "hs-sabah",
+      "name": "Hafta Sonu Sabah",
+      "start": "09:00",
+      "end": "11:00",
+      "aliases": "HAFTA SONU SABAH, SABAH, 09",
+      "error": ""
+    },
+    {
+      "id": "hs-ogle",
+      "name": "Öğle Bülteni",
+      "start": "13:00",
+      "end": "13:30",
+      "aliases": "ÖĞLE BÜLTENİ, 13",
+      "error": ""
+    },
+    {
+      "id": "hs-aksam",
+      "name": "5 Bülteni",
+      "start": "17:00",
+      "end": "17:25",
+      "aliases": "5 BÜLTENİ, 17",
+      "error": ""
+    },
+    {
+      "id": "hs-ana-haber",
+      "name": "Ana Haber",
+      "start": "19:00",
+      "end": "19:45",
+      "aliases": "ANA HABER, 19",
+      "error": ""
+    }
+  ],
+  "bulletin-choices": [
+    "Hayırlı Sabahlar",
+    "Öğle Arası",
+    "Günün İçinden",
+    "Gün Ortası",
+    "Dünya Bülteni",
+    "5 Bülteni",
+    "Ana Haber'e Doğru",
+    "Ana Haber"
+  ],
+  "exceptions": [],
+  "plan-error": "",
+  "schedule-dirty": false,
+  "schedule-status-text": "Kaydedildi 14:32",
+  "schedule-reset-confirm-open": false,
+  "schedule-add-exception-open": false,
+  "schedule-new-exception-date": "",
+  "schedule-scroll-to-exceptions": false,
+  "dark": false
+}
