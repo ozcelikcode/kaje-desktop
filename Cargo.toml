@@ -11,6 +11,9 @@ publish = false
 [workspace.dependencies]
 slint = "=1.19.1"
 slint-build = "=1.19.1"
+arboard = { version = "=3.7.0", default-features = false }
+rfd = "=0.18.0"
+tempfile = "=3.27.0"
 thiserror = "=2.0.21"
 chrono = { version = "=0.4.45", default-features = false, features = ["clock", "std", "serde"] }
 serde = { version = "=1.0.230", features = ["derive"] }
