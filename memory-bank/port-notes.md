@@ -331,7 +331,7 @@ Kullanıcının grafik sistemine verdiği metin buradan gelir: her blok `innerTe
 |---|---|---|---|
 | D1 | XML `<bulletin>` = üretim anındaki yerel saat (`toTimeString`), `<date>` = **UTC** bugünün tarihi | `<bulletin>` = sıralama dosyasının ait olduğu **bültenin başlangıç saati** (biçim `HH:MM:SS`, ör. `13:00:00` — Q2); `<date>` = o bültenin **yerel** tarihi (19:50 sonrası alınan sıralama ertesi günün tarihini alır) | Kullanıcı kararı (productContext §1); yanlis-cikti.xml'de 10:54:47 / ertesi gün tarihi görülüyor |
 | D2 | Gemini yazım kontrolü (AI modalı, API çağrısı) | Tamamen kaldırıldı; AI çağrısı yok | Kullanıcı kararı, AGENTS kural 5; ayrıca anahtar kaynak kodda açıktaydı |
-| D3 | Sıralama dosyası saat kontrolü yok | Dosya adından bülten tanınır; beklenen bülten değilse veya tanınamazsa dosya **reddedilir** (işlenmez), mesaj beklenen bülteni söyler | Kullanıcı kararı (productContext §2), AGENTS kural 7 |
+| D3 | Sıralama dosyası saat kontrolü yok | Dosya adından bülten **ve tarih** kelime benzerliğiyle tanınır; beklenen bülten/bugünün tarihi değilse veya tanınamazsa **uyarı** verilir, dosya **her durumda yüklenir** | Kullanıcı kararı 2026-12-09 (productContext §2, AGENTS kural 7) — önceki RET kararının yerine geçer |
 | D4 | PDF haber/sıralama okunabiliyordu (dosya seçici yalnız .docx gösterse de sürükle-bırakla PDF geçiyordu) | Sıralama akışı yalnız `.docx` | projectbrief kapsam dışı |
 | D5 | Çoklu haber dosyasında blok sırası mammoth'un bitiş sırasına bağlı (deterministik değil) | Bloklar **dosya seçim sırasına** göre, dosya içinde belge sırasına göre | Tekrarlanabilir sonuç ve golden test; beraberlik kırma `itemIndex`e bağlı |
 | D6 | XML `<no>` için her durumda `displayOrder` string'i | Aynı (değişiklik yok) — **yalnız not**: Word numaralı listesinde numara konumdan hesaplanır | — |
@@ -361,6 +361,7 @@ Kullanıcının grafik sistemine verdiği metin buradan gelir: her blok `innerTe
 ---
 
 ## 12. Uygulama sırasında eklenen bilinçli değişiklikler (müdür, 2026-12-09)
+- **D16 — tekrar başlık:** `resolvePanel3Matches` 3. aşaması (satır 1030–1043, aynı başlıklı ikinci satıra önceki eşleşmeyi `reused:true` ile vermek) **kaldırılır**. Sıralamada aynı başlık iki kez geçerse KJ yalnız ilk satıra yazılır; ikinci satır eşleşmesiz kalır ve 'tekrar eden başlık' bilgisiyle raporlanır (eksik sayılmaz). Kullanıcı kararı.
 - **D-NFC:** `tr_lower`/`tr_upper` girdiyi önce NFC'ye çevirir. Eski JS NFD "Ş"yi `s ` gibi bozuyordu; yeni sürüm doğru harfi korur. DOCX metni pratikte NFC olduğundan golden farkı yok (003 raporu).
 - **D-UPPER:** `tr_upper` yeni; ÜST/ALT KJ XML'e her zaman Türkçe büyük harf yazılır (kullanıcı kararı).
 - **NEL (U+0085):** JS boşluk saymaz; Rust `is_js_whitespace` de saymaz (parite).
