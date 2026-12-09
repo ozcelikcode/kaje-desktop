@@ -1,0 +1,673 @@
+use std::{
+    cell::RefCell,
+    fs::{self, OpenOptions},
+    io::{self, Write},
+    path::PathBuf,
+    rc::Rc,
+    sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc},
+    thread,
+    time::Duration,
+};
+
+use arboard::Clipboard;
+use chrono::NaiveDateTime;
+use kaje_core::{
+    schedule::{Clock, ScheduleConfig, SystemClock, expected_bulletin},
+    session::Suggestion as CoreSuggestion,
+};
+use kaje_platform::{Settings, SettingsError, config_dir};
+use rfd::FileDialog;
+use slint::{
+    ComponentHandle, DataTransfer, Model, ModelRc, SharedString, Timer, TimerMode,
+    winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent},
+};
+
+use crate::{
+    AppWindow,
+    ranking_view::{Filter, View, banner, model, slint_index},
+    state::{Change, ChangeOutcome, LoadKind, Notice, Split, State, default_schedule},
+};
+
+#[derive(Default)]
+struct UiState {
+    revision: u64,
+    filter: Filter,
+    rows: Vec<usize>,
+    filtered_blocks: Option<Vec<usize>>,
+    selected: Option<usize>,
+}
+
+type Ui = Arc<Mutex<UiState>>;
+
+fn ui_state(ui: &Ui) -> MutexGuard<'_, UiState> {
+    ui.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+struct Job {
+    revision: u64,
+    change: Option<Change>,
+    filter: Filter,
+    selected: Option<usize>,
+}
+
+#[derive(Clone)]
+struct Actions {
+    ui: Ui,
+    worker: mpsc::Sender<Job>,
+}
+
+struct ResultView {
+    view: View,
+    saved_label: String,
+    saved_path: String,
+    selected: Option<usize>,
+    suggestions: Vec<CoreSuggestion>,
+    manual_pairs: Vec<(String, String)>,
+    manual_error: Option<String>,
+    notices: Vec<Notice>,
+    outcome: ChangeOutcome,
+}
+
+impl Actions {
+    fn start(
+        window: &AppWindow,
+        initialize: impl FnOnce() -> (State, Option<Notice>) + Send + 'static,
+    ) -> io::Result<Self> {
+        let ui = Ui::default();
+        let (worker, jobs) = mpsc::channel::<Job>();
+        let weak = window.as_weak();
+        let shared_ui = ui.clone();
+        thread::Builder::new()
+            .name("sıralama".into())
+            .spawn(move || {
+                let (mut state, startup_notice) = initialize();
+                for job in jobs {
+                    if job.change.is_none() && job.revision != ui_state(&shared_ui).revision {
+                        continue;
+                    }
+                    let revision = job.revision;
+                    let filter = job.filter;
+                    let result = run_job(
+                        &mut state,
+                        job.change,
+                        &filter,
+                        job.selected,
+                        startup_notice.as_ref(),
+                    );
+                    let ui = shared_ui.clone();
+                    let weak = weak.clone();
+                    if let Err(error) = slint::invoke_from_event_loop(move || {
+                        if let Some(window) = weak.upgrade() {
+                            apply_view(&window, &ui, revision, filter, result);
+                        }
+                    }) {
+                        // The event loop has shut down, so there is no view left to update.
+                        eprintln!("Sıralama sonucu pencereye iletilemedi: {error}");
+                        break;
+                    }
+                }
+            })?;
+        Ok(Self { ui, worker })
+    }
+
+    fn request(&self, window: &AppWindow, change: Option<Change>) {
+        if window.get_busy() {
+            return;
+        }
+        let mut ui = ui_state(&self.ui);
+        ui.revision = ui.revision.wrapping_add(1);
+        let busy = change.is_some();
+        let job = Job {
+            revision: ui.revision,
+            selected: model_index(&ui.rows, window.get_selected_row()),
+            filter: Filter {
+                rows: window.get_row_search_query().into(),
+                only_missing: window.get_only_missing(),
+                blocks: window.get_block_filter_query().into(),
+            },
+            change,
+        };
+        drop(ui);
+        if self.worker.send(job).is_err() {
+            show_notice(
+                window,
+                Notice::danger("Sıralama işlemi başlatılamadı. Uygulamayı yeniden açın."),
+            );
+        } else if busy {
+            window.set_busy(true);
+        }
+    }
+
+    fn selected(&self, index: i32) -> Option<usize> {
+        model_index(&ui_state(&self.ui).rows, index)
+    }
+}
+
+fn model_index(model: &[usize], index: i32) -> Option<usize> {
+    model.get(usize::try_from(index).ok()?).copied()
+}
+
+fn load_settings() -> (Settings, Option<Notice>) {
+    let settings = config_dir()
+        .map_err(SettingsError::from)
+        .and_then(|path| Settings::load(&path.join("settings.toml")));
+    match settings {
+        Ok(settings) => (settings, None),
+        Err(error) => {
+            let notice = Notice::danger(format!(
+                "Ayarlar okunamadı: {error}. Varsayılan ayarlar kullanılıyor."
+            ));
+            log_failure(&notice.text);
+            (Settings::default(), Some(notice))
+        }
+    }
+}
+
+fn run_job(
+    state: &mut State,
+    change: Option<Change>,
+    filter: &Filter,
+    selected: Option<usize>,
+    startup_notice: Option<&Notice>,
+) -> ResultView {
+    let mut manual_error = None;
+    let mut outcome = ChangeOutcome::default();
+    if let Some(change) = change {
+        let manual = matches!(change, Change::Manual(..));
+        match state.change(change) {
+            Ok(result) => outcome = result,
+            Err(error) if manual => manual_error = Some(error.to_string()),
+            Err(error) => state.notices.push(Notice::danger(error)),
+        }
+        for notice in state.notices.iter().chain(&state.save_error) {
+            if notice.kind == "danger" {
+                log_failure(&notice.text);
+            }
+        }
+    }
+
+    let session = &state.session;
+    let view = View::new(session, filter);
+    let selected = selected
+        .filter(|index| !outcome.replaced_ranking && view.rows.iter().any(|(row, _)| row == index));
+    ResultView {
+        view,
+        saved_label: state.saved.as_ref().map_or_else(String::new, |saved| {
+            format!("Kaydedildi {}", saved.at.format("%H:%M"))
+        }),
+        saved_path: state
+            .saved
+            .as_ref()
+            .map_or_else(String::new, |saved| saved.path.display().to_string()),
+        selected,
+        suggestions: selected.map_or_else(Vec::new, |row| session.suggestions(row, 5)),
+        manual_pairs: selected
+            .and_then(|row| session.manual_pairs(row))
+            .unwrap_or_default()
+            .to_vec(),
+        manual_error,
+        notices: startup_notice
+            .into_iter()
+            .chain(&state.notices)
+            .chain(&state.save_error)
+            .cloned()
+            .collect(),
+        outcome,
+    }
+}
+
+fn apply_view(window: &AppWindow, ui: &Ui, revision: u64, filter: Filter, result: ResultView) {
+    let mut ui = ui_state(ui);
+    if revision != ui.revision {
+        return;
+    }
+    let ResultView {
+        view,
+        saved_label,
+        saved_path,
+        selected,
+        suggestions,
+        manual_pairs,
+        manual_error,
+        notices,
+        outcome,
+    } = result;
+    let refresh_rows = outcome.changed
+        || ui.filter.rows != filter.rows
+        || ui.filter.only_missing != filter.only_missing;
+    let refresh_blocks = outcome.changed || ui.filter.blocks != filter.blocks;
+    let refresh_selection = ui.selected != selected || outcome.changed;
+    ui.rows = view.rows.iter().map(|(index, _)| *index).collect();
+    ui.filtered_blocks.clone_from(&view.filtered_blocks);
+    ui.selected = selected;
+    ui.filter = filter;
+    let displayed_row =
+        selected.and_then(|selected| ui.rows.iter().position(|&row| row == selected));
+    drop(ui);
+
+    if outcome.changed {
+        window.set_news_files(view.news_model());
+        window.set_blocks(view.blocks_model(false));
+        window.set_ranking_file_name(view.ranking_name.as_str().into());
+        window.set_ranking_status(view.ranking_status.into());
+        window.set_summary_title(view.summary_title.as_str().into());
+        window.set_missing_count(slint_index(view.summary.missing));
+        window.set_review_count(slint_index(view.summary.review));
+        window.set_mix_findings(view.findings_model());
+        window.set_blocks_with_mix(view.blocks_with_mix());
+        window.set_mix_suggestion_count(slint_index(view.mix_suggestion_count()));
+        window.set_expanded_mix_id(-1);
+        window.set_focused_block_index(-1);
+        window.set_copied_feedback(false);
+    }
+    if refresh_rows {
+        window.set_rows(view.rows_model());
+    }
+    if refresh_blocks {
+        window.set_has_filtered_blocks(view.filtered_blocks.is_some());
+        window.set_filtered_blocks(if view.filtered_blocks.is_some() {
+            view.blocks_model(true)
+        } else {
+            ModelRc::default()
+        });
+    }
+    window.set_selected_row(displayed_row.map_or(-1, slint_index));
+    if displayed_row.is_none() {
+        window.set_side_panel_open(false);
+        window.set_all_blocks_open(false);
+    }
+    if refresh_selection {
+        window.set_selected_suggestion(-1);
+        window.set_suggestions(view.suggestions_model(suggestions));
+        set_manual(window, &manual_pairs);
+    } else if window.get_suggestions().row_count() == 0 && !suggestions.is_empty() {
+        window.set_suggestions(view.suggestions_model(suggestions));
+    }
+    if let Some(error) = manual_error {
+        window.set_manual_error(error.into());
+    }
+    if let Some(xml) = outcome.xml {
+        window.set_xml_text(xml.into());
+    }
+    window.set_saved_label(saved_label.into());
+    window.set_saved_path(saved_path.into());
+    window.set_banners(model(
+        notices.iter().chain(&view.banners).map(banner).collect(),
+    ));
+    window.set_busy(false);
+}
+
+fn set_manual(window: &AppWindow, pairs: &[(String, String)]) {
+    let pair = |index| {
+        pairs
+            .get(index)
+            .map(|(upper, lower): &(String, String)| (upper.into(), lower.into()))
+            .unwrap_or_default()
+    };
+    let (upper0, lower0) = pair(0);
+    let (upper1, lower1) = pair(1);
+    let (upper2, lower2) = pair(2);
+    let (upper3, lower3) = pair(3);
+    window.set_manual_pair_count(slint_index(pairs.len().clamp(1, 4)));
+    window.set_manual_ust_0(upper0);
+    window.set_manual_alt_0(lower0);
+    window.set_manual_ust_1(upper1);
+    window.set_manual_alt_1(lower1);
+    window.set_manual_ust_2(upper2);
+    window.set_manual_alt_2(lower2);
+    window.set_manual_ust_3(upper3);
+    window.set_manual_alt_3(lower3);
+    window.set_manual_error(SharedString::default());
+}
+
+pub fn bind(window: &AppWindow) -> io::Result<Timer> {
+    bind_session(
+        window,
+        || {
+            let (settings, notice) = load_settings();
+            (State::new(settings, Box::new(SystemClock)), notice)
+        },
+        || SystemClock.now(),
+    )
+}
+
+pub(super) fn bind_session(
+    window: &AppWindow,
+    initialize: impl FnOnce() -> (State, Option<Notice>) + Send + 'static,
+    now: impl Fn() -> NaiveDateTime + 'static,
+) -> io::Result<Timer> {
+    let actions = Actions::start(window, initialize)?;
+    bind_loading(window, &actions);
+    bind_editing(window, &actions);
+    bind_view(window, &actions);
+    bind_clipboard(window);
+
+    actions.request(window, None);
+    let schedule = default_schedule();
+    update_clock(window, now(), &schedule);
+    let clock = Timer::default();
+    let weak = window.as_weak();
+    clock.start(TimerMode::Repeated, Duration::from_secs(30), move || {
+        if let Some(window) = weak.upgrade() {
+            update_clock(&window, now(), &schedule);
+        }
+    });
+    Ok(clock)
+}
+
+fn bind_loading(window: &AppWindow, actions: &Actions) {
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_add_news_files(move || {
+        if let Some(window) = weak.upgrade()
+            && !window.get_busy()
+            && let Some(paths) = file_dialog(&window, "Haber dosyalarını seçin").pick_files()
+        {
+            sender.request(&window, Some(Change::Load(LoadKind::News, paths)));
+        }
+    });
+
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_add_ranking_file(move || {
+        if let Some(window) = weak.upgrade()
+            && !window.get_busy()
+            && let Some(path) = file_dialog(&window, "Sıralama dosyasını seçin").pick_file()
+        {
+            sender.request(&window, Some(Change::Load(LoadKind::Ranking, vec![path])));
+        }
+    });
+
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_remove_news(move |index| {
+        if let Some(window) = weak.upgrade()
+            && let Ok(index) = usize::try_from(index)
+        {
+            sender.request(&window, Some(Change::Remove(index)));
+        }
+    });
+
+    let weak = window.as_weak();
+    window.on_can_drop_files(move |data| {
+        weak.upgrade()
+            .is_some_and(|window| !window.get_busy() && data.has_file_paths())
+    });
+
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_files_dropped(move |_, data| {
+        let Some(window) = weak.upgrade().filter(|window| !window.get_busy()) else {
+            return;
+        };
+        match data.file_paths() {
+            Ok(paths) => {
+                let paths: Vec<_> = paths.map(ToOwned::to_owned).collect();
+                if !paths.is_empty() {
+                    sender.request(&window, Some(Change::Load(LoadKind::Dropped, paths)));
+                }
+            }
+            Err(error) => show_notice(
+                &window,
+                Notice::danger(format!("Bırakılan dosyaların yolları alınamadı: {error}")),
+            ),
+        }
+    });
+    bind_native_drop(window);
+}
+
+fn file_dialog(window: &AppWindow, title: &str) -> FileDialog {
+    let dialog = FileDialog::new()
+        .set_title(title)
+        .add_filter("Word (.docx)", &["docx"]);
+    window
+        .window()
+        .with_winit_window(|parent| dialog.clone().set_parent(parent))
+        .unwrap_or(dialog)
+}
+
+fn bind_native_drop(window: &AppWindow) {
+    let weak = window.as_weak();
+    let pending = Rc::new(RefCell::new(Vec::<PathBuf>::new()));
+    let timer = Timer::default();
+    // Winit supplies one event per OS file and does not pass those events to Slint's DropArea.
+    window.window().on_winit_window_event(move |_, event| {
+        if let WindowEvent::DroppedFile(path) = event
+            && let Some(window) = weak.upgrade()
+            && window.get_current_page() == 0
+            && !window.get_busy()
+        {
+            pending.borrow_mut().push(path.clone());
+            let pending = pending.clone();
+            let weak = weak.clone();
+            timer.start(
+                TimerMode::SingleShot,
+                Duration::from_millis(25),
+                move || {
+                    let paths = std::mem::take(&mut *pending.borrow_mut());
+                    if let Some(window) = weak.upgrade() {
+                        let mut data = DataTransfer::default();
+                        data.set_file_paths(paths);
+                        if window.invoke_can_drop_files(data.clone()) {
+                            window.invoke_files_dropped("native".into(), data);
+                        }
+                    }
+                },
+            );
+            return EventResult::PreventDefault;
+        }
+        EventResult::Propagate
+    });
+}
+
+fn bind_view(window: &AppWindow, actions: &Actions) {
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_select_row(move |row| {
+        if let Some(window) = weak.upgrade().filter(|window| !window.get_busy()) {
+            window.set_selected_row(row);
+            let selected = sender.selected(row);
+            let mut ui = ui_state(&sender.ui);
+            let changed = ui.selected != selected;
+            if changed {
+                ui.selected = None;
+            }
+            drop(ui);
+            if changed {
+                window.set_suggestions(ModelRc::default());
+                set_manual(&window, &[]);
+            }
+            sender.request(&window, None);
+        }
+    });
+
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_show_all_blocks(move |row| {
+        if let Some(window) = weak.upgrade().filter(|window| !window.get_busy())
+            && sender.selected(row).is_some()
+        {
+            window.set_all_blocks_open(true);
+            window.set_block_filter_query(SharedString::default());
+            window.set_has_filtered_blocks(false);
+            sender.request(&window, None);
+        }
+    });
+
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_search_rows(move |query| {
+        if let Some(window) = weak.upgrade().filter(|window| !window.get_busy()) {
+            window.set_row_search_query(query);
+            sender.request(&window, None);
+        }
+    });
+
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_toggle_only_missing(move |only| {
+        if let Some(window) = weak.upgrade().filter(|window| !window.get_busy()) {
+            window.set_only_missing(only);
+            sender.request(&window, None);
+        }
+    });
+
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_filter_blocks(move |query| {
+        if let Some(window) = weak.upgrade().filter(|window| !window.get_busy()) {
+            window.set_block_filter_query(query);
+            sender.request(&window, None);
+        }
+    });
+}
+
+fn bind_editing(window: &AppWindow, actions: &Actions) {
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_pick_suggestion(move |row, block| {
+        if let Some(window) = weak.upgrade().filter(|window| !window.get_busy())
+            && let Some(row) = sender.selected(row)
+        {
+            let block = if window.get_all_blocks_open() && window.get_has_filtered_blocks() {
+                ui_state(&sender.ui)
+                    .filtered_blocks
+                    .as_deref()
+                    .and_then(|list| model_index(list, block))
+            } else {
+                usize::try_from(block).ok()
+            };
+            if let Some(block) = block {
+                sender.request(&window, Some(Change::Pick(row, block)));
+            }
+        }
+    });
+
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_save_manual(move |row, uppers, lowers| {
+        let Some(window) = weak.upgrade().filter(|window| !window.get_busy()) else {
+            return;
+        };
+        let Some(row) = sender.selected(row) else {
+            return;
+        };
+        if uppers.row_count() != lowers.row_count() || !(1..=4).contains(&uppers.row_count()) {
+            window.set_manual_error("Bir ile dört ÜST ve ALT KJ çifti girin.".into());
+            return;
+        }
+        let pairs = uppers
+            .iter()
+            .zip(lowers.iter())
+            .map(|(upper, lower)| (upper.into(), lower.into()))
+            .collect();
+        sender.request(&window, Some(Change::Manual(row, pairs)));
+    });
+
+    let split = |action| {
+        let weak = window.as_weak();
+        let sender = actions.clone();
+        move |id| {
+            if let Some(window) = weak.upgrade()
+                && let Ok(id) = usize::try_from(id)
+            {
+                sender.request(&window, Some(Change::Split(id, action)));
+            }
+        }
+    };
+    window.on_apply_split(split(Split::Apply));
+    window.on_reject_split(split(Split::Reject));
+    window.on_undo_split(split(Split::Undo));
+}
+
+fn bind_clipboard(window: &AppWindow) {
+    let weak = window.as_weak();
+    let timer = Timer::default();
+    let clipboard = RefCell::new(None::<Clipboard>);
+    window.on_copy_xml(move || {
+        let Some(window) = weak.upgrade().filter(|window| !window.get_busy()) else {
+            return;
+        };
+        let xml = window.get_xml_text();
+        if xml.is_empty() {
+            return;
+        }
+        let result = (|| {
+            let mut clipboard = clipboard.borrow_mut();
+            let clipboard = match clipboard.as_mut() {
+                Some(clipboard) => clipboard,
+                None => clipboard.insert(Clipboard::new()?),
+            };
+            clipboard.set_text(xml.as_str())
+        })();
+        match result {
+            Ok(()) => {
+                window.set_copied_feedback(true);
+                let weak = weak.clone();
+                timer.start(TimerMode::SingleShot, Duration::from_secs(2), move || {
+                    if let Some(window) = weak.upgrade() {
+                        window.set_copied_feedback(false);
+                    }
+                });
+            }
+            Err(error) => {
+                window.set_copied_feedback(false);
+                show_notice(
+                    &window,
+                    Notice::danger(format!("XML panoya kopyalanamadı: {error}")),
+                );
+            }
+        }
+    });
+}
+
+fn update_clock(window: &AppWindow, now: NaiveDateTime, schedule: &ScheduleConfig) {
+    let next = expected_bulletin(now, &schedule.week, &schedule.exceptions);
+    window.set_clock(now.format("%H:%M").to_string().into());
+    window.set_next_bulletin(
+        next.map_or_else(
+            || "Beklenen bülten yok".into(),
+            |slot| {
+                let day = if slot.date == now.date() {
+                    String::new()
+                } else {
+                    format!("{} · ", slot.date.format("%d.%m"))
+                };
+                format!(
+                    "{day}{} {}",
+                    slot.bulletin.start.format("%H:%M"),
+                    slot.bulletin.name
+                )
+            },
+        )
+        .into(),
+    );
+}
+
+fn show_notice(window: &AppWindow, notice: Notice) {
+    log_failure(&notice.text);
+    let banner = banner(&notice);
+    let mut banners: Vec<_> = window.get_banners().iter().collect();
+    if !banners.iter().any(|item| item.text == banner.text) {
+        banners.insert(0, banner);
+        window.set_banners(model(banners));
+    }
+}
+
+fn log_failure(message: &str) {
+    let result = config_dir().and_then(|dir| {
+        fs::create_dir_all(&dir)?;
+        let mut log = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(dir.join("kaje.log"))?;
+        writeln!(
+            log,
+            "{} {message}",
+            SystemClock.now().format("%Y-%m-%d %H:%M:%S")
+        )
+    });
+    if let Err(error) = result {
+        eprintln!("{message}\nKaje günlüğüne yazılamadı: {error}");
+    }
+}

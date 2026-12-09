@@ -48,7 +48,10 @@ export component AppWindow inherits Window {
     in-out property <int> selected-row: -1;
     in property <[Suggestion]> suggestions: [];
     in property <[MixFinding]> mix-findings: [];
+    in property <[bool]> blocks-with-mix: [];
+    in property <int> mix-suggestion-count: -1;
     in property <bool> busy: false;
+    in-out property <bool> copied-feedback: false;
 
     // Sıralama yan panel / filtre / manuel KJ durumları
     in-out property <bool> side-panel-open: false;
@@ -145,7 +148,7 @@ export component AppWindow inherits Window {
                         return accept;
                     }
                 }
-                if (!root.side-panel-open && root.rows.length > 0) {
+                if (!root.busy && !root.side-panel-open && root.rows.length > 0) {
                     if (event.text == Key.UpArrow) {
                         root.selected-row = root.selected-row <= 0 ? 0 : root.selected-row - 1;
                         root.select-row(root.selected-row);
@@ -206,7 +209,10 @@ export component AppWindow inherits Window {
                     selected-row <=> root.selected-row;
                     suggestions: root.suggestions;
                     mix-findings: root.mix-findings;
+                    blocks-with-mix: root.blocks-with-mix;
+                    mix-suggestion-count: root.mix-suggestion-count;
                     busy: root.busy;
+                    copied-feedback <=> root.copied-feedback;
                     side-panel-open <=> root.side-panel-open;
                     all-blocks-open <=> root.all-blocks-open;
                     selected-suggestion <=> root.selected-suggestion;
