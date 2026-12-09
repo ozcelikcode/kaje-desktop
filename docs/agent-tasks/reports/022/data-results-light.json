@@ -1,0 +1,1276 @@
+{
+  "current-page": 1,
+  "dark": false,
+  "query": "sehit",
+  "results": [
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE ZİYARET",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "BAKAN, ANKARA'DA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİ VE GAZİLERLE BİR ARAYA GELDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "04 ŞUBAT 2026.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/04",
+      "date-label": "04 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "PENÇE-KİLİT BÖLGESİNDEN ACI HABER",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TERÖRLE MÜCADELE OPERASYONUNDA BİR ASKERİMİZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " DÜŞTÜ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "19 ANA HABER.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/03",
+      "date-label": "03 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİTLER",
+          "hit": true
+        },
+        {
+          "text": " İÇİN MEVLİT PROGRAMI DÜZENLENDİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TÜRKİYE GENELİNDE CAMİLERDE ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " MEHMETÇİKLER İÇİN DUA EDİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "03 ŞUBAT YURT.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/03",
+      "date-label": "03 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " YAKINLARINA İSTİHDAM ATAMASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "KURA TÖRENİYLE 342 ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " YAKINI VE GAZİ KAMU KURUMLARINA YERLEŞTİRİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "02 ŞUBAT 2026.docx",
+      "source-folder": "Yerel depo › 2026/ŞUBAT/02",
+      "date-label": "02 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "BAKANLIKTAN ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE DESTEK PAKETİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "EĞİTİM VE BARINMA DESTEKLERİ YENİ DÖNEMDE GENİŞLETİLEREK SÜRDÜRÜLECEK",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "01 ŞUBAT ANA HABER.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/01",
+      "date-label": "01 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "KAHRAMAN ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " SON YOLCULUĞUNA UĞURLANDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "MEMLEKETİ KAYSERİ'DE DÜZENLENEN TÖRENE BİNLERCE VATANDAŞ KATILDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "30 OCAK 2026.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/30",
+      "date-label": "30 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİTLİK",
+          "hit": true
+        },
+        {
+          "text": " ANITI YENİLEME ÇALIŞMASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ÇANAKKALE'DEKİ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " ABİDESİ ÇEVRESİNDE BAKIM TAMAMLANDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "28 OCAK YURT.docx",
+      "source-folder": "Yerel depo › 2026/OCAK/28",
+      "date-label": "28 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "15 TEMMUZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİTLERİ",
+          "hit": true
+        },
+        {
+          "text": " ANILDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ANMA PROGRAMINDA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE PLAKET TAKDİM EDİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "",
+      "source-name": "24 OCAK ARŞİV.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/24",
+      "date-label": "24 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE ZİYARET",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "BAKAN, ANKARA'DA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİ VE GAZİLERLE BİR ARAYA GELDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "23 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/23",
+      "date-label": "23 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "PENÇE-KİLİT BÖLGESİNDEN ACI HABER",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TERÖRLE MÜCADELE OPERASYONUNDA BİR ASKERİMİZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " DÜŞTÜ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "22 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/22",
+      "date-label": "22 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİTLER",
+          "hit": true
+        },
+        {
+          "text": " İÇİN MEVLİT PROGRAMI DÜZENLENDİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TÜRKİYE GENELİNDE CAMİLERDE ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " MEHMETÇİKLER İÇİN DUA EDİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "21 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/21",
+      "date-label": "21 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " YAKINLARINA İSTİHDAM ATAMASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "KURA TÖRENİYLE 342 ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " YAKINI VE GAZİ KAMU KURUMLARINA YERLEŞTİRİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "20 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/20",
+      "date-label": "20 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "BAKANLIKTAN ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE DESTEK PAKETİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "EĞİTİM VE BARINMA DESTEKLERİ YENİ DÖNEMDE GENİŞLETİLEREK SÜRDÜRÜLECEK",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "19 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/19",
+      "date-label": "19 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "KAHRAMAN ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " SON YOLCULUĞUNA UĞURLANDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "MEMLEKETİ KAYSERİ'DE DÜZENLENEN TÖRENE BİNLERCE VATANDAŞ KATILDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "18 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/18",
+      "date-label": "18 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİTLİK",
+          "hit": true
+        },
+        {
+          "text": " ANITI YENİLEME ÇALIŞMASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ÇANAKKALE'DEKİ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " ABİDESİ ÇEVRESİNDE BAKIM TAMAMLANDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "17 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/17",
+      "date-label": "17 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "15 TEMMUZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİTLERİ",
+          "hit": true
+        },
+        {
+          "text": " ANILDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ANMA PROGRAMINDA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE PLAKET TAKDİM EDİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "",
+      "source-name": "16 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/16",
+      "date-label": "16 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE ZİYARET",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "BAKAN, ANKARA'DA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİ VE GAZİLERLE BİR ARAYA GELDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "15 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/15",
+      "date-label": "15 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "PENÇE-KİLİT BÖLGESİNDEN ACI HABER",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TERÖRLE MÜCADELE OPERASYONUNDA BİR ASKERİMİZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " DÜŞTÜ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "14 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/14",
+      "date-label": "14 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİTLER",
+          "hit": true
+        },
+        {
+          "text": " İÇİN MEVLİT PROGRAMI DÜZENLENDİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TÜRKİYE GENELİNDE CAMİLERDE ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " MEHMETÇİKLER İÇİN DUA EDİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "13 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/13",
+      "date-label": "13 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " YAKINLARINA İSTİHDAM ATAMASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "KURA TÖRENİYLE 342 ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " YAKINI VE GAZİ KAMU KURUMLARINA YERLEŞTİRİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "12 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/12",
+      "date-label": "12 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "BAKANLIKTAN ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE DESTEK PAKETİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "EĞİTİM VE BARINMA DESTEKLERİ YENİ DÖNEMDE GENİŞLETİLEREK SÜRDÜRÜLECEK",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "11 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/11",
+      "date-label": "11 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "KAHRAMAN ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " SON YOLCULUĞUNA UĞURLANDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "MEMLEKETİ KAYSERİ'DE DÜZENLENEN TÖRENE BİNLERCE VATANDAŞ KATILDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "10 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/10",
+      "date-label": "10 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİTLİK",
+          "hit": true
+        },
+        {
+          "text": " ANITI YENİLEME ÇALIŞMASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ÇANAKKALE'DEKİ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " ABİDESİ ÇEVRESİNDE BAKIM TAMAMLANDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "09 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/09",
+      "date-label": "09 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "15 TEMMUZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİTLERİ",
+          "hit": true
+        },
+        {
+          "text": " ANILDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ANMA PROGRAMINDA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE PLAKET TAKDİM EDİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "",
+      "source-name": "08 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/08",
+      "date-label": "08 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE ZİYARET",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "BAKAN, ANKARA'DA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİ VE GAZİLERLE BİR ARAYA GELDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "07 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/07",
+      "date-label": "07 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "PENÇE-KİLİT BÖLGESİNDEN ACI HABER",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TERÖRLE MÜCADELE OPERASYONUNDA BİR ASKERİMİZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " DÜŞTÜ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "06 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/06",
+      "date-label": "06 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİTLER",
+          "hit": true
+        },
+        {
+          "text": " İÇİN MEVLİT PROGRAMI DÜZENLENDİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TÜRKİYE GENELİNDE CAMİLERDE ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " MEHMETÇİKLER İÇİN DUA EDİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "05 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/05",
+      "date-label": "05 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " YAKINLARINA İSTİHDAM ATAMASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "KURA TÖRENİYLE 342 ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " YAKINI VE GAZİ KAMU KURUMLARINA YERLEŞTİRİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "04 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/04",
+      "date-label": "04 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "BAKANLIKTAN ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE DESTEK PAKETİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "EĞİTİM VE BARINMA DESTEKLERİ YENİ DÖNEMDE GENİŞLETİLEREK SÜRDÜRÜLECEK",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "03 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/03",
+      "date-label": "03 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "KAHRAMAN ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " SON YOLCULUĞUNA UĞURLANDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "MEMLEKETİ KAYSERİ'DE DÜZENLENEN TÖRENE BİNLERCE VATANDAŞ KATILDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "02 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/02",
+      "date-label": "02 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİTLİK",
+          "hit": true
+        },
+        {
+          "text": " ANITI YENİLEME ÇALIŞMASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ÇANAKKALE'DEKİ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " ABİDESİ ÇEVRESİNDE BAKIM TAMAMLANDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "15 TEMMUZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİTLERİ",
+          "hit": true
+        },
+        {
+          "text": " ANILDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ANMA PROGRAMINDA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE PLAKET TAKDİM EDİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE ZİYARET",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "BAKAN, ANKARA'DA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİ VE GAZİLERLE BİR ARAYA GELDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "PENÇE-KİLİT BÖLGESİNDEN ACI HABER",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TERÖRLE MÜCADELE OPERASYONUNDA BİR ASKERİMİZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " DÜŞTÜ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİTLER",
+          "hit": true
+        },
+        {
+          "text": " İÇİN MEVLİT PROGRAMI DÜZENLENDİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TÜRKİYE GENELİNDE CAMİLERDE ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " MEHMETÇİKLER İÇİN DUA EDİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " YAKINLARINA İSTİHDAM ATAMASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "KURA TÖRENİYLE 342 ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " YAKINI VE GAZİ KAMU KURUMLARINA YERLEŞTİRİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "BAKANLIKTAN ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE DESTEK PAKETİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "EĞİTİM VE BARINMA DESTEKLERİ YENİ DÖNEMDE GENİŞLETİLEREK SÜRDÜRÜLECEK",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "KAHRAMAN ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " SON YOLCULUĞUNA UĞURLANDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "MEMLEKETİ KAYSERİ'DE DÜZENLENEN TÖRENE BİNLERCE VATANDAŞ KATILDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİTLİK",
+          "hit": true
+        },
+        {
+          "text": " ANITI YENİLEME ÇALIŞMASI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ÇANAKKALE'DEKİ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " ABİDESİ ÇEVRESİNDE BAKIM TAMAMLANDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "YURT",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "15 TEMMUZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİTLERİ",
+          "hit": true
+        },
+        {
+          "text": " ANILDI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ANMA PROGRAMINDA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE PLAKET TAKDİM EDİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİNE ZİYARET",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "BAKAN, ANKARA'DA ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " AİLELERİ VE GAZİLERLE BİR ARAYA GELDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "PENÇE-KİLİT BÖLGESİNDEN ACI HABER",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "TERÖRLE MÜCADELE OPERASYONUNDA BİR ASKERİMİZ ",
+          "hit": false
+        },
+        {
+          "text": "ŞEHİT",
+          "hit": true
+        },
+        {
+          "text": " DÜŞTÜ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "GÜNDEM",
+      "source-name": "01 OCAK BÜLTEN.docx",
+      "source-folder": "Ağ deposu › 2026/OCAK/01",
+      "date-label": "01 Ocak 2026"
+    }
+  ],
+  "result-label": "42 sonuç",
+  "selected-index": 2,
+  "index-summary": "12.480 KJ, 1.312 dosya. Son güncelleme 14:32",
+  "indexing": false,
+  "index-progress": -1.0,
+  "index-progress-label": "",
+  "index-warning": "",
+  "index-empty": false,
+  "toast": "",
+  "skipped-files": [],
+  "skipped-open": false
+}

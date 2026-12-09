@@ -1,0 +1,18 @@
+// Kaje Desktop — KJ Arama sayfası veri sözleşmesi (Rust tarafı görev 026'da bu tiplere bağlanır)
+
+export struct TextSpan {
+    text: string,
+    hit: bool,
+}
+
+export struct SearchHit {
+    upper-spans: [TextSpan],
+    lower-spans: [TextSpan],
+    has-lower: bool,
+    // "" olabilir
+    heading: string,
+    source-name: string,
+    // kök etiketi + göreli klasör, ör. "Ağ deposu › 2026/ŞUBAT/04"
+    source-folder: string,
+    date-label: string,
+}
