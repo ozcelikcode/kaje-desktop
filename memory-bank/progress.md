@@ -24,6 +24,7 @@
 - 2026-12-09 — **Faz 2 / 010 plan + beklenen + uyarı** (GPT 6.2 Sol high): model.rs (varsayılan 8 bülten, doğrulama, TOML), expected.rs (bitiş dakikası dahil), gate.rs (yalnız uyarı; slot_for_xml). 126 test. Müdür doğruladı.
 - 2026-12-09 — **Faz 2 / 011 dosya adı tanıma** (Opus 5.5 medium): filename.rs + recognize.rs; esnek bülten/tarih tanıma, 1-düzenleme benzerlik (≥5 harf), en uzun eşleşme önce, çelişki → Ambiguous, yılsız tarihte bugüne en yakın yıl. Yalnız sıralama dosyalarında bülten tanıma. Müdür doğruladı.
 - 2026-12-09 — **Faz 2 TAMAM** (müdür entegrasyonu): varsayılan alias'lara `OGLEN`, `ANA HABERE` eklendi; `schedule_defaults_integration` testi (varsayılan plan + tanıma + uyarı kapısı birlikte).
+- 2026-12-09 — **Faz 3 / 012 arayüz kabuğu** (Neon high, agy, task/012-ui): theme.slint token'ları, 10 bileşen, 5 sayfa + Gallery, açık/koyu. Müdür eleştirisi (headless slint-viewer görüntüleri) → 012-fix-1: eşleşme vurgusu sadeleşti, XML etiket bölünmesi giderildi, arama vurgu aralığı, örnek veri tutarlılığı. Müdür kendi görüntüleriyle doğruladı. Ekran görüntüsü: `slint-viewer --style fluent --screenshot X.png --size 1440x900 --component AppWindow --load-data d.json crates/kaje-app/ui/app.slint`.
 - Değerlendirme: GPT 6.2 Sol ve Opus ikisi de ilk denemede kabul ölçütlerini karşıladı; Hydrogen CI'da bir sürüm davranışını kaçırdı (küçük).
 
 ## Müdür kararları (golden açık noktaları, 2026-12-09)
