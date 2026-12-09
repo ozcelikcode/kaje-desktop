@@ -7,7 +7,9 @@ publish.workspace = true
 
 [dependencies]
 thiserror.workspace = true
+roxmltree.workspace = true
 unicode-normalization.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
