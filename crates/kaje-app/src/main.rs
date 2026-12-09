@@ -9,6 +9,7 @@ slint::include_modules!();
 mod actions;
 mod ranking_view;
 mod repo;
+mod search;
 mod state;
 
 #[cfg(test)]
@@ -20,7 +21,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .select()?;
     let window = AppWindow::new()?;
     let _clock = actions::bind(&window)?;
-    let _repository = repo::bind(&window)?;
+    let repository = repo::bind(&window)?;
+    let _search = search::bind(&window, repository.revealer())?;
     window.run()?;
     Ok(())
 }

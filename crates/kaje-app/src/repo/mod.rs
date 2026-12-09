@@ -125,6 +125,8 @@ enum Command {
     Retry,
     Refresh,
     ListTrash,
+    /// Arama sonucundan gelen dosyanın klasörünü açar ve dosyayı seçer.
+    Reveal(PathBuf),
 }
 
 struct RootState {
@@ -403,6 +405,7 @@ impl Repository {
             }
             Command::Refresh => self.refresh(),
             Command::ListTrash => self.list_trash(),
+            Command::Reveal(path) => self.reveal(&path),
         }
     }
 
@@ -694,6 +697,57 @@ impl Repository {
         }
     }
 
+    fn reveal(&mut self, path: &Path) -> Result<(), Error> {
+        let outside = Error::Invalid("Dosya hiçbir depo kökünün içinde değil.");
+        let index = self
+            .roots
+            .iter()
+            .enumerate()
+            .filter(|(_, root)| path.starts_with(&root.root.path))
+            .max_by_key(|(_, root)| root.root.path.components().count())
+            .map(|(index, _)| index)
+            .ok_or(outside)?;
+        if self.roots[index].problem.is_some() {
+            self.roots[index].probe();
+            if self.roots[index].problem.is_some() {
+                return Err(Error::Invalid(
+                    "Dosyanın bulunduğu depo köküne şu an erişilemiyor. Yeniden deneyin.",
+                ));
+            }
+        }
+        let folder = path
+            .parent()
+            .ok_or(Error::Invalid("Dosyanın klasörü bulunamadı."))?
+            .to_owned();
+        if self.root_index != Some(index) {
+            self.leave_selection()?;
+            self.activate_root(index)?;
+        }
+        self.check_folder(&folder)?;
+        let root = self.roots[index].root.path.clone();
+        let mut chain: Vec<PathBuf> = folder
+            .ancestors()
+            .take_while(|ancestor| ancestor.starts_with(&root))
+            .map(Path::to_owned)
+            .collect();
+        chain.reverse();
+        for ancestor in chain {
+            if let std::collections::btree_map::Entry::Vacant(slot) = self.folders.entry(ancestor) {
+                let children = directories(repo::list_dir(slot.key())?);
+                slot.insert(children);
+            }
+        }
+        self.navigate(folder)?;
+        let row = self
+            .entries
+            .iter()
+            .position(|(entry, _)| entry.path == path)
+            .ok_or(Error::Invalid(
+                "Dosya artık depoda bulunamadı. Arama indeksini yenileyin.",
+            ))?;
+        self.select(crate::ranking_view::slint_index(row), false)
+    }
+
     fn change_page(&mut self, active: bool) -> Result<(), Error> {
         if active != self.page_active {
             self.page_active = active;
@@ -765,13 +819,13 @@ fn directories(entries: impl IntoIterator<Item = Entry>) -> Vec<PathBuf> {
 }
 
 #[cfg(windows)]
-fn is_unc(path: &Path) -> bool {
+pub(crate) fn is_unc(path: &Path) -> bool {
     use std::path::{Component, Prefix};
     matches!(path.components().next(), Some(Component::Prefix(prefix))
         if matches!(prefix.kind(), Prefix::UNC(..) | Prefix::VerbatimUNC(..)))
 }
 
 #[cfg(not(windows))]
-fn is_unc(_: &Path) -> bool {
+pub(crate) fn is_unc(_: &Path) -> bool {
     false
 }
