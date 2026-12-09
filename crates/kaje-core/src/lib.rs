@@ -1,8 +1,10 @@
 //! Kaje Desktop uygulamasının çekirdek işlevleri.
 
 pub mod docx;
+pub mod docx_write;
 pub mod error;
 pub mod extract;
+pub mod lock;
 pub mod mixing;
 pub mod pipeline;
 pub mod ranking;

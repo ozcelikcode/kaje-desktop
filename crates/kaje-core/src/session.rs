@@ -6,8 +6,10 @@
 //! Manuel KJ'ler satırın normalize başlık anahtarına bağlıdır ve aynı sıralama dosyası
 //! yüklü kaldıkça korunur (D9).
 //! D20: karışan haber bulguları (`crate::mixing`) her hesapta üretilir; `Auto` bulgular
-//! bölünmüş olarak uygulanır, `Suggest` bulgular kullanıcı kararını bekler. Kararlar bulgu
-//! kimliğine (dosya adı + paragraf) bağlıdır ve o haber dosyası yüklü kaldıkça korunur.
+//! bölünmüş olarak uygulanır, `Suggest` bulgular kullanıcı kararını bekler. Kararlar
+//! [`MixKey`]'e (haber dosyasının oturum kimliği [`NewsId`] + bulgu kimliği) bağlıdır ve o
+//! haber dosyası yüklü kaldıkça korunur; farklı klasörlerden gelen aynı adlı iki dosya
+//! birbirinin kararını taşımaz (görev 018).
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -61,6 +63,33 @@ pub enum SessionError {
     MixFindingNotFound(MixFindingId),
     #[error("Bu bölme otomatik yapılmadı ya da zaten geri alındı: {0}")]
     NotAutoSplit(MixFindingId),
+    /// Aynı adlı birden çok haber dosyasında aynı bulgu var; [`MixKey`] ile seçilmeli.
+    #[error("Aynı adlı birden çok haber dosyasında bu bulgu var; dosya belirtilmeli: {0}")]
+    MixFindingAmbiguous(MixFindingId),
+}
+
+/// Haber dosyasının oturumdaki benzersiz kimliği; ekleme sırasıyla verilir, yeniden
+/// kullanılmaz. Aynı adlı iki dosya farklı kimlik taşır.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct NewsId(u64);
+
+impl fmt::Display for NewsId {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "haber-{}", self.0)
+    }
+}
+
+/// Karışma bulgusunun oturumdaki benzersiz anahtarı: haber dosyası + bulgu kimliği.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct MixKey {
+    pub news: NewsId,
+    pub id: MixFindingId,
+}
+
+impl fmt::Display for MixKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} ({})", self.id, self.news)
+    }
 }
 
 /// Oturum uyarıları; hiçbiri yüklemeyi engellemez.
@@ -183,14 +212,16 @@ pub enum MixStatus {
 /// `mix_findings` öğesi.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MixFindingView {
+    /// Karar metotlarına (`*_by_key`) verilecek benzersiz anahtar.
+    pub key: MixKey,
     pub finding: MixFinding,
     pub status: MixStatus,
     /// Bölme uygulandıysa güncel blok listesinde `(kalan haber, ayrılan haber)` indeksleri.
     pub blocks: Option<(usize, usize)>,
 }
 
-/// Bulgular ve uygulandıysa `(kalan blok, yeni blok)` indeksleri.
-type MixState = Vec<(MixFinding, Option<(usize, usize)>)>;
+/// Bulgular (anahtarıyla) ve uygulandıysa `(kalan blok, yeni blok)` indeksleri.
+type MixState = Vec<(MixKey, MixFinding, Option<(usize, usize)>)>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MixDecision {
@@ -218,6 +249,9 @@ pub struct RankingSession {
     clock: Box<dyn Clock + Send + Sync>,
     /// Seçim sırasıyla haber dosyaları (D5).
     news: Vec<(String, Document)>,
+    /// `news` ile aynı sırada oturum kimlikleri.
+    news_ids: Vec<NewsId>,
+    next_news_id: u64,
     news_warnings: Vec<Vec<ScheduleWarning>>,
     ranking: Option<RankingFile>,
     manual: BTreeMap<ManualKey, Vec<(String, String)>>,
@@ -226,7 +260,7 @@ pub struct RankingSession {
     output: BulletinOutput,
     no_slot: bool,
     /// D20 kullanıcı kararları.
-    mix_decisions: BTreeMap<MixFindingId, MixDecision>,
+    mix_decisions: BTreeMap<MixKey, MixDecision>,
     /// Son hesaplanan `Auto`/`Suggest` bulgular ve uygulandıysa blok yerleri.
     mix: MixState,
 }
@@ -236,6 +270,7 @@ impl RankingSession {
     pub fn new(settings: SessionSettings, clock: Box<dyn Clock + Send + Sync>) -> Self {
         let output = compute(
             &settings,
+            &[],
             &[],
             None,
             &BTreeMap::new(),
@@ -247,6 +282,8 @@ impl RankingSession {
             settings,
             clock,
             news: Vec::new(),
+            news_ids: Vec::new(),
+            next_news_id: 0,
             news_warnings: Vec::new(),
             ranking: None,
             manual: BTreeMap::new(),
@@ -271,13 +308,18 @@ impl RankingSession {
         self.recompute();
     }
 
-    pub fn add_news(&mut self, name: impl Into<String>, document: Document) {
+    /// Haber dosyasını ekler ve oturumdaki benzersiz kimliğini döndürür.
+    pub fn add_news(&mut self, name: impl Into<String>, document: Document) -> NewsId {
         let name = name.into();
         let today = self.clock.now().date();
         let date = recognize_date(&name, FileKind::News, today);
+        let id = NewsId(self.next_news_id);
+        self.next_news_id += 1;
         self.news_warnings.push(check_news_file(&date, today));
         self.news.push((name, document));
+        self.news_ids.push(id);
         self.news_changed();
+        id
     }
 
     pub fn remove_news(&mut self, index: usize) -> Result<(), SessionError> {
@@ -288,6 +330,7 @@ impl RankingSession {
             });
         }
         self.news.remove(index);
+        self.news_ids.remove(index);
         self.news_warnings.remove(index);
         self.news_changed();
         Ok(())
@@ -295,6 +338,7 @@ impl RankingSession {
 
     pub fn clear_news(&mut self) {
         self.news.clear();
+        self.news_ids.clear();
         self.news_warnings.clear();
         self.news_changed();
     }
@@ -302,6 +346,11 @@ impl RankingSession {
     /// Seçim sırasıyla haber dosyası adları.
     pub fn news_names(&self) -> Vec<&str> {
         self.news.iter().map(|(name, _)| name.as_str()).collect()
+    }
+
+    /// `news_names` ile aynı sırada oturum kimlikleri.
+    pub fn news_ids(&self) -> &[NewsId] {
+        &self.news_ids
     }
 
     /// Sıralama dosyasını yükler; asla reddetmez, uyarıları döndürür.
@@ -510,8 +559,8 @@ impl RankingSession {
     pub fn mix_findings(&self) -> Vec<MixFindingView> {
         self.mix
             .iter()
-            .filter_map(|(finding, blocks)| {
-                let status = match (self.mix_decisions.get(&finding.id), finding.level) {
+            .filter_map(|(key, finding, blocks)| {
+                let status = match (self.mix_decisions.get(key), finding.level) {
                     (Some(MixDecision::Rejected), _) => return None,
                     (Some(MixDecision::Undone), _) => MixStatus::Undone,
                     (Some(MixDecision::Applied), _) => MixStatus::Applied,
@@ -519,6 +568,7 @@ impl RankingSession {
                     (None, _) => MixStatus::Pending,
                 };
                 Some(MixFindingView {
+                    key: key.clone(),
                     finding: finding.clone(),
                     status,
                     blocks: *blocks,
@@ -528,46 +578,85 @@ impl RankingSession {
     }
 
     /// Öneriyi (ya da geri alınmış otomatik bölmeyi) uygular: blok bölünür, eşleştirme ve
-    /// XML yeniden hesaplanır.
+    /// XML yeniden hesaplanır. Aynı adlı birden çok dosyada aynı bulgu varsa
+    /// [`SessionError::MixFindingAmbiguous`] döner; [`Self::apply_split_by_key`] kullanılmalı.
     pub fn apply_split(&mut self, id: &MixFindingId) -> Result<(), SessionError> {
-        self.mix_finding(id)?;
-        self.decide(id, MixDecision::Applied);
+        let key = self.unique_key(id)?;
+        self.apply_split_by_key(&key)
+    }
+
+    pub fn apply_split_by_key(&mut self, key: &MixKey) -> Result<(), SessionError> {
+        self.mix_finding(key)?;
+        self.decide(key, MixDecision::Applied);
         Ok(())
     }
 
     /// Öneriyi reddeder ("Birleşik bırak"); bulgu bir daha gösterilmez. Uygulanmış bir
     /// bölme için de geçerlidir: blok birleşik kalır.
     pub fn reject_split(&mut self, id: &MixFindingId) -> Result<(), SessionError> {
-        self.mix_finding(id)?;
-        self.decide(id, MixDecision::Rejected);
+        let key = self.unique_key(id)?;
+        self.reject_split_by_key(&key)
+    }
+
+    pub fn reject_split_by_key(&mut self, key: &MixKey) -> Result<(), SessionError> {
+        self.mix_finding(key)?;
+        self.decide(key, MixDecision::Rejected);
         Ok(())
     }
 
     /// Otomatik bölmeyi geri alır; blok yeniden birleşir.
     pub fn undo_auto_split(&mut self, id: &MixFindingId) -> Result<(), SessionError> {
-        let finding = self.mix_finding(id)?;
+        let key = self.unique_key(id)?;
+        self.undo_auto_split_by_key(&key)
+    }
+
+    pub fn undo_auto_split_by_key(&mut self, key: &MixKey) -> Result<(), SessionError> {
+        let finding = self.mix_finding(key)?;
         let applied_auto = finding.level == MixLevel::Auto
             && !matches!(
-                self.mix_decisions.get(id),
+                self.mix_decisions.get(key),
                 Some(MixDecision::Undone | MixDecision::Rejected)
             );
         if !applied_auto {
-            return Err(SessionError::NotAutoSplit(id.clone()));
+            return Err(SessionError::NotAutoSplit(key.id.clone()));
         }
-        self.decide(id, MixDecision::Undone);
+        self.decide(key, MixDecision::Undone);
         Ok(())
     }
 
-    fn mix_finding(&self, id: &MixFindingId) -> Result<&MixFinding, SessionError> {
-        self.mix
+    /// Eski (dosya adına bağlı) kimliği tek bir anahtara çözer. Reddedilmiş (gösterilmeyen)
+    /// bulgular, gösterilen bir eşleşme varsa hesaba katılmaz.
+    fn unique_key(&self, id: &MixFindingId) -> Result<MixKey, SessionError> {
+        let matching: Vec<&MixKey> = self
+            .mix
             .iter()
-            .map(|(finding, _)| finding)
-            .find(|finding| &finding.id == id)
-            .ok_or_else(|| SessionError::MixFindingNotFound(id.clone()))
+            .map(|(key, ..)| key)
+            .filter(|key| &key.id == id)
+            .collect();
+        let shown: Vec<&MixKey> = matching
+            .iter()
+            .copied()
+            .filter(|key| self.mix_decisions.get(*key) != Some(&MixDecision::Rejected))
+            .collect();
+        let candidates = if shown.is_empty() { matching } else { shown };
+        let mut keys = candidates.into_iter();
+        match (keys.next(), keys.next()) {
+            (Some(key), None) => Ok(key.clone()),
+            (None, _) => Err(SessionError::MixFindingNotFound(id.clone())),
+            (Some(_), Some(_)) => Err(SessionError::MixFindingAmbiguous(id.clone())),
+        }
     }
 
-    fn decide(&mut self, id: &MixFindingId, decision: MixDecision) {
-        if self.mix_decisions.insert(id.clone(), decision) != Some(decision) {
+    fn mix_finding(&self, key: &MixKey) -> Result<&MixFinding, SessionError> {
+        self.mix
+            .iter()
+            .find(|(candidate, ..)| candidate == key)
+            .map(|(_, finding, _)| finding)
+            .ok_or_else(|| SessionError::MixFindingNotFound(key.id.clone()))
+    }
+
+    fn decide(&mut self, key: &MixKey, decision: MixDecision) {
+        if self.mix_decisions.insert(key.clone(), decision) != Some(decision) {
             // Blok indeksleri değişir; seçimler geçersizdir, manuel KJ'ler kalır (D9).
             self.picks.clear();
             self.recompute();
@@ -603,9 +692,9 @@ impl RankingSession {
         // Blok indeksleri değiştiği için seçimler geçersizdir; manuel KJ'ler kalır (D9).
         self.picks.clear();
         // D20 kararları yalnız yüklü kalan dosyalar için korunur.
-        let loaded: BTreeSet<&str> = self.news.iter().map(|(name, _)| name.as_str()).collect();
+        let loaded: BTreeSet<NewsId> = self.news_ids.iter().copied().collect();
         self.mix_decisions
-            .retain(|id, _| loaded.contains(id.source.as_str()));
+            .retain(|key, _| loaded.contains(&key.news));
         self.recompute();
     }
 
@@ -613,6 +702,7 @@ impl RankingSession {
         let (output, no_slot, mix) = compute(
             &self.settings,
             &self.news,
+            &self.news_ids,
             self.ranking.as_ref(),
             &self.manual,
             &self.picks,
@@ -753,34 +843,45 @@ fn xml_header(settings: &SessionSettings, ranking: Option<&RankingFile>) -> (Xml
 fn compute(
     settings: &SessionSettings,
     news: &[(String, Document)],
+    news_ids: &[NewsId],
     ranking: Option<&RankingFile>,
     manual: &BTreeMap<ManualKey, Vec<(String, String)>>,
     picks: &BTreeMap<usize, usize>,
-    mix_decisions: &BTreeMap<MixFindingId, MixDecision>,
+    mix_decisions: &BTreeMap<MixKey, MixDecision>,
 ) -> (BulletinOutput, bool, MixState) {
     let (orders, headers) =
         ranking.map_or_else(Default::default, |ranking| ranking_rows(&ranking.document));
     let extract = extract_many(news);
-    let findings: Vec<MixFinding> = detect_mixing(news, &extract, &headers)
+    let findings: Vec<(MixKey, MixFinding)> = detect_mixing(news, &extract, &headers)
         .into_iter()
         .filter(|finding| finding.level != MixLevel::None)
+        .filter_map(|finding| {
+            let doc_index = extract.layouts.get(finding.block_index)?.doc_index;
+            let key = MixKey {
+                news: *news_ids.get(doc_index)?,
+                id: finding.id.clone(),
+            };
+            Some((key, finding))
+        })
         .collect();
-    let applied: Vec<&MixFinding> = findings
+    let applied: Vec<(&MixKey, &MixFinding)> = findings
         .iter()
-        .filter(|finding| match mix_decisions.get(&finding.id) {
+        .filter(|(key, finding)| match mix_decisions.get(key) {
             Some(decision) => *decision == MixDecision::Applied,
             None => finding.level == MixLevel::Auto,
         })
+        .map(|(key, finding)| (key, finding))
         .collect();
-    let (extract, placements) = apply_splits(extract, &applied);
+    let applied_findings: Vec<&MixFinding> = applied.iter().map(|(_, finding)| *finding).collect();
+    let (extract, placements) = apply_splits(extract, &applied_findings);
     let mix = findings
         .iter()
-        .map(|finding| {
+        .map(|(key, finding)| {
             let blocks = applied
                 .iter()
-                .position(|applied| applied.id == finding.id)
+                .position(|(applied, _)| *applied == key)
                 .and_then(|index| placements[index]);
-            (finding.clone(), blocks)
+            (key.clone(), finding.clone(), blocks)
         })
         .collect();
     let candidates = match_candidates(&extract);
