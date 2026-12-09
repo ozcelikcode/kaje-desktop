@@ -1,6 +1,6 @@
 # Active Context
 
-> 2026-12-09: Faz 0'ın 0.1 ve 0.3 görevleri tamamlandı. Sıradaki: 0.2 CI (Hydrogen) + Faz 1 (1.1 metin yardımcıları Opus ∥ 1.2 DOCX okuyucu GPT 6.2).
+> 2026-12-09: Faz 0 tamam. Faz 1: 1.1 text, 1.2 docx, 1.3 extract, 1.4 ranking tamam. Sıradaki: 1.5 XML + 1.6 sentetik fixture'lar + 1.7 golden koşucusu.
 
 ## Şu anki odak (2026-12-09)
 Proje iskeleti kuruldu: AGENTS.md, memory-bank, ADR-0001, eski kaynak `legacy/web/` altında. Henüz Rust kodu yok.
@@ -21,6 +21,13 @@ Proje iskeleti kuruldu: AGENTS.md, memory-bank, ADR-0001, eski kaynak `legacy/we
 - Örnek sıralama `04-SUBAT-SIRALAMA.docx` bülten saati içermiyor (sadece tarih). → Kullanıcıya sorulacak: bu tür adlar gerçek kullanımda var mı?
 - yanlis-cikti.xml `<NEWS>/<NO>` büyük harf etiket kullanıyor; güncel kaje.js `<news>/<no>` küçük harf üretiyor. Hedef sistemin hangisini beklediği doğrulanacak.
 
+## Teknik borç (Faz 1 içinde kapatılacak)
+- `docx.rs`: yalnız U+0085 (NEL) içeren paragraf `trim()` ile atılıyor; JS/mammoth korur → `text::js_trim` kullanılmalı (007 raporu).
+- Golden'da boş KJ / eksik `***` gerçek örneği yok → 1.6 sentetik fixture'lar gerekli. KJ uzunluk eşiği (>5) golden'da yakalanmıyor (006 raporu).
+- port-notes §3.2 başlıksız blok KJ devralma ve `EDİTÖR:` ayrıntıları 006 raporunda; port-notes'a işlenecek.
+- Eksik `***` kurtarma uyarısı arayüzde gösterilmeli mi? (Faz 4 kararı.)
+
 ## Açık sorular
+- Japonya KJ'si (04 Şubat, `***` eksik → FAS bloğuna karışıyor): kullanıcı cevabı bekleniyor.
 - XML çıktı dosyasının Windows'taki varsayılan konumu?
 - Doğru (beklenen) XML örnekleri.

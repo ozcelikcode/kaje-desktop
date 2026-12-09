@@ -15,6 +15,8 @@
 - 2026-12-09 — **Faz 0 / 005 CI** (Hydrogen high, agy): `.github/workflows/ci.yml` (windows+macos: fmt, clippy, test; Windows release exe artifact). Müdür düzeltmesi: `rustup show` → `rustup toolchain install` (rustup ≥1.28 otomatik kurmuyor). Action sürümleri gh api ile doğrulandı. İlk gerçek koşu push sonrası kontrol edilecek.
 - 2026-12-09 — **Faz 1 / 003 metin yardımcıları** (Opus 5.5 medium, worktree task/003-text): `text.rs` — 567 golden vaka 0 fark, 43 birim test; `tr_upper` (yeni). Müdür doğruladı.
 - 2026-12-09 — **Faz 1 / 004 DOCX okuyucu** (GPT 6.2 Sol high, worktree task/004-docx): `docx.rs` (zip 9.9.0 + roxmltree 0.21.2) — 7 örnekte 654 paragraf mammoth golden ile 0 fark; 64 MiB / 1M düğüm sınırı. Müdür doğruladı.
+- 2026-12-09 — **Faz 1 / 006 KJ çıkarma** (Opus 5.5 medium, task/006-extract): `extract.rs` — 7 golden 0 fark (04 Şubat 23 blok/64 KJ), 20 birim test; D5 seçim sırası, D8 birleşik boş KJ sınıfları, `headless_kj_groups`. Müdür doğruladı.
+- 2026-12-09 — **Faz 1 / 007 sıralama eşleştirme** (GPT 6.2 Sol high, task/007-ranking): `ranking.rs` — 04 Şubat 23/23 satır golden ile tam eşit (skorlar bit düzeyinde), D16 uygulandı (`duplicate_of`). Müdür doğruladı.
 - Değerlendirme: GPT 6.2 Sol ve Opus ikisi de ilk denemede kabul ölçütlerini karşıladı; Hydrogen CI'da bir sürüm davranışını kaçırdı (küçük).
 
 ## Müdür kararları (golden açık noktaları, 2026-12-09)
