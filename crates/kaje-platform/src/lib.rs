@@ -1,5 +1,10 @@
 //! İşletim sistemine bağlı Kaje Desktop işlevleri.
 
+mod settings;
+pub use settings::{
+    Settings, SettingsError, TagCaseSetting, config_dir, default_output_path, write_atomic,
+};
+
 /// Geçerli kullanıcının adını işletim sisteminin ortam değişkeninden okur.
 pub fn current_user_display_name() -> Option<String> {
     let variable = if cfg!(windows) { "USERNAME" } else { "USER" };
@@ -7,7 +12,7 @@ pub fn current_user_display_name() -> Option<String> {
 }
 
 #[cfg(test)]
-mod tests {
+mod user_tests {
     use super::current_user_display_name;
 
     #[test]
@@ -18,3 +23,6 @@ mod tests {
         assert_eq!(current_user_display_name(), expected);
     }
 }
+
+#[cfg(test)]
+mod tests;

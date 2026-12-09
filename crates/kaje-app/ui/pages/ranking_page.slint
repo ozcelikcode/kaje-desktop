@@ -40,6 +40,8 @@ export component RankingPage inherits Rectangle {
     in-out property <int> selected-row: -1;
     in property <[Suggestion]> suggestions: [];
     in property <[MixFinding]> mix-findings: [];
+    in property <[bool]> blocks-with-mix: [];
+    in property <int> mix-suggestion-count: -1;
     in property <bool> busy: false;
 
     // ── Arayüz etkileşim durumları (yan panel, filtre, manuel KJ taslağı) ─
@@ -125,8 +127,10 @@ export component RankingPage inherits Rectangle {
         || (root.mix-findings.length > 15 && root.mix-findings[15].block-index == idx)
     }
 
-    private property <int> mix-suggest-count: root.count-mix-level(root.mix-findings, "suggest");
-    private property <int> mix-auto-count: root.count-mix-level(root.mix-findings, "auto");
+    private property <int> mix-suggest-count: root.mix-suggestion-count >= 0
+        ? root.mix-suggestion-count
+        : root.count-mix-level(root.mix-findings, "suggest");
+    private property <int> mix-auto-count: root.mix-findings.length - root.mix-suggest-count;
     private property <int> first-mix-block-index: root.mix-findings.length > 0
         ? root.mix-findings[0].block-index
         : -1;
@@ -355,7 +359,6 @@ export component RankingPage inherits Rectangle {
                 }
                 if (event.modifiers.shift && (event.text == "c" || event.text == "C")) {
                     if (root.xml-text != "" && !root.busy) {
-                        root.copied-feedback = true;
                         root.copy-xml();
                     }
                     return accept;
@@ -366,15 +369,15 @@ export component RankingPage inherits Rectangle {
                 return accept;
             }
             if (!root.show-side-panel) {
-                if (event.text == Key.UpArrow && root.rows.length > 0) {
+                if (!root.busy && event.text == Key.UpArrow && root.rows.length > 0) {
                     root.move-selection(-1);
                     return accept;
                 }
-                if (event.text == Key.DownArrow && root.rows.length > 0) {
+                if (!root.busy && event.text == Key.DownArrow && root.rows.length > 0) {
                     root.move-selection(1);
                     return accept;
                 }
-                if (event.text == Key.Return && root.rows.length > 0) {
+                if (!root.busy && event.text == Key.Return && root.rows.length > 0) {
                     root.open-selected-panel();
                     return accept;
                 }
@@ -622,7 +625,7 @@ export component RankingPage inherits Rectangle {
 
                                     Text {
                                         horizontal-stretch: 1;
-                                        text: "Word (.docx) veya metin (.txt)";
+                                        text: "Word (.docx)";
                                         color: Theme.text-muted;
                                         font-size: Theme.font-caption;
                                         vertical-alignment: center;
@@ -927,7 +930,7 @@ export component RankingPage inherits Rectangle {
                                         }
 
                                         // Karışan haber (D20) satır içi şeridi — modal yok
-                                        if root.block-has-mix(idx) : VerticalLayout {
+                                        if (idx < root.blocks-with-mix.length ? root.blocks-with-mix[idx] : root.block-has-mix(idx)) : VerticalLayout {
                                             spacing: 0px;
 
                                             for finding in root.mix-findings : VerticalLayout {
@@ -1293,7 +1296,7 @@ export component RankingPage inherits Rectangle {
 
                                     Text {
                                         horizontal-stretch: 1;
-                                        text: "Bülten sıralama belgesi (.docx veya .txt)";
+                                        text: "Bülten sıralama belgesi (.docx)";
                                         color: Theme.text-muted;
                                         font-size: Theme.font-caption;
                                         vertical-alignment: center;
@@ -1313,6 +1316,7 @@ export component RankingPage inherits Rectangle {
                                         min-width: 0px;
                                         leading-icon: "search";
                                         placeholder: "Satır ara...";
+                                        enabled: !root.busy;
                                         text <=> root.row-search-query;
                                         edited(q) => {
                                             root.search-rows(q);
@@ -1342,7 +1346,7 @@ export component RankingPage inherits Rectangle {
 
                                         filter-focus := FocusScope {
                                             key-pressed(event) => {
-                                                if (event.text == Key.Return || event.text == " ") {
+                                                if (!root.busy && (event.text == Key.Return || event.text == " ")) {
                                                     root.only-missing = !root.only-missing;
                                                     root.toggle-only-missing(root.only-missing);
                                                     return accept;
@@ -1352,6 +1356,7 @@ export component RankingPage inherits Rectangle {
                                         }
 
                                         filter-touch := TouchArea {
+                                            enabled: !root.busy;
                                             mouse-cursor: pointer;
                                             clicked => {
                                                 filter-focus.focus();
@@ -1435,6 +1440,7 @@ export component RankingPage inherits Rectangle {
                             if root.rows.length > 0 : ListView {
                                 vertical-stretch: 1;
                                 for row[idx] in root.rows : ListRow {
+                                    interactive: !root.busy;
                                     selected: root.selected-row == idx;
                                     status: row.quality == "missing"
                                         ? "danger"
@@ -1775,7 +1781,6 @@ export component RankingPage inherits Rectangle {
                                         variant: "primary";
                                         enabled: root.xml-text != "" && !root.busy;
                                         clicked => {
-                                            root.copied-feedback = true;
                                             root.copy-xml();
                                         }
                                     }
@@ -2499,6 +2504,7 @@ export component RankingPage inherits Rectangle {
                                         min-width: 0px;
                                         leading-icon: "search";
                                         placeholder: "Blok başlığı veya KJ ara...";
+                                            enabled: !root.busy;
                                         text <=> root.block-filter-query;
                                         edited(q) => {
                                             root.filter-blocks(q);
