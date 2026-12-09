@@ -1,0 +1,149 @@
+{
+  "current-page": 1,
+  "dark": true,
+  "query": "ekonomi",
+  "results": [
+    {
+      "upper-spans": [
+        {
+          "text": "EKONOMİ",
+          "hit": true
+        },
+        {
+          "text": " YÖNETİMİNDEN ENFLASYON MESAJI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "FİYAT İSTİKRARI VE MALİ DİSİPLİN KARARLILIKLA SÜRDÜRÜLECEK",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "EKONOMİ",
+      "source-name": "04 ŞUBAT YEREL.docx",
+      "source-folder": "Yerel depo › 2026/ŞUBAT/04",
+      "date-label": "04 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "KÜRESEL ",
+          "hit": false
+        },
+        {
+          "text": "EKONOMİ",
+          "hit": true
+        },
+        {
+          "text": " PİYASALARINDA SON DURUM",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "AVRUPA VE ASYA BORSALARINDA HAFTANIN İLK İŞLEM GÜNÜNDE POZİTİF SEYİR",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "EKONOMİ",
+      "source-name": "03 ŞUBAT PİYASA.docx",
+      "source-folder": "Yerel depo › 2026/ŞUBAT/03",
+      "date-label": "03 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "SANAYİ ÜRETİMİ VE ",
+          "hit": false
+        },
+        {
+          "text": "EKONOMİ",
+          "hit": true
+        },
+        {
+          "text": " VERİLERİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "İMALAT SANAYİİNDE KAPASİTE KULLANIM ORANI YÜZDE 76,4 OLARAK GERÇEKLEŞTİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "EKONOMİ",
+      "source-name": "02 ŞUBAT EKONOMİ.docx",
+      "source-folder": "Yerel depo › 2026/ŞUBAT/02",
+      "date-label": "02 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "İHRACATÇILARA YENİ FİNANSMAN DESTEĞİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "REESKONT KREDİ LİMİTLERİ ",
+          "hit": false
+        },
+        {
+          "text": "EKONOMİ",
+          "hit": true
+        },
+        {
+          "text": " KOORDİNASYON KURULUNDA GÜNCELLENDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "ANKARA",
+      "source-name": "01 ŞUBAT ANKARA.docx",
+      "source-folder": "Yerel depo › 2026/ŞUBAT/01",
+      "date-label": "01 Şubat 2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "TARIM VE GIDA ",
+          "hit": false
+        },
+        {
+          "text": "EKONOMİ",
+          "hit": true
+        },
+        {
+          "text": " RAPORU",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "SERA ÜRETİMİNDE YENİ DESTEK MODELİ BU AY DEVREYE ALINIYOR",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "EKONOMİ",
+      "source-name": "29 OCAK YEREL.docx",
+      "source-folder": "Yerel depo › 2026/OCAK/29",
+      "date-label": "29 Ocak 2026"
+    }
+  ],
+  "result-label": "14 sonuç",
+  "selected-index": 0,
+  "index-summary": "4.120 KJ, 386 dosya. Son güncelleme 14:32",
+  "indexing": false,
+  "index-progress": -1.0,
+  "index-progress-label": "",
+  "index-warning": "\\\\sunucu\\paylasim erişilemedi; yalnız yerel depo arandı.",
+  "index-empty": false,
+  "toast": "",
+  "skipped-files": [],
+  "skipped-open": false
+}

@@ -1,242 +1,838 @@
-// Kaje Desktop — KJ Arama sayfası (odakta arama kutusu, anlık sonuçlar, tek tıkla kopyalama)
+// Kaje Desktop — KJ Arama sayfası (gerçek durumlar, veri sözleşmesi, klavye öncelikli kopyalama)
 
-import { ListView } from "std-widgets.slint";
+import { ListView, ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
+import { Icon } from "../components/icons.slint";
 import { Button } from "../components/button.slint";
 import { TextInput } from "../components/text_input.slint";
-import { ListRow } from "../components/list_row.slint";
+import { Banner } from "../components/banner.slint";
 import { EmptyState } from "../components/empty_state.slint";
+import { TextSpan, SearchHit } from "search_types.slint";
 
-struct SearchResultItem {
-    upper: string,
-    lower-prefix: string,
-    lower-match: string,
-    lower-suffix: string,
-    source-file: string,
-    date-label: string,
+export { TextSpan, SearchHit }
+
+// Vurgulu satır içi metin: uzun KJ satırlarını kelime sınırında kaydırır, kırpma yapmaz.
+component HighlightedSpans inherits Rectangle {
+    in property <[TextSpan]> spans: [];
+    in property <bool> strong: false;
+
+    background: transparent;
+    vertical-stretch: 0;
+    min-height: strong-text.visible ? strong-text.preferred-height : regular-text.preferred-height;
+    preferred-height: self.min-height;
+
+    strong-text := StyledText {
+        visible: root.strong;
+        width: parent.width;
+        default-font-size: Theme.font-body;
+        default-color: Theme.text;
+        text: @markdown(
+            "**"
+            "<font color='\{root.spans[0].hit ? Theme.accent : Theme.text}'>\{root.spans[0].text}</font>"
+            "<font color='\{root.spans[1].hit ? Theme.accent : Theme.text}'>\{root.spans[1].text}</font>"
+            "<font color='\{root.spans[2].hit ? Theme.accent : Theme.text}'>\{root.spans[2].text}</font>"
+            "<font color='\{root.spans[3].hit ? Theme.accent : Theme.text}'>\{root.spans[3].text}</font>"
+            "<font color='\{root.spans[4].hit ? Theme.accent : Theme.text}'>\{root.spans[4].text}</font>"
+            "<font color='\{root.spans[5].hit ? Theme.accent : Theme.text}'>\{root.spans[5].text}</font>"
+            "<font color='\{root.spans[6].hit ? Theme.accent : Theme.text}'>\{root.spans[6].text}</font>"
+            "<font color='\{root.spans[7].hit ? Theme.accent : Theme.text}'>\{root.spans[7].text}</font>"
+            "<font color='\{root.spans[8].hit ? Theme.accent : Theme.text}'>\{root.spans[8].text}</font>"
+            "<font color='\{root.spans[9].hit ? Theme.accent : Theme.text}'>\{root.spans[9].text}</font>"
+            "<font color='\{root.spans[10].hit ? Theme.accent : Theme.text}'>\{root.spans[10].text}</font>"
+            "<font color='\{root.spans[11].hit ? Theme.accent : Theme.text}'>\{root.spans[11].text}</font>"
+            "<font color='\{root.spans[12].hit ? Theme.accent : Theme.text}'>\{root.spans[12].text}</font>"
+            "<font color='\{root.spans[13].hit ? Theme.accent : Theme.text}'>\{root.spans[13].text}</font>"
+            "<font color='\{root.spans[14].hit ? Theme.accent : Theme.text}'>\{root.spans[14].text}</font>"
+            "<font color='\{root.spans[15].hit ? Theme.accent : Theme.text}'>\{root.spans[15].text}</font>"
+            "<font color='\{root.spans[16].hit ? Theme.accent : Theme.text}'>\{root.spans[16].text}</font>"
+            "<font color='\{root.spans[17].hit ? Theme.accent : Theme.text}'>\{root.spans[17].text}</font>"
+            "<font color='\{root.spans[18].hit ? Theme.accent : Theme.text}'>\{root.spans[18].text}</font>"
+            "<font color='\{root.spans[19].hit ? Theme.accent : Theme.text}'>\{root.spans[19].text}</font>"
+            "**"
+        );
+    }
+
+    regular-text := StyledText {
+        visible: !root.strong;
+        width: parent.width;
+        default-font-size: Theme.font-body;
+        default-color: Theme.text;
+        text: @markdown(
+            "<font color='\{root.spans[0].hit ? Theme.accent : Theme.text}'>**\{root.spans[0].hit ? root.spans[0].text : ""}**\{root.spans[0].hit ? "" : root.spans[0].text}</font>"
+            "<font color='\{root.spans[1].hit ? Theme.accent : Theme.text}'>**\{root.spans[1].hit ? root.spans[1].text : ""}**\{root.spans[1].hit ? "" : root.spans[1].text}</font>"
+            "<font color='\{root.spans[2].hit ? Theme.accent : Theme.text}'>**\{root.spans[2].hit ? root.spans[2].text : ""}**\{root.spans[2].hit ? "" : root.spans[2].text}</font>"
+            "<font color='\{root.spans[3].hit ? Theme.accent : Theme.text}'>**\{root.spans[3].hit ? root.spans[3].text : ""}**\{root.spans[3].hit ? "" : root.spans[3].text}</font>"
+            "<font color='\{root.spans[4].hit ? Theme.accent : Theme.text}'>**\{root.spans[4].hit ? root.spans[4].text : ""}**\{root.spans[4].hit ? "" : root.spans[4].text}</font>"
+            "<font color='\{root.spans[5].hit ? Theme.accent : Theme.text}'>**\{root.spans[5].hit ? root.spans[5].text : ""}**\{root.spans[5].hit ? "" : root.spans[5].text}</font>"
+            "<font color='\{root.spans[6].hit ? Theme.accent : Theme.text}'>**\{root.spans[6].hit ? root.spans[6].text : ""}**\{root.spans[6].hit ? "" : root.spans[6].text}</font>"
+            "<font color='\{root.spans[7].hit ? Theme.accent : Theme.text}'>**\{root.spans[7].hit ? root.spans[7].text : ""}**\{root.spans[7].hit ? "" : root.spans[7].text}</font>"
+            "<font color='\{root.spans[8].hit ? Theme.accent : Theme.text}'>**\{root.spans[8].hit ? root.spans[8].text : ""}**\{root.spans[8].hit ? "" : root.spans[8].text}</font>"
+            "<font color='\{root.spans[9].hit ? Theme.accent : Theme.text}'>**\{root.spans[9].hit ? root.spans[9].text : ""}**\{root.spans[9].hit ? "" : root.spans[9].text}</font>"
+            "<font color='\{root.spans[10].hit ? Theme.accent : Theme.text}'>**\{root.spans[10].hit ? root.spans[10].text : ""}**\{root.spans[10].hit ? "" : root.spans[10].text}</font>"
+            "<font color='\{root.spans[11].hit ? Theme.accent : Theme.text}'>**\{root.spans[11].hit ? root.spans[11].text : ""}**\{root.spans[11].hit ? "" : root.spans[11].text}</font>"
+            "<font color='\{root.spans[12].hit ? Theme.accent : Theme.text}'>**\{root.spans[12].hit ? root.spans[12].text : ""}**\{root.spans[12].hit ? "" : root.spans[12].text}</font>"
+            "<font color='\{root.spans[13].hit ? Theme.accent : Theme.text}'>**\{root.spans[13].hit ? root.spans[13].text : ""}**\{root.spans[13].hit ? "" : root.spans[13].text}</font>"
+            "<font color='\{root.spans[14].hit ? Theme.accent : Theme.text}'>**\{root.spans[14].hit ? root.spans[14].text : ""}**\{root.spans[14].hit ? "" : root.spans[14].text}</font>"
+            "<font color='\{root.spans[15].hit ? Theme.accent : Theme.text}'>**\{root.spans[15].hit ? root.spans[15].text : ""}**\{root.spans[15].hit ? "" : root.spans[15].text}</font>"
+            "<font color='\{root.spans[16].hit ? Theme.accent : Theme.text}'>**\{root.spans[16].hit ? root.spans[16].text : ""}**\{root.spans[16].hit ? "" : root.spans[16].text}</font>"
+            "<font color='\{root.spans[17].hit ? Theme.accent : Theme.text}'>**\{root.spans[17].hit ? root.spans[17].text : ""}**\{root.spans[17].hit ? "" : root.spans[17].text}</font>"
+            "<font color='\{root.spans[18].hit ? Theme.accent : Theme.text}'>**\{root.spans[18].hit ? root.spans[18].text : ""}**\{root.spans[18].hit ? "" : root.spans[18].text}</font>"
+            "<font color='\{root.spans[19].hit ? Theme.accent : Theme.text}'>**\{root.spans[19].hit ? root.spans[19].text : ""}**\{root.spans[19].hit ? "" : root.spans[19].text}</font>"
+        );
+    }
+}
+
+// Tek arama sonucu satırı (kart değil, 1 px alt ayraçlı düz liste satırı)
+component SearchResultRow inherits Rectangle {
+    in property <SearchHit> item;
+    in property <bool> selected: false;
+
+    callback select-row;
+    callback copy-upper;
+    callback copy-lower;
+    callback copy-both;
+    callback open-source;
+
+    private property <bool> lower-hovered: false;
+    private property <bool> lower-focused: false;
+    private property <bool> both-hovered: false;
+    private property <bool> both-focused: false;
+    private property <bool> any-action-hovered:
+        btn-upper.is-hovered
+        || root.lower-hovered
+        || root.both-hovered
+        || btn-open.is-hovered;
+    private property <bool> any-action-focused:
+        btn-upper.is-focused
+        || root.lower-focused
+        || root.both-focused
+        || btn-open.is-focused;
+    private property <bool> hovered: row-touch.has-hover || root.any-action-hovered;
+    private property <bool> show-actions: root.selected || root.hovered || root.any-action-focused;
+
+    background: root.selected
+        ? Theme.accent-soft
+        : (root.hovered ? Theme.surface-hover : transparent);
+
+    animate background {
+        duration: Theme.motion-fast;
+    }
+
+    accessible-role: list-item;
+    accessible-action-default => {
+        root.select-row();
+    }
+
+    row-focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " ") {
+                root.select-row();
+                return accept;
+            }
+            if (event.text == Key.Return && !event.modifiers.control) {
+                root.select-row();
+                if (root.item.has-lower) {
+                    root.copy-both();
+                } else {
+                    root.copy-upper();
+                }
+                return accept;
+            }
+            reject
+        }
+    }
+
+    row-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            row-focus.focus();
+            root.select-row();
+        }
+        double-clicked => {
+            row-focus.focus();
+            root.select-row();
+            if (root.item.has-lower) {
+                root.copy-both();
+            } else {
+                root.copy-upper();
+            }
+        }
+    }
+
+    // Seçili satır sol vurgu çubuğu (2 px)
+    if root.selected : Rectangle {
+        x: 0px;
+        y: 0px;
+        width: Theme.nav-indicator-width;
+        height: parent.height;
+        background: Theme.accent;
+    }
+
+    // Klavye odak çerçevesi (2 px accent)
+    if row-focus.has-focus : Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-width: Theme.focus-ring;
+        border-color: Theme.accent;
+        background: transparent;
+    }
+
+    // Alt 1 px ayraç
+    Rectangle {
+        x: 0px;
+        y: parent.height - Theme.border-width;
+        width: parent.width;
+        height: Theme.border-width;
+        background: Theme.border;
+    }
+
+    VerticalLayout {
+        padding-left: Theme.space-24;
+        padding-right: Theme.space-24;
+        padding-top: Theme.space-12;
+        padding-bottom: Theme.space-8;
+        spacing: Theme.space-4;
+
+        // ÜST KJ (body-strong, vurgulu, satır kaydırma)
+        HighlightedSpans {
+            spans: root.item.upper-spans;
+            strong: true;
+        }
+
+        // ALT KJ (body, vurgulu, satır kaydırma) veya tek metinli KJ bildirimi
+        if root.item.has-lower : HighlightedSpans {
+            spans: root.item.lower-spans;
+            strong: false;
+        }
+
+        if !root.item.has-lower : Text {
+            text: "Alt KJ yok";
+            color: Theme.text-muted;
+            font-size: Theme.font-caption;
+        }
+
+        // Kaynak meta satırı (sol) + eylem düğmeleri (sağ, seçili/hover/odakta görünür)
+        HorizontalLayout {
+            min-height: Theme.control-height;
+            spacing: Theme.space-16;
+            alignment: space-between;
+
+            // Sol: kaynak dosya + klasör + tarih + (varsa) konu başlığı — orta nokta yok
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                spacing: Theme.space-16;
+                alignment: start;
+
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    alignment: start;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            name: "file";
+                            size: Theme.icon-sm;
+                            icon-color: Theme.text-muted;
+                        }
+                    }
+
+                    Text {
+                        text: root.item.source-name;
+                        color: Theme.text-muted;
+                        font-size: Theme.font-caption;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+
+                if root.item.source-folder != "" : Text {
+                    text: root.item.source-folder;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-caption;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                if root.item.date-label != "" : Text {
+                    text: root.item.date-label;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-caption;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                if root.item.heading != "" : Text {
+                    text: root.item.heading;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-caption;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+
+            // Sağ: sakin ghost eylem düğmeleri (Tab ile her zaman erişilebilir)
+            Rectangle {
+                horizontal-stretch: 0;
+                background: transparent;
+                opacity: root.show-actions ? 1.0 : 0.0;
+
+                animate opacity {
+                    duration: Theme.motion-fast;
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    alignment: end;
+
+                    btn-upper := Button {
+                        text: "ÜST";
+                        variant: "ghost";
+                        accessible-name: "ÜST KJ kopyala";
+                        clicked => {
+                            root.select-row();
+                            root.copy-upper();
+                        }
+                    }
+
+                    if root.item.has-lower : Button {
+                        text: "ALT";
+                        variant: "ghost";
+                        accessible-name: "ALT KJ kopyala";
+                        changed is-hovered => {
+                            root.lower-hovered = self.is-hovered;
+                        }
+                        changed is-focused => {
+                            root.lower-focused = self.is-focused;
+                        }
+                        clicked => {
+                            root.select-row();
+                            root.copy-lower();
+                        }
+                    }
+
+                    if root.item.has-lower : Button {
+                        text: "İkisi";
+                        variant: "ghost";
+                        accessible-name: "ÜST ve ALT KJ kopyala";
+                        changed is-hovered => {
+                            root.both-hovered = self.is-hovered;
+                        }
+                        changed is-focused => {
+                            root.both-focused = self.is-focused;
+                        }
+                        clicked => {
+                            root.select-row();
+                            root.copy-both();
+                        }
+                    }
+
+                    btn-open := Button {
+                        text: "Dosyaya git";
+                        icon: "external";
+                        variant: "ghost";
+                        accessible-name: "Kaynak dosyayı Depo sayfasında aç";
+                        clicked => {
+                            root.select-row();
+                            root.open-source();
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 export component SearchPage inherits Rectangle {
-    in-out property <string> query: "FİLİSTİN";
+    // ── Veri sözleşmesi (adlar 022-search-ui.md ile birebir) ─────────────
+    in-out property <string> query: "";
+    in property <[SearchHit]> results: [];
+    // "38 sonuç" | "İlk 200 sonuç gösteriliyor"
+    in property <string> result-label: "";
     in-out property <int> selected-index: 0;
-    in-out property <int> copied-index: -1;
-    callback copy-kj(int);
+    // "12.480 KJ, 1.312 dosya. Son güncelleme 14:32"
+    in property <string> index-summary: "";
+    in property <bool> indexing: false;
+    // 0..1, bilinmiyorsa -1
+    in property <float> index-progress: -1.0;
+    // "Taranıyor: 412 / 1.312 dosya"
+    in property <string> index-progress-label: "";
+    // "" | "\\\\sunucu\\paylasim erişilemedi; yalnız yerel depo arandı." | "7 dosya okunamadı."
+    in property <string> index-warning: "";
+    // Depoda hiç KJ yok
+    in property <bool> index-empty: false;
+    // "ÜST KJ kopyalandı" — Rust 2 sn sonra temizler
+    in property <string> toast: "";
+    // Okunamayan dosya listesi
+    in property <[string]> skipped-files: [];
+    // Okunamayan dosyalar açılır listesi durumu
+    in-out property <bool> skipped-open: false;
+    // Ctrl+K ile odağı arama kutusuna döndürmek için tetikleyici
+    in property <int> focus-request: 0;
+
+    // ── Geri çağrılar ────────────────────────────────────────────────────
+    callback query-edited(string);
+    callback copy-upper(int);
+    callback copy-lower(int);
+    callback copy-both(int);
+    callback open-source(int);
+    callback refresh-index();
+    callback show-skipped();
 
     public function focus-search() {
         search-field.focus-input();
     }
 
-    private property <[SearchResultItem]> results: [
-        {
-            upper: "BM'DEN GAZZE AÇIKLAMASI",
-            lower-prefix: "GUTERRES: GAZZE, ",
-            lower-match: "FİLİSTİN",
-            lower-suffix: " DEVLETİ'NİN AYRILMAZ BİR PARÇASIDIR VE ÖYLE KALMALIDIR",
-            source-file: "04 ŞUBAT 2026.docx",
-            date-label: "04 Şubat 2026",
-        },
-        {
-            upper: "İNSAN HAKLARI İZLEME ÖRGÜTÜ'NDE SKANDAL",
-            lower-prefix: "HRW YÖNETİMİ, ",
-            lower-match: "FİLİSTİN",
-            lower-suffix: " RAPORUNU ENGELLEDİ VE İKİ KİLİT ARAŞTIRMACI KARARA TEPKİ OLARAK İSTİFA ETTİ",
-            source-file: "04 ŞUBAT 2026.docx",
-            date-label: "04 Şubat 2026",
-        },
-        {
-            upper: "CENAZELER ÇIKARILAMIYOR",
-            lower-prefix: "İŞGAL ABLUKASI, ENKAZ ALTINDA KALAN ",
-            lower-match: "FİLİSTİNLİLERİN",
-            lower-suffix: " ÇIKARILMASINI DURDURDU",
-            source-file: "04 ŞUBAT 2026.docx",
-            date-label: "04 Şubat 2026",
-        },
-        {
-            upper: "GUTERRES'TEN ÜYELERE ÇAĞRI",
-            lower-prefix: "SADECE 2025 YILINDA BATI ŞERİA'DA 37 BİNDEN FAZLA ",
-            lower-match: "FİLİSTİNLİ",
-            lower-suffix: " YERİNDEN EDİLDİ VE ACİL ULUSLARARASI ADIM ATILMALI",
-            source-file: "DÜNYA AJANDASI KJ'LER.docx",
-            date-label: "03 Şubat 2026",
-        },
-    ];
+    init => {
+        root.focus-search();
+    }
+
+    changed focus-request => {
+        root.focus-search();
+    }
+
+    private property <int> clamped-selection:
+        root.results.length == 0
+            ? -1
+            : clamp(root.selected-index < 0 ? 0 : root.selected-index, 0, root.results.length - 1);
+
+    private property <bool> selected-has-lower:
+        root.clamped-selection >= 0 && root.clamped-selection < root.results.length
+            ? root.results[root.clamped-selection].has-lower
+            : true;
+    private property <bool> has-skipped: root.skipped-files.length > 0;
+    private property <float> clamped-progress: clamp(root.index-progress, 0.0, 1.0);
+    private property <int> progress-percent: round(root.clamped-progress * 100);
 
     background: Theme.bg;
 
-    VerticalLayout {
-        spacing: 0px;
+    page-scope := FocusScope {
+        width: parent.width;
+        height: parent.height;
 
-        // ── Sayfa başlığı ve arama alanı ─────────────────────────────────
-        Rectangle {
-            background: Theme.bg;
-
-            Rectangle {
-                x: 0px;
-                y: parent.height - Theme.border-width;
-                width: parent.width;
-                height: Theme.border-width;
-                background: Theme.border;
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (root.skipped-open) {
+                    root.skipped-open = false;
+                    return accept;
+                }
             }
 
-            VerticalLayout {
-                padding-left: Theme.space-24;
-                padding-right: Theme.space-24;
-                padding-top: Theme.space-24;
-                padding-bottom: Theme.space-16;
-                spacing: Theme.space-12;
+            if (root.results.length > 0) {
+                if (event.text == Key.UpArrow) {
+                    root.selected-index = root.selected-index <= 0 ? 0 : root.selected-index - 1;
+                    return accept;
+                }
+                if (event.text == Key.DownArrow) {
+                    root.selected-index = root.selected-index < 0
+                        ? 0
+                        : min(root.results.length - 1, root.selected-index + 1);
+                    return accept;
+                }
+                if (event.modifiers.control) {
+                    if (event.text == "1") {
+                        root.copy-upper(root.clamped-selection);
+                        return accept;
+                    }
+                    if (event.text == "2") {
+                        if (root.results[root.clamped-selection].has-lower) {
+                            root.copy-lower(root.clamped-selection);
+                        }
+                        return accept;
+                    }
+                    if (event.text == Key.Return) {
+                        root.open-source(root.clamped-selection);
+                        return accept;
+                    }
+                }
+            }
+
+            reject
+        }
+
+        VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            spacing: 0px;
+
+            // ── Üst başlık, indeks özeti ve arama kutusu ─────────────────
+            Rectangle {
+                vertical-stretch: 0;
+                background: Theme.bg;
+
+                Rectangle {
+                    x: 0px;
+                    y: parent.height - Theme.border-width;
+                    width: parent.width;
+                    height: Theme.border-width;
+                    background: Theme.border;
+                }
 
                 VerticalLayout {
-                    spacing: Theme.space-4;
+                    padding-left: Theme.space-24;
+                    padding-right: Theme.space-24;
+                    padding-top: Theme.space-16;
+                    padding-bottom: Theme.space-16;
+                    spacing: Theme.space-12;
 
-                    Text {
-                        text: "KJ Arama";
-                        color: Theme.text;
-                        font-size: Theme.font-title;
-                        font-weight: Theme.weight-semibold;
-                    }
+                    // Başlık + indeks özeti + Yenile
+                    HorizontalLayout {
+                        spacing: Theme.space-16;
+                        alignment: space-between;
 
-                    Text {
-                        text: "Depodaki tüm haber ve KJ belgelerinde anlık arama yapın";
-                        color: Theme.text-muted;
-                        font-size: Theme.font-caption;
-                    }
-                }
+                        Text {
+                            text: "KJ Arama";
+                            color: Theme.text;
+                            font-size: Theme.font-title;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
 
-                HorizontalLayout {
-                    alignment: start;
+                        HorizontalLayout {
+                            spacing: Theme.space-12;
+                            alignment: end;
 
-                    search-field := TextInput {
-                        width: min(parent.width, Theme.search-max-width);
-                        leading-icon: "search";
-                        placeholder: "Üst KJ, alt KJ veya konu başlığı yazın...";
-                        text <=> root.query;
-                        force-focus: true;
-                        accepted => {
-                            root.copied-index = root.selected-index;
-                            root.copy-kj(root.selected-index);
+                            if root.index-summary != "" : Text {
+                                text: root.index-summary;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            Button {
+                                text: "Yenile";
+                                icon: "refresh";
+                                variant: "secondary";
+                                enabled: !root.indexing;
+                                accessible-name: "KJ indeksini yenile";
+                                clicked => {
+                                    root.refresh-index();
+                                }
+                            }
                         }
                     }
-                }
 
-                HorizontalLayout {
-                    alignment: start;
-                    spacing: Theme.space-16;
+                    // Odaktaki arama kutusu (tarama sürerken de kullanılabilir; tam genişlik)
+                    HorizontalLayout {
+                        spacing: Theme.space-8;
 
-                    Text {
-                        text: root.query == "" ? "Aramak için yazmaya başlayın" : "4 sonuç bulundu";
-                        color: Theme.text-muted;
-                        font-size: Theme.font-caption;
-                        font-weight: Theme.weight-medium;
+                        search-field := TextInput {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            leading-icon: "search";
+                            placeholder: "ÜST KJ, ALT KJ veya başlık ara (Türkçe karakter fark etmez)...";
+                            text <=> root.query;
+                            edited(val) => {
+                                root.query-edited(val);
+                            }
+                            accepted(_) => {
+                                if (root.results.length > 0) {
+                                    if (root.results[root.clamped-selection].has-lower) {
+                                        root.copy-both(root.clamped-selection);
+                                    } else {
+                                        root.copy-upper(root.clamped-selection);
+                                    }
+                                }
+                            }
+                        }
+
+                        if root.query != "" : Button {
+                            icon: "x";
+                            variant: "ghost";
+                            accessible-name: "Aramayı temizle";
+                            clicked => {
+                                root.query = "";
+                                root.query-edited("");
+                                root.focus-search();
+                            }
+                        }
                     }
 
-                    if root.query != "" : Text {
-                        text: "Seçili satırı kopyalamak için Enter tuşuna basın";
-                        color: Theme.text-muted;
-                        font-size: Theme.font-caption;
-                    }
-                }
-            }
-        }
-
-        // ── Arama sonuçları veya boş durum ───────────────────────────────
-        if root.query == "" : EmptyState {
-            vertical-stretch: 1;
-            icon: "search";
-            title: "Arama terimi girin";
-            description: "Yerel depo ve ağ paylaşımındaki indekslenmiş KJ satırlarında anlık arama yapılır.";
-        }
-
-        if root.query != "" : ListView {
-            vertical-stretch: 1;
-            for item[idx] in root.results : ListRow {
-                selected: root.selected-index == idx;
-                clicked => {
-                    root.selected-index = idx;
-                }
-
-                HorizontalLayout {
-                    horizontal-stretch: 1;
-                    padding-left: Theme.space-12;
-                    padding-right: Theme.space-12;
-                    padding-top: Theme.space-4;
-                    padding-bottom: Theme.space-4;
-                    spacing: Theme.space-16;
-
-                    VerticalLayout {
-                        horizontal-stretch: 1;
+                    // Tarama ilerleme çubuğu (indeks güncellenirken satır içi)
+                    if root.indexing : VerticalLayout {
                         spacing: Theme.space-4;
 
-                        // ÜST KJ (body-strong)
-                        Text {
-                            text: item.upper;
-                            color: Theme.text;
-                            font-size: Theme.font-body;
-                            font-weight: Theme.weight-semibold;
-                            overflow: elide;
-                        }
-
-                        // ALT KJ (body, eşleşen kelime vurgulu)
                         HorizontalLayout {
-                            spacing: 0px;
-
-                            if item.lower-prefix != "" : Text {
-                                text: item.lower-prefix;
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                                vertical-alignment: center;
-                            }
-
-                            if item.lower-match != "" : Text {
-                                text: item.lower-match;
-                                color: Theme.accent;
-                                font-size: Theme.font-body;
-                                font-weight: Theme.weight-semibold;
-                                vertical-alignment: center;
-                            }
+                            spacing: Theme.space-12;
+                            alignment: space-between;
 
                             Text {
-                                horizontal-stretch: 1;
-                                text: item.lower-suffix;
+                                text: root.index-progress-label != ""
+                                    ? root.index-progress-label
+                                    : "Depo dosyaları taranıyor...";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                overflow: elide;
+                            }
+
+                            if root.index-progress >= 0.0 : Text {
+                                text: "%" + root.progress-percent;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                            }
+                        }
+
+                        Rectangle {
+                            height: Theme.space-4;
+                            border-radius: Theme.radius-sm;
+                            background: Theme.surface;
+                            clip: true;
+
+                            if root.index-progress >= 0.0 : Rectangle {
+                                x: 0px;
+                                y: 0px;
+                                width: parent.width * root.clamped-progress;
+                                height: parent.height;
+                                border-radius: Theme.radius-sm;
+                                background: Theme.accent;
+
+                                animate width {
+                                    duration: Theme.motion-fast;
+                                }
+                            }
+
+                            if root.index-progress < 0.0 : Rectangle {
+                                x: parent.width * 0.25;
+                                y: 0px;
+                                width: parent.width * 0.35;
+                                height: parent.height;
+                                border-radius: Theme.radius-sm;
+                                background: Theme.accent;
+                            }
+                        }
+                    }
+
+                    // Satır içi uyarı şeridi (ağ erişilemedi veya okunamayan dosyalar)
+                    if root.index-warning != "" : VerticalLayout {
+                        spacing: Theme.space-8;
+
+                        Banner {
+                            variant: "warning";
+                            message: root.index-warning;
+                            action-label: root.has-skipped
+                                ? (root.skipped-open ? "Gizle" : "Göster")
+                                : "Yenile";
+                            action-clicked => {
+                                if (root.has-skipped) {
+                                    root.skipped-open = !root.skipped-open;
+                                    if (root.skipped-open) {
+                                        root.show-skipped();
+                                    }
+                                } else {
+                                    root.refresh-index();
+                                }
+                            }
+                        }
+
+                        // Atlanan / okunamayan dosyalar açılır listesi (modal değil, ikincil bilgi)
+                        if root.has-skipped && root.skipped-open : Rectangle {
+                            background: Theme.surface;
+                            border-width: Theme.border-width;
+                            border-color: Theme.border;
+                            border-radius: Theme.radius;
+
+                            VerticalLayout {
+                                padding-left: Theme.space-12;
+                                padding-right: Theme.space-12;
+                                padding-top: Theme.space-8;
+                                padding-bottom: Theme.space-8;
+
+                                ScrollView {
+                                    height: min(Theme.space-48 * 4, skipped-list.preferred-height);
+                                    content-width: self.visible-width;
+
+                                    skipped-list := VerticalLayout {
+                                        padding-top: Theme.space-4;
+                                        padding-bottom: Theme.space-4;
+                                        spacing: Theme.space-8;
+                                        alignment: start;
+
+                                        for file-path in root.skipped-files : HorizontalLayout {
+                                            spacing: Theme.space-8;
+                                            alignment: start;
+
+                                            VerticalLayout {
+                                                alignment: center;
+                                                Icon {
+                                                    name: "file";
+                                                    size: Theme.icon-sm;
+                                                    icon-color: Theme.warning;
+                                                }
+                                            }
+
+                                            Text {
+                                                horizontal-stretch: 1;
+                                                text: file-path;
+                                                color: Theme.text;
+                                                font-size: Theme.font-caption;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Sonuç sayısı + sakin klavye kısayol ipuçları (sonuç varken)
+                    if !root.index-empty && root.results.length > 0 : HorizontalLayout {
+                        spacing: Theme.space-16;
+                        alignment: space-between;
+
+                        HorizontalLayout {
+                            spacing: Theme.space-16;
+                            alignment: start;
+
+                            Text {
+                                text: root.result-label != ""
+                                    ? root.result-label
+                                    : (root.query == "" ? "Son eklenen KJ'ler" : root.results.length + " sonuç");
                                 color: Theme.text;
-                                font-size: Theme.font-body;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
+
+                            if root.query == "" : Text {
+                                text: "Aramak için yazmaya başlayın; Türkçe karakter farkı gözetilmez.";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
                                 vertical-alignment: center;
                                 overflow: elide;
                             }
                         }
 
-                        // Kaynak dosya ve tarih (caption, muted — orta nokta yok)
                         HorizontalLayout {
-                            alignment: start;
-                            spacing: Theme.space-16;
+                            spacing: Theme.space-12;
+                            alignment: end;
 
                             Text {
-                                text: item.source-file;
+                                text: root.selected-has-lower ? "Enter İkisi" : "Enter ÜST";
                                 color: Theme.text-muted;
                                 font-size: Theme.font-caption;
+                                vertical-alignment: center;
                             }
 
                             Text {
-                                text: item.date-label;
+                                text: "Ctrl+1 ÜST";
                                 color: Theme.text-muted;
                                 font-size: Theme.font-caption;
+                                vertical-alignment: center;
                             }
-                        }
-                    }
 
-                    VerticalLayout {
-                        alignment: center;
-                        Button {
-                            text: root.copied-index == idx ? "Kopyalandı" : "Kopyala";
-                            icon: root.copied-index == idx ? "check" : "copy";
-                            variant: root.selected-index == idx ? "primary" : "secondary";
-                            clicked => {
-                                root.selected-index = idx;
-                                root.copied-index = idx;
-                                root.copy-kj(idx);
+                            if root.selected-has-lower : Text {
+                                text: "Ctrl+2 ALT";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: "Ctrl+Enter Dosyaya git";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
                             }
                         }
                     }
                 }
+            }
+
+            // ── Ana içerik alanı: boş durumlar veya sonuç listesi ────────
+            if root.index-empty && !root.indexing : EmptyState {
+                vertical-stretch: 1;
+                align-top: true;
+                icon: "folder";
+                title: "Depoda KJ içeren dosya bulunamadı.";
+                description: "Depo sayfasından dosya ekleyin.";
+            }
+
+            if !root.index-empty && root.indexing && root.results.length == 0 : EmptyState {
+                vertical-stretch: 1;
+                align-top: true;
+                icon: "search";
+                title: "İlk indeks oluşturuluyor";
+                description: "Depodaki KJ belgeleri taranıyor. Tarama sürerken de arama kutusuna yazabilirsiniz.";
+            }
+
+            if !root.index-empty && !root.indexing && root.results.length == 0 && root.query != "" : EmptyState {
+                vertical-stretch: 1;
+                align-top: true;
+                icon: "search";
+                title: "«" + root.query + "» için sonuç yok.";
+                description: "Yazımı kontrol edin veya daha kısa bir kelime deneyin.";
+            }
+
+            if !root.index-empty && !root.indexing && root.results.length == 0 && root.query == "" : EmptyState {
+                vertical-stretch: 1;
+                align-top: true;
+                icon: "search";
+                title: "Aramak için yazmaya başlayın";
+                description: "Yerel depo ve ağ paylaşımındaki KJ dosyalarında Türkçe karakter toleranslı anlık arama yapılır.";
+            }
+
+            if !root.index-empty && root.results.length > 0 : ListView {
+                vertical-stretch: 1;
+
+                for item[idx] in root.results : SearchResultRow {
+                    item: item;
+                    selected: root.clamped-selection == idx;
+                    select-row => {
+                        root.selected-index = idx;
+                    }
+                    copy-upper => {
+                        root.copy-upper(idx);
+                    }
+                    copy-lower => {
+                        root.copy-lower(idx);
+                    }
+                    copy-both => {
+                        root.copy-both(idx);
+                    }
+                    open-source => {
+                        root.open-source(idx);
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Kopyalandı bildirimi (sayfa altında, modal olmayan toast) ────────
+    if root.toast != "" : Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - self.height - Theme.space-24;
+        width: toast-content.preferred-width;
+        height: max(Theme.control-height, toast-content.preferred-height);
+        background: Theme.surface;
+        border-width: Theme.border-width;
+        border-color: Theme.border-strong;
+        border-radius: Theme.radius;
+        drop-shadow-blur: Theme.shadow-blur;
+        drop-shadow-offset-y: Theme.shadow-offset-y;
+        drop-shadow-color: Theme.shadow-popup;
+
+        toast-content := HorizontalLayout {
+            padding-left: Theme.space-16;
+            padding-right: Theme.space-16;
+            padding-top: Theme.space-8;
+            padding-bottom: Theme.space-8;
+            spacing: Theme.space-8;
+            alignment: center;
+
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    name: "check";
+                    size: Theme.icon-sm;
+                    icon-color: Theme.success;
+                }
+            }
+
+            Text {
+                text: root.toast;
+                color: Theme.text;
+                font-size: Theme.font-body;
+                vertical-alignment: center;
             }
         }
     }

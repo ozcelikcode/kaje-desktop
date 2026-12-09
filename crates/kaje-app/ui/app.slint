@@ -12,7 +12,7 @@ import {
     Banner,
     MixFinding,
 } from "pages/ranking_page.slint";
-import { SearchPage } from "pages/search_page.slint";
+import { SearchPage, TextSpan, SearchHit } from "pages/search_page.slint";
 import {
     RepoPage,
     RepoRootItem,
@@ -33,6 +33,8 @@ export {
     Suggestion,
     Banner,
     MixFinding,
+    TextSpan,
+    SearchHit,
     RepoRootItem,
     TreeNode,
     RepoEntry,
@@ -113,6 +115,31 @@ export component AppWindow inherits Window {
     callback undo-split(int);
     callback can-drop-files(data-transfer) -> bool;
     callback files-dropped(string, data-transfer);
+
+    // ── KJ Arama sayfası veri sözleşmesi (Faz 6 / görev 026 & --load-data) ─
+    in-out property <string> query: "";
+    in property <[SearchHit]> results: [];
+    in property <string> result-label: "";
+    in-out property <int> selected-index: 0;
+    in property <string> index-summary: "";
+    in property <bool> indexing: false;
+    in property <float> index-progress: -1.0;
+    in property <string> index-progress-label: "";
+    in property <string> index-warning: "";
+    in property <bool> index-empty: false;
+    in property <string> toast: "";
+    in property <[string]> skipped-files: [];
+    in-out property <bool> skipped-open: false;
+    private property <int> search-focus-request: 0;
+
+    // KJ Arama geri çağrıları
+    callback query-edited(string);
+    callback copy-upper(int);
+    callback copy-lower(int);
+    callback copy-both(int);
+    callback open-source(int);
+    callback refresh-index();
+    callback show-skipped();
 
     // ── Depo sayfası veri sözleşmesi (Faz 5 / görev 020 & --load-data) ───
     in property <[RepoRootItem]> roots: [];
@@ -217,6 +244,7 @@ export component AppWindow inherits Window {
                 }
                 if (event.text == "k" || event.text == "K") {
                     root.current-page = 1;
+                    root.search-focus-request += 1;
                     return accept;
                 }
                 if (event.text == "o" || event.text == "O") {
@@ -450,6 +478,42 @@ export component AppWindow inherits Window {
                 if root.current-page == 1 : SearchPage {
                     width: parent.width;
                     height: parent.height;
+                    query <=> root.query;
+                    results: root.results;
+                    result-label: root.result-label;
+                    selected-index <=> root.selected-index;
+                    index-summary: root.index-summary;
+                    indexing: root.indexing;
+                    index-progress: root.index-progress;
+                    index-progress-label: root.index-progress-label;
+                    index-warning: root.index-warning;
+                    index-empty: root.index-empty;
+                    toast: root.toast;
+                    skipped-files: root.skipped-files;
+                    skipped-open <=> root.skipped-open;
+                    focus-request: root.search-focus-request;
+
+                    query-edited(val) => {
+                        root.query-edited(val);
+                    }
+                    copy-upper(idx) => {
+                        root.copy-upper(idx);
+                    }
+                    copy-lower(idx) => {
+                        root.copy-lower(idx);
+                    }
+                    copy-both(idx) => {
+                        root.copy-both(idx);
+                    }
+                    open-source(idx) => {
+                        root.open-source(idx);
+                    }
+                    refresh-index => {
+                        root.refresh-index();
+                    }
+                    show-skipped => {
+                        root.show-skipped();
+                    }
                 }
 
                 if root.current-page == 2 : RepoPage {
