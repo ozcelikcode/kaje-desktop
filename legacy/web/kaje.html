@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaje Sıralama Uygulaması - By ozcelik</title>
+  <link rel="icon" type="image/png" href="assets/rehbertv-favicon.png">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="assets/kaje.css?v=20260819-1">
+</head>
+
+<body>
+
+  <!-- Navbar -->
+  <div class="navbar">
+    <div class="navbar-container">
+      <div class="navbar-brand">
+        <div class="navbar-logo" role="img" aria-label="rehberTV HD">
+          <svg viewBox="0 0 252 44" aria-hidden="true" focusable="false">
+            <g class="brand-symbol" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 5 34 19 20 35 6 19 20 5Z" />
+              <path d="M20 10v18M20 15l-8 9M20 15l8 9M14 28l6-6 6 6M11 19l9-9 9 9" />
+            </g>
+            <g class="brand-word" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M47 31V16m0 7c3-5 7-7 12-6" />
+              <path d="M76 25H62c.4-6 3-9 7-9 5 0 7 4 7 8 0 5-3 8-8 8-3 0-5-1-6-3" />
+              <path d="M82 9v22M82 23c2-5 5-7 9-7 4 0 6 3 6 7v8" />
+              <path d="M103 9v22m0-7c0-5 3-8 8-8s8 3 8 8-3 8-8 8-8-3-8-8Z" />
+              <path d="M139 25h-15c.5-6 3-9 7-9 5 0 7 4 7 8 0 5-3 8-8 8-3 0-5-1-6-3" />
+              <path d="M145 31V16m0 7c3-5 7-7 12-6" />
+              <path class="brand-tv" d="M163 12h20m-10 0v19M187 12l8 19 8-19" />
+            </g>
+            <g class="brand-hd" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M211 13h31a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4h-31a4 4 0 0 1-4-4V17a4 4 0 0 1 4-4Z" />
+              <path d="M214 18v9m0-4.5h6M220 18v9M226 18v9h4c4 0 6-1.5 6-4.5s-2-4.5-6-4.5h-4Z" />
+            </g>
+          </svg>
+        </div>
+        <span class="navbar-title">KJ Sıralama <span>v2.5</span></span>
+
+        <!-- Rapor Bölümü -->
+        <div id="reportSection" class="report-section">
+          <span class="report-label">Haber:</span>
+          <button id="reportTotal" class="report-btn report-total" title="Toplam Haber Sayısı">0</button>
+          <span class="report-label">Aktarılan:</span>
+          <button id="reportMatched" class="report-btn report-matched" title="Aktarılan Haber Sayısı">0</button>
+          <span class="report-label">Eksik:</span>
+          <button id="reportMissing" class="report-btn report-missing" title="Eksik Kaje - Tıklayarak gezin">0</button>
+          <span class="report-label">Boş:</span>
+          <button id="reportEmpty" class="report-btn report-empty" title="Boş Alt Kaje - Tıklayarak gezin">0</button>
+        </div>
+      </div>
+      <div class="navbar-actions">
+        <!-- Yenileme Butonu -->
+        <button id="refreshBtn" class="refresh-btn" title="Sayfayı Yenile">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+          </svg>
+          <span>Yenile</span>
+        </button>
+        <div class="navbar-search">
+          <input id="globalSearch" placeholder="Tüm panellerde ara..." class="navbar-search-input" />
+        </div>
+        <div class="navbar-info">
+          <!-- Neden buraya geldin? buradaki bir şey canını mı sıktı? bana bildirebilirsin :) -->
+          <div class="navbar-info-name">KJ Editörü & Grafiker: Said Atasoy <span aria-hidden="true">·</span> Coding: <a href="https://github.com/ozcelikcode/" target="_blank" rel="noopener">ozcelik</a> &amp; <a href="https://openai.com/index/introducing-gpt-5-3-codex/" target="_blank" rel="noopener">GPT-5.3-Codex</a></div>
+          <div id="dateTime" class="navbar-info-time"></div>
+        </div>
+        <button id="themeToggle" class="theme-toggle" title="Tema Değiştir">
+          <svg id="themeIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+          </svg>
+        </button>
+        <a href="gundem-siralama.html" class="settings-btn" title="Gündem Sıralama">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+        </a>
+        <button id="settings" class="settings-btn" title="Ayarlar">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z">
+            </path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z">
+            </path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="main-container">
+    <!-- Panel 1: Haber Dosyası -->
+    <div class="panel" id="panel1">
+      <div class="panel-header">
+        <div class="panel-header-top">
+          <div class="panel-title">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+              </path>
+            </svg>
+            Haber Bölümü
+          </div>
+          <div class="panel-actions">
+            <button id="haberDosyasiBtn" class="panel-btn" title="Dosya Yükle">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+              </svg>
+            </button>
+            <button id="panel1CopyBtn" class="panel-btn" title="Kopyala">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                </path>
+              </svg>
+            </button>
+            <button id="panel1DownloadBtn" class="panel-btn" title="Word Olarak Kaydet">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                </path>
+              </svg>
+            </button>
+            <button id="panel1PrintBtn" class="panel-btn" title="Yazdır">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                </path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="panel-search-row">
+          <div id="panel1DosyaAdi" class="panel-file-name"></div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="panel1Content" class="content-div">
+          <div class="import-placeholder" id="panel1Placeholder">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            <div class="import-placeholder-title">HABER DOSYASI EKLE</div>
+            <div class="import-placeholder-subtitle">Dosyayı sürükleyin veya tıklayın <br> <b>.docx formatındakiler desteklenir</b></div>
+          </div>
+        </div>
+      </div>
+      <div id="panel1Footer" class="panel-footer">HABER SAYISI: 0</div>
+    </div>
+
+    <!-- Panel 2: KJ Blokları -->
+    <div class="panel" id="panel2">
+      <div class="panel-header">
+        <div class="panel-header-top">
+          <div class="panel-title">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16">
+              </path>
+            </svg>
+            Kaje Blokları Bölümü
+          </div>
+          <div class="panel-actions">
+            <button id="panel2CopyBtn" class="panel-btn" title="Kopyala">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                </path>
+              </svg>
+            </button>
+            <button id="panel2DownloadBtn" class="panel-btn" title="Word Olarak Kaydet">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                </path>
+              </svg>
+            </button>
+            <button id="panel2PrintBtn" class="panel-btn" title="Yazdır">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                </path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="panel2Content" class="content-div"></div>
+      </div>
+      <div id="panel2Footer" class="panel-footer">HABER SAYISI: 0 | TOPLAM KAJE SAYISI: 0</div>
+    </div>
+
+    <!-- Panel 3: Sıralama Dosyası -->
+    <div class="panel" id="panel3">
+      <div class="panel-header">
+        <div class="panel-header-top">
+          <div class="panel-title">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4"></path>
+            </svg>
+            Sıralama Bölümü
+          </div>
+          <div class="panel-actions">
+            <button id="siralamayiAlBtn" class="panel-btn" title="Dosya Yükle">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+              </svg>
+            </button>
+            <button id="panel3CopyBtn" class="panel-btn" title="Kopyala">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                </path>
+              </svg>
+            </button>
+            <button id="panel3DownloadBtn" class="panel-btn" title="Word Olarak Kaydet">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                </path>
+              </svg>
+            </button>
+            <button id="panel3PrintBtn" class="panel-btn" title="Yazdır">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                </path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="panel-search-row">
+          <div id="panel3DosyaAdi" class="panel-file-name"></div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="panel3Content" class="content-div">
+          <div class="import-placeholder" id="panel3Placeholder">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            <div class="import-placeholder-title">SIRALAMA DOSYASI EKLE</div>
+            <div class="import-placeholder-subtitle">Dosyayı sürükleyin veya tıklayın <br> <b>.docx formatındakiler desteklenir</b></div>
+          </div>
+        </div>
+      </div>
+      <div id="panel3Footer" class="panel-footer">SIRALANAN HABER SAYISI: 0</div>
+    </div>
+
+    <!-- Panel 4: XML Çıktı -->
+    <div class="panel" id="panel4">
+      <div class="panel-header">
+        <div class="panel-header-top">
+          <div class="panel-title">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+            </svg>
+            XML Çıktı Bölümü
+          </div>
+          <div class="panel-actions">
+            <button id="kjSiralaBtn" class="panel-btn" title="KJ Sırala">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                </path>
+              </svg>
+            </button>
+            <button id="panel4CopyBtn" class="panel-btn" title="Kopyala">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z">
+                </path>
+              </svg>
+            </button>
+            <button id="panel4PrintBtn" class="panel-btn" title="Yazdır">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z">
+                </path>
+              </svg>
+            </button>
+            <button id="toggleMissingBtn" class="panel-btn" title="Sadece Eksikleri Göster">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                </path>
+              </svg>
+            </button>
+            <button id="aiCheckBtn" class="panel-btn" title="Yapay Zeka ile Yazım Hatalarını Kontrol Et">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z">
+                </path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="autoVerifyStatus" class="auto-verify-status is-idle" role="status" aria-live="polite">
+          <span class="auto-verify-indicator" aria-hidden="true"></span>
+          <span class="auto-verify-text">Otomatik kontrol bekleniyor</span>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div id="panel4Content" class="content-div" contenteditable="true"></div>
+      </div>
+      <div id="panel4Footer" class="panel-footer">SIRALANAN KAJE SAYISI: 0</div>
+    </div>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <!-- AI Yazım Kontrolü Modal -->
+  <div class="ai-check-modal" id="aiCheckModal">
+    <div class="ai-check-modal-content">
+      <div class="ai-check-header">
+        <div class="ai-check-title">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z">
+            </path>
+          </svg>
+          Yapay Zeka Yazım Kontrolü
+        </div>
+        <div class="ai-check-status" id="aiCheckStatus">
+          <button class="ai-check-close" onclick="closeAICheckModal()" aria-label="Yazım kontrolünü kapat">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="ai-check-body" id="aiCheckBody">
+        <div class="ai-check-loading">
+          <div class="ai-check-spinner"></div>
+          Yapay zeka metinleri analiz ediyor...
+        </div>
+      </div>
+      <div class="ai-check-footer">
+        <div class="ai-check-stats">
+          <div class="ai-check-stat">
+            <span class="ai-check-stat-label">Toplam Hata:</span>
+            <span class="ai-check-stat-value" id="aiTotalErrors">0</span>
+          </div>
+          <div class="ai-check-stat">
+            <span class="ai-check-stat-label">Onaylanan:</span>
+            <span class="ai-check-stat-value" id="aiAcceptedErrors">0</span>
+          </div>
+          <div class="ai-check-stat">
+            <span class="ai-check-stat-label">Reddedilen:</span>
+            <span class="ai-check-stat-value" id="aiRejectedErrors">0</span>
+          </div>
+        </div>
+        <div class="ai-check-footer-actions">
+          <button class="ai-check-btn ai-check-btn-secondary" onclick="closeAICheckModal()">Kapat</button>
+          <button class="ai-check-btn ai-check-btn-primary" id="aiApplyAllBtn" onclick="applyAllAICorrections()">Tümünü
+            Uygula</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manuel KJ Ekleme Modal -->
+  <div class="kj-modal" id="kjModal">
+    <div class="kj-modal-content">
+      <div class="kj-modal-header">Manuel KJ Ekleme</div>
+      <div class="kj-modal-body">
+        <div class="kj-pair-editor-heading">ÜST KJ ve ALT KJ metinlerini karşılıklı girin:</div>
+        <div id="kjPairList" class="kj-pair-editor"></div>
+        <button type="button" class="kj-add-pair-btn" onclick="addKJPairRow()">+ Yeni KJ Çifti Ekle</button>
+        <div class="kj-modal-help">
+          <strong>İpucu:</strong> Her satırda iki kutuyu da doldurun. Boş ALT KJ içeren satırlar XML'e eklenmez.
+        </div>
+      </div>
+      <div class="kj-modal-footer">
+        <button class="kj-modal-btn kj-modal-btn-secondary" onclick="closeKJModal()">İptal</button>
+        <button class="kj-modal-btn kj-modal-btn-primary" onclick="saveKJModal()">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.2/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="assets/kaje.js?v=20260819-1"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rehber Gündem Sıralama - By ozcelik</title>
+  <link rel="icon" type="image/png" href="assets/rehbertv-favicon.png">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      color-scheme: light;
+      --bg-primary: #ffffff;
+      --bg-secondary: #f4f6f9;
+      --bg-tertiary: #eef1f5;
+      --text-primary: #18202d;
+      --text-secondary: #697386;
+      --border-color: #dfe4eb;
+      --shadow: rgba(20, 29, 43, 0.055);
+      --shadow-hover: rgba(20, 29, 43, 0.11);
+
+      /* Panel Colors */
+      --panel1-color: #dc4655;
+      --panel2-color: #3476e8;
+      --panel3-color: #168a68;
+      --panel4-color: #7359df;
+
+      /* Accent Colors */
+      --accent-success: #168a68;
+      --accent-danger: #dc4655;
+      --accent-warning: #d88a19;
+      --accent-info: #3476e8;
+    }
+
+    [data-theme='dark'] {
+      color-scheme: dark;
+      --bg-primary: #131821;
+      --bg-secondary: #0c1118;
+      --bg-tertiary: #1b222e;
+      --text-primary: #edf1f7;
+      --text-secondary: #9aa5b5;
+      --border-color: #293240;
+      --shadow: rgba(0, 0, 0, 0.2);
+      --shadow-hover: rgba(0, 0, 0, 0.35);
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      text-rendering: optimizeLegibility;
+      transition: background-color 0.22s ease, color 0.22s ease;
+    }
+
+    /* Scrollbar Styling (kaje.html gibi) */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-tertiary);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-secondary);
+    }
+
+    /* Navbar (kaje.html gibi) */
+    .navbar {
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border-color);
+      box-shadow: 0 1px 0 var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      transition: background-color 0.22s ease, border-color 0.22s ease;
+    }
+
+    .navbar-container {
+      max-width: 1920px;
+      margin: 0 auto;
+      min-height: 68px;
+      padding: 0.65rem 1.15rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .navbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+
+    .navbar-logo {
+      width: 214px;
+      height: 42px;
+      padding: 4px 7px;
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      background: transparent;
+    }
+
+    .navbar-logo svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .navbar-logo .brand-symbol { color: var(--panel1-color); stroke-width: 1.8; }
+    .navbar-logo .brand-word { stroke-width: 3.2; }
+    .navbar-logo .brand-tv { stroke-width: 2.7; }
+    .navbar-logo .brand-hd { color: var(--text-secondary); stroke-width: 1.6; }
+
+    .navbar-title {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      font-weight: 650;
+      letter-spacing: 0.035em;
+    }
+
+    .navbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .navbar-info {
+      text-align: right;
+      font-size: 0.75rem;
+    }
+
+    .navbar-info-name {
+      color: var(--text-primary);
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .navbar-info-time {
+      color: var(--text-secondary);
+    }
+
+    .theme-toggle {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .theme-toggle:hover {
+      background: var(--bg-tertiary);
+      transform: translateY(-1px);
+    }
+
+    .theme-toggle svg {
+      width: 20px;
+      height: 20px;
+      stroke: var(--text-primary);
+    }
+
+    .back-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .back-btn:hover {
+      background: var(--bg-tertiary);
+      transform: translateY(-1px);
+    }
+
+    .back-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: var(--text-primary);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1400px;
+      margin: 2rem auto;
+      padding: 0 2rem;
+    }
+
+    /* File Upload */
+    .upload-section {
+      background: var(--bg-secondary);
+      border: 2px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      margin-bottom: 2rem;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .upload-section:hover {
+      border-color: var(--panel3-color);
+      background: var(--bg-tertiary);
+    }
+
+    .upload-section svg {
+      width: 48px;
+      height: 48px;
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+    }
+
+    .upload-section h3 {
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .upload-section p {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+    }
+
+    /* Results Grid */
+    .results-container {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2rem;
+      margin-top: 2rem;
+      padding-bottom: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+      .results-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .result-panel {
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      box-shadow: 0 4px 12px var(--shadow);
+      overflow: hidden;
+    }
+
+    .result-panel-header {
+      background: var(--panel3-color);
+      color: #fff;
+      padding: 1rem 1.5rem;
+      font-weight: 700;
+      font-size: 1.125rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .result-panel-body {
+      padding: 1.5rem;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+
+    /* KJ Block */
+    .kj-block {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      transition: all 0.2s;
+    }
+
+    .kj-block:hover {
+      border-color: var(--panel3-color);
+      box-shadow: 0 4px 12px var(--shadow);
+      transform: translateY(-2px);
+    }
+
+    .kj-number {
+      display: inline-block;
+      background: var(--panel3-color);
+      color: #fff;
+      font-weight: 700;
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      margin-bottom: 1rem;
+    }
+
+    .kj-baslik {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    .kj-alt {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      padding-left: 1rem;
+      border-left: 3px solid var(--panel3-color);
+      margin-top: 0.5rem;
+    }
+
+    /* XML Output */
+    .xml-output {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      padding: 1.5rem;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.875rem;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      line-height: 1.8;
+      color: var(--text-primary);
+    }
+
+    .xml-output .xml-tag {
+      color: var(--panel1-color);
+      font-weight: 600;
+    }
+
+    .xml-output .xml-content {
+      color: var(--text-primary);
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .action-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      padding: 0.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .action-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-secondary);
+    }
+
+    .empty-state svg {
+      width: 64px;
+      height: 64px;
+      margin-bottom: 1rem;
+      opacity: 0.5;
+    }
+
+    /* Stats */
+    .stats {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      flex: 1;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-color);
+      padding: 1rem;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--panel3-color);
+    }
+
+    .stat-label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    /* Loading */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-secondary);
+    }
+
+    .loading.active {
+      display: block;
+    }
+
+    .spinner {
+      border: 3px solid var(--border-color);
+      border-top: 3px solid var(--panel3-color);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 1rem;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-tertiary);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-color);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-secondary);
+    }
+
+    /* Tooltip */
+    .tooltip {
+      position: fixed;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      box-shadow: 0 4px 12px var(--shadow);
+      z-index: 10000;
+      display: none;
+      pointer-events: none;
+      border: 1px solid var(--border-color);
+    }
+
+    /* AI Check Modal */
+    .ai-check-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 3500;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .ai-check-modal.active {
+      display: flex;
+    }
+
+    .ai-check-modal-content {
+      background: var(--bg-primary);
+      border-radius: 12px;
+      width: 90%;
+      max-width: 1200px;
+      height: 80vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      animation: modalSlideIn 0.3s ease-out;
+      border: 1px solid var(--border-color);
+    }
+
+    @keyframes modalSlideIn {
+      from {
+        transform: translateY(-50px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .ai-check-header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+    }
+
+    .ai-check-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .ai-check-title svg {
+      width: 24px;
+      height: 24px;
+      stroke: #ffa726;
+    }
+
+    .ai-check-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .ai-check-close:hover {
+      background: var(--bg-tertiary);
+      transform: rotate(90deg);
+    }
+
+    .ai-check-close svg {
+      width: 20px;
+      height: 20px;
+      stroke: var(--text-primary);
+    }
+
+    .ai-check-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem;
+    }
+
+    .ai-check-loading {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--bg-tertiary);
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .ai-check-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border-color);
+      border-top-color: #ffa726;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .ai-error-item {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      transition: all 0.2s;
+    }
+
+    .ai-error-item:hover {
+      border-color: #ffa726;
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .ai-error-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+    }
+
+    .ai-error-location {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background: var(--bg-tertiary);
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+    }
+
+    .ai-error-type {
+      font-size: 0.75rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      font-weight: 600;
+      background: #ffa726;
+      color: #fff;
+    }
+
+    .ai-error-comparison {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 1rem;
+      align-items: stretch;
+      margin-bottom: 0.75rem;
+    }
+
+    .ai-error-text {
+      padding: 0.75rem;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .ai-error-wrong {
+      background: rgba(239, 83, 80, 0.1);
+      border: 1px solid #ef5350;
+      color: var(--text-primary);
+    }
+
+    .ai-error-arrow {
+      font-size: 1.5rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .ai-error-correct {
+      background: rgba(1, 107, 97, 0.1);
+      border: 1px solid #016B61;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .ai-highlight-error {
+      background: #ef5350;
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      border: 2px solid #d32f2f;
+      display: inline-block;
+      box-shadow: 0 0 0 2px rgba(239, 83, 80, 0.2);
+    }
+
+    .ai-highlight-success {
+      background: #016B61;
+      color: #fff;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      border: 2px solid #014d47;
+      display: inline-block;
+      box-shadow: 0 0 0 2px rgba(1, 107, 97, 0.2);
+    }
+
+    .ai-error-actions {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: flex-end;
+    }
+
+    .ai-error-btn {
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 0.813rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .ai-error-btn-accept {
+      background: #016B61;
+      color: #fff;
+    }
+
+    .ai-error-btn-accept:hover {
+      background: #015248;
+      transform: translateY(-1px);
+    }
+
+    .ai-error-btn-reject {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .ai-error-btn-reject:hover {
+      background: var(--bg-secondary);
+    }
+
+    .ai-error-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .ai-check-footer {
+      padding: 1.25rem 2rem;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-secondary);
+    }
+
+    .ai-check-stats {
+      display: flex;
+      gap: 1.5rem;
+      font-size: 0.875rem;
+    }
+
+    .ai-check-stat {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .ai-check-stat-label {
+      color: var(--text-secondary);
+    }
+
+    .ai-check-stat-value {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .ai-check-footer-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .ai-check-btn {
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .ai-check-btn-primary {
+      background: #016B61;
+      color: white;
+    }
+
+    .ai-check-btn-primary:hover {
+      background: #015248;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(1, 107, 97, 0.4);
+    }
+
+    .ai-check-btn-secondary {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .ai-check-btn-secondary:hover {
+      background: var(--bg-primary);
+    }
+
+    .ai-no-errors {
+      text-align: center;
+      padding: 3rem 2rem;
+      color: var(--text-secondary);
+    }
+
+    .ai-no-errors svg {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 1rem;
+      stroke: #016B61;
+    }
+
+    .ai-no-errors-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .ai-no-errors-text {
+      font-size: 0.875rem;
+    }
+
+    /* Toast Notice */
+    .center-notice {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.875rem;
+      z-index: 2000;
+      box-shadow: 0 4px 12px var(--shadow-hover);
+      display: none;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+  <!-- Navbar (kaje.html gibi) -->
+  <div class="navbar">
+    <div class="navbar-container">
+      <div class="navbar-brand">
+        <div class="navbar-logo" role="img" aria-label="rehberTV HD">
+          <svg viewBox="0 0 252 44" aria-hidden="true" focusable="false">
+            <g class="brand-symbol" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 5 34 19 20 35 6 19 20 5Z" />
+              <path d="M20 10v18M20 15l-8 9M20 15l8 9M14 28l6-6 6 6M11 19l9-9 9 9" />
+            </g>
+            <g class="brand-word" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M47 31V16m0 7c3-5 7-7 12-6" />
+              <path d="M76 25H62c.4-6 3-9 7-9 5 0 7 4 7 8 0 5-3 8-8 8-3 0-5-1-6-3" />
+              <path d="M82 9v22M82 23c2-5 5-7 9-7 4 0 6 3 6 7v8" />
+              <path d="M103 9v22m0-7c0-5 3-8 8-8s8 3 8 8-3 8-8 8-8-3-8-8Z" />
+              <path d="M139 25h-15c.5-6 3-9 7-9 5 0 7 4 7 8 0 5-3 8-8 8-3 0-5-1-6-3" />
+              <path d="M145 31V16m0 7c3-5 7-7 12-6" />
+              <path class="brand-tv" d="M163 12h20m-10 0v19M187 12l8 19 8-19" />
+            </g>
+            <g class="brand-hd" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M211 13h31a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4h-31a4 4 0 0 1-4-4V17a4 4 0 0 1 4-4Z" />
+              <path d="M214 18v9m0-4.5h6M220 18v9M226 18v9h4c4 0 6-1.5 6-4.5s-2-4.5-6-4.5h-4Z" />
+            </g>
+          </svg>
+        </div>
+        <span class="navbar-title">RehberTV Gündem Sıralama</span>
+      </div>
+      <div class="navbar-actions">
+        <div class="navbar-info">
+          <div class="navbar-info-name">ozcelikcode</div>
+          <div id="dateTime" class="navbar-info-time"></div>
+        </div>
+        <a href="kaje.html" class="back-btn" title="Ana Kaje Uygulaması">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4"></path>
+          </svg>
+        </a>
+        <button id="themeToggle" class="theme-toggle" title="Tema Değiştir">
+          <svg id="themeIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="container">
+
+    <!-- Upload Section -->
+    <div class="upload-section" id="uploadSection">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+      </svg>
+      <h3>DOCX Dosyası Yükle</h3>
+      <p>Gündem dosyanızı sürükleyin veya tıklayarak seçin<br>Kırmızı metinler = BAŞLIK | Siyah metinler = ALT KAJE</p>
+      <input type="file" id="fileInput" accept=".docx" style="display: none;">
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Dosya işleniyor...</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats" id="stats" style="display: none;">
+      <div class="stat-card">
+        <div class="stat-value" id="statBaslik">0</div>
+        <div class="stat-label">Başlık</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statKaje">0</div>
+        <div class="stat-label">Toplam Kaje</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="statBolum">0</div>
+        <div class="stat-label">Bölüm</div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-container" id="results" style="display: none;">
+      <!-- Preview Panel -->
+      <div class="result-panel">
+        <div class="result-panel-header">
+          <span style="display: flex; align-items: center; gap: 0.5rem;">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+            </svg>
+            Sıralama Önizleme
+          </span>
+          <div class="action-buttons">
+            <button class="action-btn" title="Kopyala" id="copyPreview">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="result-panel-body" id="previewContent">
+          <div class="empty-state">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            <p>Henüz dosya yüklenmedi</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- XML Output Panel -->
+      <div class="result-panel">
+        <div class="result-panel-header">
+          <span style="display: flex; align-items: center; gap: 0.5rem;">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+            </svg>
+            XML Çıktı
+          </span>
+          <div class="action-buttons">
+            <button class="action-btn" title="Yapay Zeka ile Yazım Hatalarını Kontrol Et" id="aiCheckBtn">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+              </svg>
+            </button>
+            <button class="action-btn" title="Kopyala" id="copyXML">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+              </svg>
+            </button>
+            <button class="action-btn" title="İndir" id="downloadXML">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="result-panel-body" id="xmlContent">
+          <div class="empty-state">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            <p>Henüz dosya yüklenmedi</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Yazım Kontrolü Modal -->
+  <div class="ai-check-modal" id="aiCheckModal">
+    <div class="ai-check-modal-content">
+      <div class="ai-check-header">
+        <div class="ai-check-title">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z">
+            </path>
+          </svg>
+          Yapay Zeka Yazım Kontrolü
+        </div>
+        <button class="ai-check-close" onclick="closeAICheckModal()">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="ai-check-body" id="aiCheckBody">
+        <div class="ai-check-loading">
+          <div class="ai-check-spinner"></div>
+          Yapay zeka metinleri analiz ediyor...
+        </div>
+      </div>
+      <div class="ai-check-footer">
+        <div class="ai-check-stats">
+          <div class="ai-check-stat">
+            <span class="ai-check-stat-label">Toplam Hata:</span>
+            <span class="ai-check-stat-value" id="aiTotalErrors">0</span>
+          </div>
+          <div class="ai-check-stat">
+            <span class="ai-check-stat-label">Onaylanan:</span>
+            <span class="ai-check-stat-value" id="aiAcceptedErrors">0</span>
+          </div>
+          <div class="ai-check-stat">
+            <span class="ai-check-stat-label">Reddedilen:</span>
+            <span class="ai-check-stat-value" id="aiRejectedErrors">0</span>
+          </div>
+        </div>
+        <div class="ai-check-footer-actions">
+          <button class="ai-check-btn ai-check-btn-secondary" onclick="closeAICheckModal()">Kapat</button>
+          <button class="ai-check-btn ai-check-btn-primary" id="aiApplyAllBtn" onclick="applyAllAICorrections()">Tümünü Uygula</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tooltip -->
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    // Theme Toggle (kaje.html gibi)
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const currentTheme = localStorage.getItem('theme') || 'light';
+
+    if (currentTheme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      themeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>';
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+
+      if (theme === 'dark') {
+        themeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>';
+      } else {
+        themeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>';
+      }
+    });
+
+    // Tarih ve saat (kaje.html gibi)
+    function updateDateTime() {
+      const d = new Date();
+      const str = d.toLocaleString('tr-TR', { hour12: false });
+      document.getElementById('dateTime').innerText = str;
+    }
+    setInterval(updateDateTime, 1000);
+    updateDateTime();
+
+    // File Upload
+    const uploadSection = document.getElementById('uploadSection');
+    const fileInput = document.getElementById('fileInput');
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+    const stats = document.getElementById('stats');
+    const previewContent = document.getElementById('previewContent');
+    const xmlContent = document.getElementById('xmlContent');
+
+    uploadSection.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        processFile(file);
+      }
+    });
+
+    // Drag & Drop
+    uploadSection.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadSection.style.borderColor = 'var(--panel3-color)';
+    });
+
+    uploadSection.addEventListener('dragleave', () => {
+      uploadSection.style.borderColor = 'var(--border-color)';
+    });
+
+    uploadSection.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadSection.style.borderColor = 'var(--border-color)';
+      const file = e.dataTransfer.files[0];
+      if (file && file.name.endsWith('.docx')) {
+        processFile(file);
+      }
+    });
+
+    // Process File
+    function processFile(file) {
+      loading.classList.add('active');
+      results.style.display = 'none';
+      stats.style.display = 'none';
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const arrayBuffer = e.target.result;
+          await parseDocx(arrayBuffer);
+        } catch (error) {
+          console.error('Dosya işlenirken hata:', error);
+          alert('Dosya işlenirken bir hata oluştu. Lütfen geçerli bir DOCX dosyası yükleyin.');
+        }
+        loading.classList.remove('active');
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Parse DOCX File
+    async function parseDocx(arrayBuffer) {
+      const zip = await JSZip.loadAsync(arrayBuffer);
+      const documentXml = await zip.file('word/document.xml').async('string');
+
+      // Parse XML
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(documentXml, 'text/xml');
+
+      // Get all paragraphs
+      const paragraphs = xmlDoc.getElementsByTagName('w:p');
+
+      let kjData = [];
+      let currentBaslik = null;
+      let baslikCounter = {};
+      let totalBolum = 0;
+      let inCerceve = false;
+
+      for (let p of paragraphs) {
+        const runs = p.getElementsByTagName('w:r');
+        let paragraphText = '';
+        let hasRedUnderline = false;
+
+        // Check each run (text segment) for red color and underline
+        for (let run of runs) {
+          const textNodes = run.getElementsByTagName('w:t');
+          if (textNodes.length === 0) continue;
+
+          const text = textNodes[0].textContent;
+          const rPr = run.getElementsByTagName('w:rPr')[0];
+
+          if (rPr) {
+            // Check for red color (FF0000 or similar)
+            const colorNodes = rPr.getElementsByTagName('w:color');
+            const underlineNodes = rPr.getElementsByTagName('w:u');
+
+            const isRed = colorNodes.length > 0 &&
+                         (colorNodes[0].getAttribute('w:val') === 'FF0000' ||
+                          colorNodes[0].getAttribute('w:val') === 'C00000' ||
+                          colorNodes[0].getAttribute('w:val') === 'red');
+            const isUnderlined = underlineNodes.length > 0;
+
+            if (isRed && isUnderlined) {
+              hasRedUnderline = true;
+            }
+          }
+
+          paragraphText += text;
+        }
+
+        const trimmedText = paragraphText.trim();
+        if (!trimmedText) continue;
+
+        // Skip header lines
+        if (trimmedText.includes('KONUKLAR:') ||
+            trimmedText.includes('TEAMS') ||
+            trimmedText.includes('TEMAS') ||
+            trimmedText.includes('STÜ DYO') ||
+            trimmedText.match(/^0\s*\d{3}\s*\d{3}/)) {
+          continue;
+        }
+
+        // Detect section markers
+        if (trimmedText === '***') continue;
+
+        if (trimmedText.includes('ÇERÇEVE:')) {
+          inCerceve = true;
+          continue;
+        }
+
+        if (trimmedText.includes('BÖLÜM:')) {
+          totalBolum++;
+          continue;
+        }
+
+        // If we're in ÇERÇEVE section, process content
+        if (inCerceve) {
+          // Check if this line has red color (başlık = red text)
+          let hasRedColor = false;
+          for (let run of p.getElementsByTagName('w:r')) {
+            const rPr = run.getElementsByTagName('w:rPr')[0];
+            if (rPr) {
+              const colorNodes = rPr.getElementsByTagName('w:color');
+              if (colorNodes.length > 0) {
+                const colorVal = colorNodes[0].getAttribute('w:val');
+                if (colorVal === 'FF0000' || colorVal === 'C00000' ||
+                    colorVal === 'E00000' || colorVal === 'red' ||
+                    colorVal === 'D00000' || colorVal === 'B00000') {
+                  hasRedColor = true;
+                  break;
+                }
+              }
+            }
+          }
+
+          // Red colored text = Main heading (BAŞLIK)
+          if (hasRedColor && trimmedText.length > 5) {
+            // Save previous heading if exists
+            if (currentBaslik && currentBaslik.alts.length > 0) {
+              kjData.push({...currentBaslik});
+            }
+
+            // Start new heading
+            currentBaslik = {
+              baslik: trimmedText,
+              alts: []
+            };
+          }
+          // Black text (no special color) = Alt kaje
+          else if (!hasRedColor && currentBaslik && trimmedText.length > 5 &&
+                   !trimmedText.includes('BÖLÜM') &&
+                   !trimmedText.includes('***')) {
+            currentBaslik.alts.push(trimmedText);
+          }
+        }
+      }
+
+      // Add last heading
+      if (currentBaslik && currentBaslik.alts.length > 0) {
+        kjData.push(currentBaslik);
+      }
+
+      // Group by baslik (başlıklar ortak)
+      const groupedData = {};
+      kjData.forEach(kj => {
+        if (!groupedData[kj.baslik]) {
+          groupedData[kj.baslik] = {
+            baslik: kj.baslik,
+            alts: []
+          };
+        }
+        groupedData[kj.baslik].alts.push(...kj.alts);
+      });
+
+      // Convert back to array and add numbers
+      const finalData = Object.values(groupedData).map((kj, index) => ({
+        number: index + 1,
+        baslik: kj.baslik,
+        alts: kj.alts
+      }));
+
+      // Display results
+      displayResults(finalData, totalBolum);
+    }
+
+    // Display Results
+    function displayResults(kjData, totalBolum) {
+      let totalKaje = 0;
+
+      // Store for AI Check
+      currentKjData = kjData;
+
+      // Generate Preview HTML
+      let previewHTML = '';
+      kjData.forEach(kj => {
+        totalKaje += kj.alts.length;
+        previewHTML += `
+          <div class="kj-block">
+            <div class="kj-number">#${kj.number}</div>
+            <div class="kj-baslik">${kj.baslik}</div>
+            ${kj.alts.map(alt => `<div class="kj-alt">${alt}</div>`).join('')}
+          </div>
+        `;
+      });
+
+      // Generate XML with header and footer
+      // Otomatik ID oluştur (timestamp bazlı)
+      // const xmlId = `${Date.now()}`;
+      const xmlId = String(Math.floor(Math.random()*10000)).padStart(4,'0');
+
+
+      // Tarih bilgisi (DD.MM.YYYY formatında)
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, '0');
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const year = now.getFullYear();
+      const xmlDate = `${day}.${month}.${year}`;
+
+      // Saat bilgisi (HH:MM formatında)
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const xmlBulletin = `${hours}:${minutes}`;
+
+      // XML Header
+      let xmlOutput = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+      xmlOutput += `<bulletin>\n`;
+      xmlOutput += `<id>${xmlId}</id>\n`;
+      xmlOutput += `<date>${xmlDate}</date>\n`;
+      xmlOutput += `<type>NEWS</type>\n`;
+      xmlOutput += `<bulletin>${xmlBulletin}</bulletin>\n`;
+      xmlOutput += `<items>\n\n`;
+
+      // News items
+      kjData.forEach(kj => {
+        kj.alts.forEach(alt => {
+          xmlOutput += `<news>\n<no>${kj.number}</no>\n<ÜST_KJ>${kj.baslik}</ÜST_KJ>\n<ALT_KJ>${alt}</ALT_KJ>\n</news>\n\n\n\n\n`;
+        });
+      });
+
+      // XML Footer
+      xmlOutput += `</items>\n`;
+      xmlOutput += `</bulletin>`;
+
+      // Update Stats
+      document.getElementById('statBaslik').textContent = kjData.length;
+      document.getElementById('statKaje').textContent = totalKaje;
+      document.getElementById('statBolum').textContent = totalBolum;
+
+      // Update Content
+      previewContent.innerHTML = previewHTML;
+      xmlContent.innerHTML = `<div class="xml-output">${escapeHtml(xmlOutput)}</div>`;
+
+      // Show results
+      stats.style.display = 'flex';
+      results.style.display = 'grid';
+
+      // Store for copy/download
+      window.currentXML = xmlOutput;
+    }
+
+    // Helper function to escape HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Tooltip function (kaje.html gibi)
+    function showTooltip(message, btn) {
+      const t = document.getElementById('tooltip');
+      const rect = btn.getBoundingClientRect();
+      t.style.top = rect.top - 40 + 'px';
+      t.style.left = rect.left + (rect.width / 2) - 60 + 'px';
+      t.innerText = message;
+      t.style.display = 'block';
+      setTimeout(() => {
+        t.style.display = 'none';
+      }, 2000);
+    }
+
+    // Copy Preview
+    document.getElementById('copyPreview').addEventListener('click', function() {
+      const text = previewContent.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        showTooltip('Önizleme Kopyalandı', this);
+      });
+    });
+
+    // Copy XML
+    document.getElementById('copyXML').addEventListener('click', function() {
+      navigator.clipboard.writeText(window.currentXML || '').then(() => {
+        showTooltip('XML Kopyalandı', this);
+      });
+    });
+
+    // Download XML
+    document.getElementById('downloadXML').addEventListener('click', function() {
+      const blob = new Blob([window.currentXML || ''], { type: 'text/xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'gundem-siralama.xml';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showTooltip('XML Dosyası İndirildi', this);
+    });
+
+    // ===== AI YAZIM KONTROLÜ =====
+    const GEMINI_API_KEY = 'AIzaSyACgeRCOAJEVOecaEmXgaRhVDz40gHN_zI';
+    const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent';
+
+    let aiErrors = [];
+    let aiAcceptedCount = 0;
+    let aiRejectedCount = 0;
+    let currentKjData = [];
+
+    // Toast Notice
+    function showToastNotice(text, bg) {
+      let n = document.getElementById('toastNotice');
+      if (!n) {
+        n = document.createElement('div');
+        n.id = 'toastNotice';
+        n.className = 'center-notice';
+        document.body.appendChild(n);
+      }
+      n.style.background = bg;
+      n.style.color = '#fff';
+      n.style.display = 'block';
+      n.innerText = text;
+      setTimeout(() => { n.style.display = 'none'; }, 2000);
+    }
+
+    // AI Check Button
+    document.getElementById('aiCheckBtn').addEventListener('click', openAICheckModal);
+
+    async function openAICheckModal() {
+      if (!window.currentXML || !currentKjData || currentKjData.length === 0) {
+        showToastNotice("Önce dosya yükleyip XML oluşturun", '#ef5350');
+        return;
+      }
+
+      document.getElementById('aiCheckModal').classList.add('active');
+      document.getElementById('aiCheckBody').innerHTML = `
+        <div class="ai-check-loading">
+          <div class="ai-check-spinner"></div>
+          Yapay zeka metinleri analiz ediyor...
+        </div>
+      `;
+
+      aiErrors = [];
+      aiAcceptedCount = 0;
+      aiRejectedCount = 0;
+      updateAIStats();
+
+      // Collect all KJ texts
+      let allKJTexts = [];
+      currentKjData.forEach((kj, kjIndex) => {
+        // ÜST_KJ (Başlık)
+        if (kj.baslik && kj.baslik.trim()) {
+          allKJTexts.push({
+            newsNo: kj.number,
+            title: kj.baslik,
+            type: 'ÜST_KJ',
+            text: kj.baslik,
+            kjIndex: kjIndex,
+            altIndex: -1 // -1 = başlık
+          });
+        }
+
+        // ALT_KJ'ler
+        kj.alts.forEach((alt, altIndex) => {
+          if (alt && alt.trim()) {
+            allKJTexts.push({
+              newsNo: kj.number,
+              title: kj.baslik,
+              type: 'ALT_KJ',
+              text: alt,
+              kjIndex: kjIndex,
+              altIndex: altIndex
+            });
+          }
+        });
+      });
+
+      if (allKJTexts.length === 0) {
+        document.getElementById('aiCheckBody').innerHTML = `
+          <div class="ai-no-errors">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div class="ai-no-errors-title">Kontrol Edilecek Metin Bulunamadı</div>
+            <div class="ai-no-errors-text">XML içinde kontrol edilecek KJ metni bulunamadı.</div>
+          </div>
+        `;
+        return;
+      }
+
+      // Prepare prompt for Gemini
+      const textsForAI = allKJTexts.map((item, idx) =>
+        `${idx + 1}. [${item.type}] ${item.text}`
+      ).join('\n');
+
+      const prompt = `Sen bir Türkçe YAZIM DENETLEME robotusun. TDK (Türk Dil Kurumu) standartlarına göre çalışıyorsun.
+
+🎯 2 ANA GÖREV:
+
+1️⃣ BÜYÜK HARF DENETİMİ (ÖNCELİKLİ!)
+   TÜM KELİMELER BÜYÜK HARFLE YAZILMALI!
+   - Küçük harfli kelime gördüğünde → BÜYÜK HARFE ÇEVİR
+   - Örnek: "istanbul" → "İSTANBUL"
+   - Örnek: "deprem" → "DEPREM"
+   - Örnek: "Ankara'da" → "ANKARA'DA"
+   - İ, Ş, Ğ, Ü, Ö, Ç harflerini doğru kullan!
+
+2️⃣ KELİME İÇİNDE HARF HATASI TESPİTİ
+   Sadece EKSİK/FAZLA/YANLIŞ harf varsa raporla:
+   - "geldi" → "gldi" (eksik harf)
+   - "kahve" → "kave" (eksik harf)
+   - "gitti" → "gittii" (fazla harf)
+   - "başkan" → "başkam" (yanlış harf)
+
+⚠️ ÖNEMLİ: Eğer bir kelime hem küçük harfli HEM de harf hatası varsa:
+   Örnek: "istanbulda kza oldu"
+   → "İSTANBUL'DA KAZA OLDU" (hem büyük harf hem harf düzeltmesi)
+
+✗ RAPORLAMA (bunlar zaten doğru):
+- "OLDU", "MUTSUZ", "MESLEK" (büyük harfli ve doğru)
+- "YIL DÖNÜMÜ" veya "YILDÖNÜMÜ" (ikisi de doğru)
+- Dini terimler: "ŞEHİD", "HAFIZ", "KUR'AN"
+
+❌ ASLA YAPMA ❌
+- Cümle yapısını değiştirme
+- Kelime sıralamasını değiştirme
+- Aynı kelimeleri hatalı gösterme
+- "Fazla kelime var" deme
+- Eş anlamlı kelime önerme
+- ALT_KJ'lere nokta ekleme
+- "YIL DÖNÜMÜ" ↔ "YILDÖNÜMÜ" değişimi yapma
+- "ŞEHİD" ↔ "ŞEHİT" değişimi yapma
+- "İ" ↔ "I" değişimi yapma
+
+METINLER:
+${textsForAI}
+
+CEVAP FORMATI - SADECE JSON:
+
+Her düzeltme için (büyük harf VEYA harf hatası), tam cümleyi göster:
+
+ÖRNEK 1 - Küçük harf hatası:
+Metin: "istanbul'da deprem oldu"
+{
+  "errors": [
+    {
+      "index": 5,
+      "wrongSentence": "istanbul'da deprem oldu",
+      "correctSentence": "İSTANBUL'DA DEPREM OLDU",
+      "wrongWord": "istanbul'da deprem oldu",
+      "correctWord": "İSTANBUL'DA DEPREM OLDU",
+      "errorType": "küçük harf",
+      "explanation": "Tüm kelimeler büyük harfe çevrildi"
+    }
+  ]
+}
+
+ÖRNEK 2 - Harf eksik:
+Metin: "İSTANBUL'DA BİR KZA OLDU"
+{
+  "errors": [
+    {
+      "index": 3,
+      "wrongSentence": "İSTANBUL'DA BİR KZA OLDU",
+      "correctSentence": "İSTANBUL'DA BİR KAZA OLDU",
+      "wrongWord": "KZA",
+      "correctWord": "KAZA",
+      "errorType": "eksik harf",
+      "explanation": "'KAZA' kelimesinde 'A' harfi eksik"
+    }
+  ]
+}
+
+ÖRNEK 3 - Hem küçük harf hem harf hatası:
+Metin: "ankara'da kza oldu"
+{
+  "errors": [
+    {
+      "index": 8,
+      "wrongSentence": "ankara'da kza oldu",
+      "correctSentence": "ANKARA'DA KAZA OLDU",
+      "wrongWord": "ankara'da kza oldu",
+      "correctWord": "ANKARA'DA KAZA OLDU",
+      "errorType": "küçük harf + eksik harf",
+      "explanation": "Büyük harf + 'KAZA' kelimesinde 'A' harfi eksik"
+    }
+  ]
+}
+
+ÖRNEK 4 - HATA YOK (boş döndür):
+Metin: "TÜRKİYE'DE MUHASEBECİLİK, GÜVENLİK GÖREVLİSİ VE KASİYERLİK EN MUTSUZ 3 MESLEK OLDU"
+Tüm kelimeler BÜYÜK HARF ve DOĞRU!
+{
+  "errors": []
+}
+
+ÖRNEK 5 - HATA YOK:
+Metin: "DEPREM 17. YIL DÖNÜMÜNDE ANILDI"
+Büyük harf doğru, "YIL DÖNÜMÜ" doğru!
+{
+  "errors": []
+}
+
+⚠️ KRİTİK KURALLAR ⚠️
+1. Küçük harf gördüğünde mutlaka raporla ve düzelt!
+2. Harf eksik/fazla/yanlış varsa mutlaka raporla!
+3. ALT_KJ sonuna nokta ekleme!
+4. Zaten büyük ve doğru yazılmış metinleri raporlama!
+
+Eğer metin zaten BÜYÜK HARF ve DOĞRU ise:
+{
+  "errors": []
+}`;
+
+      try {
+        const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{
+                text: prompt
+              }]
+            }],
+            generationConfig: {
+              temperature: 0.1,
+              maxOutputTokens: 8192,
+            }
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`API Error: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const aiResponse = data.candidates[0].content.parts[0].text;
+
+        // Extract JSON from response - more robust parsing
+        let jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+          throw new Error('Invalid AI response format');
+        }
+
+        let jsonStr = jsonMatch[0];
+
+        // Try to fix common JSON issues
+        // If JSON is incomplete, try to close it properly
+        try {
+          // First attempt - parse as is
+          var result = JSON.parse(jsonStr);
+        } catch (firstError) {
+          try {
+            // Second attempt - try to fix incomplete arrays
+            // Count opening and closing brackets
+            const openBrackets = (jsonStr.match(/\[/g) || []).length;
+            const closeBrackets = (jsonStr.match(/\]/g) || []).length;
+            const openBraces = (jsonStr.match(/\{/g) || []).length;
+            const closeBraces = (jsonStr.match(/\}/g) || []).length;
+
+            // Add missing closing brackets
+            for (let i = 0; i < openBrackets - closeBrackets; i++) {
+              jsonStr += ']';
+            }
+            for (let i = 0; i < openBraces - closeBraces; i++) {
+              jsonStr += '}';
+            }
+
+            var result = JSON.parse(jsonStr);
+          } catch (secondError) {
+            // Third attempt - extract only complete error objects
+            const errorPattern = /\{\s*"index"\s*:\s*\d+[\s\S]*?"explanation"\s*:\s*"[^"]*"\s*\}/g;
+            const errorMatches = aiResponse.match(errorPattern);
+
+            if (errorMatches && errorMatches.length > 0) {
+              var result = {
+                errors: errorMatches.map(e => JSON.parse(e))
+              };
+            } else {
+              // If all fails, assume no errors
+              var result = { errors: [] };
+              console.warn('Could not parse AI response, assuming no errors', secondError);
+            }
+          }
+        }
+
+        if (result.errors && result.errors.length > 0) {
+          aiErrors = result.errors.map(error => {
+            const originalItem = allKJTexts[error.index - 1];
+            return {
+              ...error,
+              newsNo: originalItem.newsNo,
+              title: originalItem.title,
+              type: originalItem.type,
+              kjIndex: originalItem.kjIndex,
+              altIndex: originalItem.altIndex,
+              fullText: originalItem.text,
+              accepted: false,
+              rejected: false
+            };
+          });
+
+          displayAIErrors();
+        } else {
+          document.getElementById('aiCheckBody').innerHTML = `
+            <div class="ai-no-errors">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <div class="ai-no-errors-title">Yazım Hatası Bulunamadı!</div>
+              <div class="ai-no-errors-text">Yapay zeka tüm metinleri kontrol etti ve herhangi bir yazım hatası tespit etmedi.</div>
+            </div>
+          `;
+        }
+
+        updateAIStats();
+      } catch (error) {
+        console.error('AI Check Error:', error);
+        document.getElementById('aiCheckBody').innerHTML = `
+          <div class="ai-no-errors">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" style="stroke: #ef5350;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div class="ai-no-errors-title">Hata Oluştu</div>
+            <div class="ai-no-errors-text">Yapay zeka kontrolü sırasında bir hata oluştu: ${error.message}</div>
+          </div>
+        `;
+      }
+    }
+
+    function displayAIErrors() {
+      const body = document.getElementById('aiCheckBody');
+      body.innerHTML = '';
+
+      aiErrors.forEach((error, index) => {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'ai-error-item';
+        errorDiv.id = `ai-error-${index}`;
+
+        // Highlight wrong word in sentence
+        const wrongWordRegex = new RegExp(`(${error.wrongWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        const highlightedWrong = error.wrongSentence.replace(wrongWordRegex, '<span class="ai-highlight-error">$1</span>');
+        const highlightedCorrect = error.correctSentence.replace(new RegExp(`(${error.correctWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<span class="ai-highlight-success">$1</span>');
+
+        errorDiv.innerHTML = `
+          <div class="ai-error-header">
+            <span class="ai-error-location">Haber #${error.newsNo} - ${error.type}</span>
+            <span class="ai-error-type">${error.errorType}</span>
+          </div>
+          <div class="ai-news-title" style="padding: 0.75rem; background: var(--bg-tertiary); border-left: 3px solid var(--panel4-color); border-radius: 6px; margin-bottom: 0.75rem;">
+            <div style="font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem; font-weight: 600;">Haber Başlığı</div>
+            <div style="font-size: 0.875rem; font-weight: 600; color: var(--text-primary); line-height: 1.4;">${error.title}</div>
+          </div>
+          <div class="ai-full-kj" style="padding: 0.75rem; background: rgba(106, 16, 242, 0.05); border: 1px solid rgba(106, 16, 242, 0.2); border-radius: 6px; margin-bottom: 0.75rem;">
+            <div style="font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem; font-weight: 600;">Tam KJ Metni (${error.type})</div>
+            <div style="font-size: 0.875rem; color: var(--text-primary); line-height: 1.6; font-family: monospace;">${error.fullText}</div>
+          </div>
+          <div class="ai-error-explanation" style="padding: 0.5rem 0.75rem; background: var(--bg-tertiary); border-radius: 6px; margin-bottom: 0.75rem; font-size: 0.8rem; color: var(--text-secondary);">
+            <strong>Tespit Edilen Sorun:</strong> ${error.explanation || 'Yazım hatası tespit edildi'}
+          </div>
+          <div class="ai-error-comparison">
+            <div class="ai-error-text ai-error-wrong" style="flex: 1; min-width: 0;">${highlightedWrong}</div>
+            <div class="ai-error-arrow">→</div>
+            <div class="ai-error-text ai-error-correct" style="flex: 1; min-width: 0;">${highlightedCorrect}</div>
+          </div>
+          <div class="ai-error-actions">
+            <button class="ai-error-btn ai-error-btn-reject" onclick="rejectAIError(${index})">Reddet</button>
+            <button class="ai-error-btn ai-error-btn-accept" onclick="acceptAIError(${index})">Onayla ve Uygula</button>
+          </div>
+        `;
+
+        body.appendChild(errorDiv);
+      });
+    }
+
+    function acceptAIError(index) {
+      if (aiErrors[index].accepted || aiErrors[index].rejected) return;
+
+      aiErrors[index].accepted = true;
+      aiAcceptedCount++;
+
+      const errorDiv = document.getElementById(`ai-error-${index}`);
+      errorDiv.style.opacity = '0.6';
+      errorDiv.querySelector('.ai-error-btn-accept').disabled = true;
+      errorDiv.querySelector('.ai-error-btn-reject').disabled = true;
+      errorDiv.style.borderColor = '#016B61';
+
+      // Apply the correction immediately
+      const error = aiErrors[index];
+      const kj = currentKjData[error.kjIndex];
+
+      if (kj) {
+        if (error.altIndex === -1) {
+          // ÜST_KJ (Başlık) düzeltmesi
+          kj.baslik = error.correctSentence;
+        } else {
+          // ALT_KJ düzeltmesi
+          kj.alts[error.altIndex] = error.correctSentence;
+        }
+
+        // XML'i yeniden oluştur
+        regenerateXML();
+      }
+
+      updateAIStats();
+      showToastNotice('Düzeltme uygulandı', '#016B61');
+    }
+
+    function rejectAIError(index) {
+      if (aiErrors[index].accepted || aiErrors[index].rejected) return;
+
+      aiErrors[index].rejected = true;
+      aiRejectedCount++;
+
+      const errorDiv = document.getElementById(`ai-error-${index}`);
+      errorDiv.style.opacity = '0.4';
+      errorDiv.querySelector('.ai-error-btn-accept').disabled = true;
+      errorDiv.querySelector('.ai-error-btn-reject').disabled = true;
+      errorDiv.style.borderColor = '#ef5350';
+
+      updateAIStats();
+      showToastNotice('Düzeltme reddedildi', '#ef5350');
+    }
+
+    function updateAIStats() {
+      document.getElementById('aiTotalErrors').innerText = aiErrors.length;
+      document.getElementById('aiAcceptedErrors').innerText = aiAcceptedCount;
+      document.getElementById('aiRejectedErrors').innerText = aiRejectedCount;
+    }
+
+    function applyAllAICorrections() {
+      const pendingErrors = aiErrors.filter(e => !e.accepted && !e.rejected);
+
+      if (pendingErrors.length === 0) {
+        showToastNotice('Tüm düzeltmeler zaten işlendi', '#ffa726');
+        return;
+      }
+
+      let appliedCount = 0;
+
+      pendingErrors.forEach((error) => {
+        const errorIndex = aiErrors.indexOf(error);
+
+        // Mark as accepted
+        error.accepted = true;
+        aiAcceptedCount++;
+
+        // Update UI for this error
+        const errorDiv = document.getElementById(`ai-error-${errorIndex}`);
+        if (errorDiv) {
+          errorDiv.style.opacity = '0.6';
+          errorDiv.querySelector('.ai-error-btn-accept').disabled = true;
+          errorDiv.querySelector('.ai-error-btn-reject').disabled = true;
+          errorDiv.style.borderColor = '#016B61';
+        }
+
+        // Apply the correction
+        const kj = currentKjData[error.kjIndex];
+        if (kj) {
+          if (error.altIndex === -1) {
+            // ÜST_KJ (Başlık) düzeltmesi
+            kj.baslik = error.correctSentence;
+          } else {
+            // ALT_KJ düzeltmesi
+            kj.alts[error.altIndex] = error.correctSentence;
+          }
+          appliedCount++;
+        }
+      });
+
+      // XML'i yeniden oluştur
+      regenerateXML();
+
+      updateAIStats();
+      showToastNotice(`${appliedCount} düzeltme uygulandı!`, '#016B61');
+      closeAICheckModal();
+    }
+
+    function regenerateXML() {
+      // XML'i yeniden oluştur
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, '0');
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const year = now.getFullYear();
+      const xmlDate = `${day}.${month}.${year}`;
+
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const xmlBulletin = `${hours}:${minutes}`;
+
+      const xmlId = String(Math.floor(Math.random()*10000)).padStart(4,'0');
+
+      let xmlOutput = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+      xmlOutput += `<bulletin>\n`;
+      xmlOutput += `<id>${xmlId}</id>\n`;
+      xmlOutput += `<date>${xmlDate}</date>\n`;
+      xmlOutput += `<type>NEWS</type>\n`;
+      xmlOutput += `<bulletin>${xmlBulletin}</bulletin>\n`;
+      xmlOutput += `<items>\n\n`;
+
+      currentKjData.forEach(kj => {
+        kj.alts.forEach(alt => {
+          xmlOutput += `<news>\n<no>${kj.number}</no>\n<ÜST_KJ>${kj.baslik}</ÜST_KJ>\n<ALT_KJ>${alt}</ALT_KJ>\n</news>\n\n\n\n\n`;
+        });
+      });
+
+      xmlOutput += `</items>\n`;
+      xmlOutput += `</bulletin>`;
+
+      window.currentXML = xmlOutput;
+      xmlContent.innerHTML = `<div class="xml-output">${escapeHtml(xmlOutput)}</div>`;
+    }
+
+    function closeAICheckModal() {
+      document.getElementById('aiCheckModal').classList.remove('active');
+    }
+
+    // ESC ile modal kapatma
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        const aiCheckModal = document.getElementById('aiCheckModal');
+        if (aiCheckModal && aiCheckModal.classList.contains('active')) {
+          closeAICheckModal();
+        }
+      }
+    });
+
+    // Modal dışına tıklayınca kapatma
+    document.getElementById('aiCheckModal').addEventListener('click', function (e) {
+      if (e.target === this) {
+        closeAICheckModal();
+      }
+    });
+  </script>
+</body>
+</html>
