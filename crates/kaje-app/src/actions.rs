@@ -147,7 +147,7 @@ fn model_index(model: &[usize], index: i32) -> Option<usize> {
     model.get(usize::try_from(index).ok()?).copied()
 }
 
-fn load_settings() -> (Settings, Option<Notice>) {
+pub(crate) fn load_settings() -> (Settings, Option<Notice>) {
     let settings = config_dir()
         .map_err(SettingsError::from)
         .and_then(|path| Settings::load(&path.join("settings.toml")));
@@ -428,28 +428,48 @@ fn file_dialog(window: &AppWindow, title: &str) -> FileDialog {
 
 fn bind_native_drop(window: &AppWindow) {
     let weak = window.as_weak();
-    let pending = Rc::new(RefCell::new(Vec::<PathBuf>::new()));
+    let pending = Rc::new(RefCell::new((0, Vec::<PathBuf>::new())));
     let timer = Timer::default();
     // Winit supplies one event per OS file and does not pass those events to Slint's DropArea.
     window.window().on_winit_window_event(move |_, event| {
         if let WindowEvent::DroppedFile(path) = event
             && let Some(window) = weak.upgrade()
-            && window.get_current_page() == 0
-            && !window.get_busy()
+            && ((window.get_current_page() == 0 && !window.get_busy())
+                || (window.get_current_page() == 2 && !window.get_repo_busy()))
         {
-            pending.borrow_mut().push(path.clone());
+            {
+                let mut pending = pending.borrow_mut();
+                let page = window.get_current_page();
+                if pending.0 != page {
+                    pending.1.clear();
+                    pending.0 = page;
+                }
+                pending.1.push(path.clone());
+            }
             let pending = pending.clone();
             let weak = weak.clone();
             timer.start(
                 TimerMode::SingleShot,
                 Duration::from_millis(25),
                 move || {
-                    let paths = std::mem::take(&mut *pending.borrow_mut());
-                    if let Some(window) = weak.upgrade() {
+                    let (page, paths) = {
+                        let mut pending = pending.borrow_mut();
+                        (pending.0, std::mem::take(&mut pending.1))
+                    };
+                    if let Some(window) = weak
+                        .upgrade()
+                        .filter(|window| window.get_current_page() == page)
+                    {
                         let mut data = DataTransfer::default();
                         data.set_file_paths(paths);
-                        if window.invoke_can_drop_files(data.clone()) {
-                            window.invoke_files_dropped("native".into(), data);
+                        match window.get_current_page() {
+                            0 if window.invoke_can_drop_files(data.clone()) => {
+                                window.invoke_files_dropped("native".into(), data);
+                            }
+                            2 if window.invoke_can_drop_repo_files(data.clone()) => {
+                                window.invoke_drop_repo_transfer(data);
+                            }
+                            _ => {}
                         }
                     }
                 },
@@ -654,7 +674,11 @@ fn show_notice(window: &AppWindow, notice: Notice) {
     }
 }
 
-fn log_failure(message: &str) {
+pub(crate) fn log_failure(message: &str) {
+    if cfg!(test) {
+        eprintln!("{message}");
+        return;
+    }
     let result = config_dir().and_then(|dir| {
         fs::create_dir_all(&dir)?;
         let mut log = OpenOptions::new()

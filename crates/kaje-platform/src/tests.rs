@@ -1,4 +1,4 @@
-use std::fs;
+use std::{fs, path::Path};
 
 use super::{Settings, TagCaseSetting, write_atomic};
 
@@ -36,7 +36,31 @@ fn eksik_ayar_varsayilanla_acilir_ve_toml_turkceyi_korur() {
         tag_case: TagCaseSetting::Upper,
         output_path: Some(dir.path().join("I\u{0307}ĞÜÖÇ.xml")),
         type_: "İ ı I i Ş Ğ Ü Ö Ç".into(),
+        ..Settings::default()
     };
+    settings.save(&path).unwrap();
+    assert_eq!(Settings::load(&path).unwrap(), settings);
+}
+
+#[test]
+fn eski_ayar_depo_varsayilani_ve_yeni_depo_ayarlari() {
+    use crate::settings::RepoRootSetting;
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.toml");
+    fs::write(&path, "tag_case = 'upper'\ntype = 'NEWS'\n").unwrap();
+    let mut settings = Settings::load(&path).unwrap();
+    assert_eq!(settings.tag_case, TagCaseSetting::Upper);
+    assert!(
+        settings.repo_roots[0]
+            .path
+            .ends_with(Path::new("KajeDesktop").join("Depo"))
+    );
+    settings.repo_roots = vec![RepoRootSetting {
+        label: "İş Paylaşımı".into(),
+        path: dir.path().join("I\u{307}ĞÜÖÇ"),
+    }];
+    settings.folder_template = "{yıl}/{ay}/{tür}".into();
     settings.save(&path).unwrap();
     assert_eq!(Settings::load(&path).unwrap(), settings);
 }

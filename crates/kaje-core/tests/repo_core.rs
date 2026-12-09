@@ -416,3 +416,61 @@ fn links_cannot_escape_a_root_during_restore_or_template_creation()
     assert_eq!(list_trash(&root)?.len(), 1);
     Ok(())
 }
+
+#[test]
+fn trash_copy_keeps_original_and_records_reason() -> Result<(), Box<dyn std::error::Error>> {
+    use kaje_core::repo::trash::copy_to_trash;
+
+    let storage = tempfile::tempdir()?;
+    let root = root(storage.path(), RepoRootKind::Local);
+    let path = root.path.join("İş.txt");
+    fs::write(&path, "özgün")?;
+    let user = TrashUser {
+        name: "Ayşe",
+        machine: "Masa",
+    };
+    let first = copy_to_trash(&root, &path, user, "Düzenleme öncesi yedek")?;
+    let second = copy_to_trash(&root, &path, user, "İkinci yedek")?;
+    assert_ne!(first.id(), second.id());
+    assert_eq!(fs::read_to_string(&path)?, "özgün");
+    let listed = list_trash(&root)?;
+    assert!(listed.contains(&first) && listed.contains(&second));
+    assert_eq!(first.original_path(), Path::new("İş.txt"));
+    assert_eq!(first.reason(), Some("Düzenleme öncesi yedek"));
+    assert_eq!(first.deleted_by(), "Ayşe");
+    let restored = restore(&first)?;
+    assert_eq!(restored, root.path.join("İş (2).txt"));
+    assert_eq!(fs::read_to_string(restored)?, "özgün");
+    assert!(copy_to_trash(&root, Path::new("../İş.txt"), user, "yedek").is_err());
+    assert!(copy_to_trash(&root, &path, user, &"ş".repeat(65_536)).is_err());
+    assert_eq!(list_trash(&root)?, [second]);
+    Ok(())
+}
+
+#[test]
+fn trash_move_reads_metadata_without_reason() -> Result<(), Box<dyn std::error::Error>> {
+    let storage = tempfile::tempdir()?;
+    let root = root(storage.path(), RepoRootKind::Local);
+    let path = root.path.join("haber.txt");
+    fs::write(&path, "özgün")?;
+    let item = move_to_trash(
+        &root,
+        &path,
+        &TrashUser {
+            name: "Ayşe",
+            machine: "Masa",
+        },
+    )?;
+    assert!(!path.exists());
+    assert_eq!(item.reason(), None);
+    let meta = root
+        .path
+        .join(".kaje-cop")
+        .join(item.id())
+        .join("meta.json");
+    let mut old: serde_json::Value = serde_json::from_slice(&fs::read(&meta)?)?;
+    old.as_object_mut().expect("JSON nesnesi").remove("reason");
+    fs::write(meta, serde_json::to_vec(&old)?)?;
+    assert_eq!(list_trash(&root)?, [item]);
+    Ok(())
+}
