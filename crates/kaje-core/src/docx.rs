@@ -10,7 +10,7 @@ use std::{
 use roxmltree::{Node, ParsingOptions};
 use zip::{ZipArchive, result::ZipError};
 
-use crate::error::CoreError;
+use crate::{error::CoreError, text::js_trim};
 
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_XML_NODES: u32 = 1_000_000;
@@ -323,7 +323,7 @@ fn read_paragraph(node: Node<'_, '_>, in_cell: bool, styles: &Styles<'_>) -> Opt
         .filter_map(|run| read_run(run, paragraph_bold, &styles.character))
         .collect();
     let text: String = runs.iter().map(|run| run.text.as_str()).collect();
-    if text.trim().is_empty() {
+    if js_trim(&text).is_empty() {
         return None;
     }
 
@@ -514,6 +514,19 @@ mod tests {
                 highlight: Some("yellow".into()),
             }
         );
+    }
+
+    #[test]
+    fn degisiklik_yok_nel_paritesi() {
+        let document = read_body(
+            "<w:p/><w:p><w:r><w:t>&#xFEFF;</w:t></w:r></w:p><w:p><w:r><w:t>&#x85;</w:t></w:r></w:p>",
+        );
+        let texts: Vec<_> = document
+            .paragraphs
+            .iter()
+            .map(|p| p.text.as_str())
+            .collect();
+        assert_eq!(texts, ["\u{85}"]);
     }
 
     #[test]

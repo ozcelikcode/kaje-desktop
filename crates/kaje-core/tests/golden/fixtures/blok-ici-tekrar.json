@@ -1,0 +1,87 @@
+{
+  "blocks": [
+    {
+      "headline": "ŞEHİRDE YENİ ULAŞIM PLANI",
+      "kjBlock": [
+        "AYNI HABER - SON DURUM",
+        "aynı haber - son durum"
+      ],
+      "matchHeadline": "AYNI HABER",
+      "source": "blok-ici-tekrar.haber.docx"
+    },
+    {
+      "headline": "KIYIDA FIRTINA ÖNLEMİ ALINDI",
+      "kjBlock": [
+        "AYNI HABER - SON DURUM"
+      ],
+      "matchHeadline": "AYNI HABER",
+      "source": "blok-ici-tekrar.haber.docx"
+    }
+  ],
+  "empty_alt_indices": [],
+  "empty_kj_warnings": [],
+  "error": null,
+  "harness": {
+    "fixed_now": "2026-02-04T12:32:00+03:00",
+    "jsdom": "31.0.1",
+    "kaje_html_sha256": "9e39120e418c4a6705073a822f6169138c55f175fc6a636bb73659eb009495be",
+    "kaje_js_sha256": "063359a37a4d79f789bdfe4a9b1a478aa34db58484ffcee9907007aba329eb88",
+    "mammoth": "1.4.2",
+    "network_calls": 0,
+    "tz": "Europe/Istanbul"
+  },
+  "mammoth_lines": [
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "***"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ŞEHİRDE YENİ ULAŞIM PLANI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: AYNI HABER - SON DURUM"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "Kj : ayni  haber - son durum"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "kj aynı haber - son durum"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "***"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KIYIDA FIRTINA ÖNLEMİ ALINDI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: AYNI HABER - SON DURUM"
+    }
+  ],
+  "matches": null,
+  "missing_indices": null,
+  "mode": "extract",
+  "news_file": "blok-ici-tekrar.haber.docx",
+  "news_files": [
+    "blok-ici-tekrar.haber.docx"
+  ],
+  "panel3": null,
+  "ranking_file": null,
+  "source_file": "blok-ici-tekrar.haber.docx",
+  "verification": null,
+  "xml": null
+}

@@ -1,0 +1,114 @@
+{
+  "blocks": [
+    {
+      "headline": "ŞEHİRDE YENİ ULAŞIM PLANI",
+      "kjBlock": [
+        "ÖNLEM - ULAŞIMDA DEĞİŞİKLİK"
+      ],
+      "matchHeadline": "ÖNLEM",
+      "source": "nfd-baslik.haber.docx"
+    }
+  ],
+  "empty_alt_indices": [],
+  "empty_kj_warnings": [],
+  "error": null,
+  "harness": {
+    "fixed_now": "2026-02-04T12:32:00+03:00",
+    "jsdom": "31.0.1",
+    "kaje_html_sha256": "9e39120e418c4a6705073a822f6169138c55f175fc6a636bb73659eb009495be",
+    "kaje_js_sha256": "063359a37a4d79f789bdfe4a9b1a478aa34db58484ffcee9907007aba329eb88",
+    "mammoth": "1.4.2",
+    "network_calls": 0,
+    "tz": "Europe/Istanbul"
+  },
+  "mammoth_lines": [
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "***"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ŞEHİRDE YENİ ULAŞIM PLANI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ÖNLEM - ULAŞIMDA DEĞİŞİKLİK"
+    }
+  ],
+  "matches": [
+    {
+      "exactMatch": false,
+      "itemIndex": 0,
+      "reused": false,
+      "score": 0.6,
+      "text": "ŞEHİRDE YENİ ULAŞIM PLANI"
+    }
+  ],
+  "missing_indices": [],
+  "mode": "full",
+  "news_file": "nfd-baslik.haber.docx",
+  "news_files": [
+    "nfd-baslik.haber.docx"
+  ],
+  "panel3": {
+    "display_rows": [
+      {
+        "isTransition": false,
+        "newsIndex": 0,
+        "order": "1",
+        "text": "ŞEHİRDE YENİ ULAŞIM PLANI"
+      }
+    ],
+    "news_lines": [
+      "ŞEHİRDE YENİ ULAŞIM PLANI"
+    ],
+    "orders": [
+      "1"
+    ],
+    "raw_lines": [
+      "ŞEHİRDE YENİ ULAŞIM PLANI"
+    ]
+  },
+  "ranking_file": "nfd-baslik.siralama.docx",
+  "ranking_mammoth_lines": [
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ŞEHİRDE YENİ ULAŞIM PLANI"
+    }
+  ],
+  "source_file": "nfd-baslik.siralama.docx",
+  "verification": {
+    "rows": [
+      {
+        "header": "ŞEHİRDE YENİ ULAŞIM PLANI",
+        "index": 1,
+        "matchMethod": "Benzer başlık eşleşmesi",
+        "matchScore": 0.6,
+        "status": "warning"
+      }
+    ],
+    "state": "auto-verify-status is-warning",
+    "text": "0 tam · 1 gözden geçirilmeli"
+  },
+  "xml": {
+    "footer": "</items>\n</bulletin>",
+    "header": {
+      "bulletin": "12:32:00",
+      "date": "2026-02-04",
+      "id": "<masked>",
+      "type": "NEWS"
+    },
+    "items": [
+      {
+        "alt": "ULAŞIMDA DEĞİŞİKLİK",
+        "no": "1",
+        "row": 0,
+        "üst": "ÖNLEM"
+      }
+    ]
+  }
+}
