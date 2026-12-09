@@ -411,3 +411,76 @@ fn tekrar_bos_ve_nfd_basliklar() {
     assert_eq!(session.summary().missing, 1);
     assert_eq!(session.suggestions(3, 3), Vec::new());
 }
+
+/// Görev 018: farklı klasörlerden gelen aynı adlı iki haber dosyası ayrı karışma kararları
+/// taşır; dosya adına bağlı eski kimlik belirsizse hata döner, sessizce ikisini değiştirmez.
+#[test]
+fn ayni_adli_iki_haber_dosyasi_ayri_karisma_kararlari_tasir() {
+    use kaje_core::session::{MixKey, MixStatus};
+
+    let mut ranking = ranking_doc();
+    ranking
+        .paragraphs
+        .push(paragraph("JAPONYA'DA KAR YAĞIŞI 3 METREYİ BULDU"));
+    let mut session = RankingSession::new(settings(), Box::new(FixedClock(at(12, 32))));
+    let first = session.add_news(NEWS_NAME, news_doc());
+    let second = session.add_news(NEWS_NAME, news_doc());
+    assert_ne!(first, second);
+    assert_eq!(session.news_ids(), [first, second]);
+    session.set_ranking("13 SIRALAMA.docx", ranking, at(12, 32));
+
+    let statuses = |session: &RankingSession| -> Vec<(MixKey, MixStatus)> {
+        session
+            .mix_findings()
+            .into_iter()
+            .map(|view| (view.key, view.status))
+            .collect()
+    };
+    let views = session.mix_findings();
+    assert_eq!(views.len(), 2, "{views:#?}");
+    let (key_a, key_b) = (views[0].key.clone(), views[1].key.clone());
+    assert_eq!(key_a.id, key_b.id, "dosya adına bağlı kimlik çakışıyor");
+    assert_eq!((key_a.news, key_b.news), (first, second));
+    assert!(
+        views
+            .iter()
+            .all(|view| view.status == MixStatus::AutoApplied)
+    );
+
+    // Eski kimlik iki dosyada da var: belirsiz, hiçbir karar değişmez.
+    assert_eq!(
+        session.undo_auto_split(&key_a.id),
+        Err(SessionError::MixFindingAmbiguous(key_a.id.clone()))
+    );
+    assert!(
+        statuses(&session)
+            .iter()
+            .all(|(_, status)| *status == MixStatus::AutoApplied)
+    );
+
+    // Yalnız ilk dosyanın bölmesi geri alınır.
+    session.undo_auto_split_by_key(&key_a).unwrap();
+    assert_eq!(
+        statuses(&session),
+        [
+            (key_a.clone(), MixStatus::Undone),
+            (key_b.clone(), MixStatus::AutoApplied)
+        ]
+    );
+    session.reject_split_by_key(&key_b).unwrap();
+    assert_eq!(statuses(&session), [(key_a.clone(), MixStatus::Undone)]);
+
+    // İlk dosya kaldırılınca kararı düşer; ikincinin reddi korunur.
+    session.remove_news(0).unwrap();
+    assert!(session.mix_findings().is_empty());
+    // Aynı adla yeniden eklenen dosya yeni kimlik alır ve eski kararı devralmaz.
+    let third = session.add_news(NEWS_NAME, news_doc());
+    assert!(third != first && third != second);
+    let views = session.mix_findings();
+    assert_eq!(views.len(), 1);
+    assert_eq!(views[0].key.news, third);
+    assert_eq!(views[0].status, MixStatus::AutoApplied);
+    // Tek eşleşmede eski (ada bağlı) API çalışmaya devam eder.
+    session.undo_auto_split(&views[0].key.id).unwrap();
+    assert_eq!(session.mix_findings()[0].status, MixStatus::Undone);
+}
