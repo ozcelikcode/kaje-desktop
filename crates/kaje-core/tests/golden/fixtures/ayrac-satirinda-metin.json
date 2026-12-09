@@ -1,0 +1,76 @@
+{
+  "blocks": [
+    {
+      "headline": "ŞEHİRDE YENİ ULAŞIM PLANI",
+      "kjBlock": [
+        "ULAŞIM PLANI - YENİ GÜZERGÂH"
+      ],
+      "matchHeadline": "ULAŞIM PLANI",
+      "source": "ayrac-satirinda-metin.haber.docx"
+    },
+    {
+      "headline": "LİMANDA YENİ DÜZENLEME BAŞLADI",
+      "kjBlock": [
+        "FIRTINA ÖNLEMİ - BALIKÇILARA UYARI"
+      ],
+      "matchHeadline": "FIRTINA ÖNLEMİ",
+      "source": "ayrac-satirinda-metin.haber.docx"
+    }
+  ],
+  "empty_alt_indices": [],
+  "empty_kj_warnings": [],
+  "error": null,
+  "harness": {
+    "fixed_now": "2026-02-04T12:32:00+03:00",
+    "jsdom": "31.0.1",
+    "kaje_html_sha256": "9e39120e418c4a6705073a822f6169138c55f175fc6a636bb73659eb009495be",
+    "kaje_js_sha256": "063359a37a4d79f789bdfe4a9b1a478aa34db58484ffcee9907007aba329eb88",
+    "mammoth": "1.4.2",
+    "network_calls": 0,
+    "tz": "Europe/Istanbul"
+  },
+  "mammoth_lines": [
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "***"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ŞEHİRDE YENİ ULAŞIM PLANI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ULAŞIM PLANI - YENİ GÜZERGÂH"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KIYIDA FIRTINA ÖNLEMİ ALINDI *** KJ: BU SATIR - TÜMÜYLE ATILIR"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "LİMANDA YENİ DÜZENLEME BAŞLADI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: FIRTINA ÖNLEMİ - BALIKÇILARA UYARI"
+    }
+  ],
+  "matches": null,
+  "missing_indices": null,
+  "mode": "extract",
+  "news_file": "ayrac-satirinda-metin.haber.docx",
+  "news_files": [
+    "ayrac-satirinda-metin.haber.docx"
+  ],
+  "panel3": null,
+  "ranking_file": null,
+  "source_file": "ayrac-satirinda-metin.haber.docx",
+  "verification": null,
+  "xml": null
+}

@@ -1,0 +1,295 @@
+{
+  "blocks": [
+    {
+      "headline": "ŞEHİRDE YENİ ULAŞIM PLANI",
+      "kjBlock": [
+        "ULAŞIM PLANI - YENİ GÜZERGÂH"
+      ],
+      "matchHeadline": "ULAŞIM PLANI",
+      "source": "siralama-numaralari.haber.docx"
+    },
+    {
+      "headline": "KIYIDA FIRTINA ÖNLEMİ ALINDI",
+      "kjBlock": [
+        "FIRTINA ÖNLEMİ - BALIKÇILARA UYARI"
+      ],
+      "matchHeadline": "FIRTINA ÖNLEMİ",
+      "source": "siralama-numaralari.haber.docx"
+    },
+    {
+      "headline": "LİMANDA YENİ DÜZENLEME BAŞLADI",
+      "kjBlock": [
+        "LİMANDA DÜZENLEME - YENİ KURALLAR"
+      ],
+      "matchHeadline": "LİMANDA DÜZENLEME",
+      "source": "siralama-numaralari.haber.docx"
+    },
+    {
+      "headline": "KÖY YOLUNDA ONARIM TAMAMLANDI",
+      "kjBlock": [
+        "KÖY YOLU - ULAŞIMA AÇILDI"
+      ],
+      "matchHeadline": "KÖY YOLU",
+      "source": "siralama-numaralari.haber.docx"
+    }
+  ],
+  "empty_alt_indices": [],
+  "empty_kj_warnings": [],
+  "error": null,
+  "harness": {
+    "fixed_now": "2026-02-04T12:32:00+03:00",
+    "jsdom": "31.0.1",
+    "kaje_html_sha256": "9e39120e418c4a6705073a822f6169138c55f175fc6a636bb73659eb009495be",
+    "kaje_js_sha256": "063359a37a4d79f789bdfe4a9b1a478aa34db58484ffcee9907007aba329eb88",
+    "mammoth": "1.4.2",
+    "network_calls": 0,
+    "tz": "Europe/Istanbul"
+  },
+  "mammoth_lines": [
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "***"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "ŞEHİRDE YENİ ULAŞIM PLANI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: ULAŞIM PLANI - YENİ GÜZERGÂH"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "***"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KIYIDA FIRTINA ÖNLEMİ ALINDI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: FIRTINA ÖNLEMİ - BALIKÇILARA UYARI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "***"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "LİMANDA YENİ DÜZENLEME BAŞLADI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: LİMANDA DÜZENLEME - YENİ KURALLAR"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "***"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KÖY YOLUNDA ONARIM TAMAMLANDI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "KJ: KÖY YOLU - ULAŞIMA AÇILDI"
+    }
+  ],
+  "matches": [
+    {
+      "exactMatch": true,
+      "itemIndex": 0,
+      "reused": false,
+      "score": 1,
+      "text": "ŞEHİRDE YENİ ULAŞIM PLANI"
+    },
+    {
+      "exactMatch": true,
+      "itemIndex": 1,
+      "reused": false,
+      "score": 1,
+      "text": "KIYIDA FIRTINA ÖNLEMİ ALINDI"
+    },
+    {
+      "exactMatch": false,
+      "itemIndex": 2,
+      "reused": false,
+      "score": 1,
+      "text": "LİMANDA YENİ DÜZENLEME BAŞLADI"
+    },
+    {
+      "exactMatch": true,
+      "itemIndex": 3,
+      "reused": false,
+      "score": 1,
+      "text": "KÖY YOLUNDA ONARIM TAMAMLANDI"
+    }
+  ],
+  "missing_indices": [],
+  "mode": "full",
+  "news_file": "siralama-numaralari.haber.docx",
+  "news_files": [
+    "siralama-numaralari.haber.docx"
+  ],
+  "panel3": {
+    "display_rows": [
+      {
+        "isTransition": false,
+        "newsIndex": 0,
+        "order": "1",
+        "text": "ŞEHİRDE YENİ ULAŞIM PLANI"
+      },
+      {
+        "isTransition": false,
+        "newsIndex": 1,
+        "order": "1",
+        "text": "KIYIDA FIRTINA ÖNLEMİ ALINDI"
+      },
+      {
+        "isTransition": true,
+        "order": "5"
+      },
+      {
+        "isTransition": false,
+        "newsIndex": 2,
+        "order": "4",
+        "text": "1) LİMANDA YENİ DÜZENLEME BAŞLADI"
+      },
+      {
+        "isTransition": false,
+        "newsIndex": 3,
+        "order": "5",
+        "text": "KÖY YOLUNDA ONARIM TAMAMLANDI"
+      }
+    ],
+    "news_lines": [
+      "ŞEHİRDE YENİ ULAŞIM PLANI",
+      "KIYIDA FIRTINA ÖNLEMİ ALINDI",
+      "1) LİMANDA YENİ DÜZENLEME BAŞLADI",
+      "KÖY YOLUNDA ONARIM TAMAMLANDI"
+    ],
+    "orders": [
+      "1",
+      "1",
+      "4",
+      "5"
+    ],
+    "raw_lines": [
+      "1. ŞEHİRDE YENİ ULAŞIM PLANI",
+      "1- KIYIDA FIRTINA ÖNLEMİ ALINDI",
+      "5.",
+      "1) LİMANDA YENİ DÜZENLEME BAŞLADI",
+      "KÖY YOLUNDA ONARIM TAMAMLANDI"
+    ]
+  },
+  "ranking_file": "siralama-numaralari.siralama.docx",
+  "ranking_mammoth_lines": [
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "1. ŞEHİRDE YENİ ULAŞIM PLANI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "1- KIYIDA FIRTINA ÖNLEMİ ALINDI"
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "5."
+    },
+    {
+      "has_strong": false,
+      "tag": "p",
+      "text": "1) LİMANDA YENİ DÜZENLEME BAŞLADI"
+    },
+    {
+      "has_strong": false,
+      "tag": "li",
+      "text": "KÖY YOLUNDA ONARIM TAMAMLANDI"
+    }
+  ],
+  "source_file": "siralama-numaralari.siralama.docx",
+  "verification": {
+    "rows": [
+      {
+        "header": "ŞEHİRDE YENİ ULAŞIM PLANI",
+        "index": 1,
+        "matchMethod": "Tam başlık eşleşmesi",
+        "matchScore": 1,
+        "status": "success"
+      },
+      {
+        "header": "KIYIDA FIRTINA ÖNLEMİ ALINDI",
+        "index": 2,
+        "matchMethod": "Tam başlık eşleşmesi",
+        "matchScore": 1,
+        "status": "success"
+      },
+      {
+        "header": "1) LİMANDA YENİ DÜZENLEME BAŞLADI",
+        "index": 3,
+        "matchMethod": "Benzer başlık eşleşmesi",
+        "matchScore": 1,
+        "status": "success"
+      },
+      {
+        "header": "KÖY YOLUNDA ONARIM TAMAMLANDI",
+        "index": 4,
+        "matchMethod": "Tam başlık eşleşmesi",
+        "matchScore": 1,
+        "status": "success"
+      }
+    ],
+    "state": "auto-verify-status is-success",
+    "text": "Kontrol tamamlandı · 4/4 eşleşme"
+  },
+  "xml": {
+    "footer": "</items>\n</bulletin>",
+    "header": {
+      "bulletin": "12:32:00",
+      "date": "2026-02-04",
+      "id": "<masked>",
+      "type": "NEWS"
+    },
+    "items": [
+      {
+        "alt": "YENİ GÜZERGÂH",
+        "no": "1",
+        "row": 0,
+        "üst": "ULAŞIM PLANI"
+      },
+      {
+        "alt": "BALIKÇILARA UYARI",
+        "no": "1",
+        "row": 1,
+        "üst": "FIRTINA ÖNLEMİ"
+      },
+      {
+        "alt": "YENİ KURALLAR",
+        "no": "4",
+        "row": 2,
+        "üst": "LİMANDA DÜZENLEME"
+      },
+      {
+        "alt": "ULAŞIMA AÇILDI",
+        "no": "5",
+        "row": 3,
+        "üst": "KÖY YOLU"
+      }
+    ]
+  }
+}
