@@ -361,7 +361,7 @@ Kullanıcının grafik sistemine verdiği metin buradan gelir: her blok `innerTe
 ---
 
 ## 12. Uygulama sırasında eklenen bilinçli değişiklikler (müdür, 2026-12-09)
-- **D20 — karışma tespiti:** Eksik `***` nedeniyle birleşen haberler ayrı haber sayılır (legacy: önceki bloğa eklenir). Güven puanına göre otomatik bölme / öneri / dokunmama. Kullanıcı kararı; ayrıntı productContext §1 "Karışan haberler", görev 016.
+- **D20 — karışma tespiti:** Eksik `***` nedeniyle birleşen haberler ayrı haber sayılır (legacy: önceki bloğa eklenir). Güven puanına göre otomatik bölme / öneri / dokunmama. Kullanıcı kararı; ayrıntı productContext §1 "Karışan haberler", görev 016. Uygulama: legacy kurtarma, blokta henüz KJ yokken ve satır kalın değilken tetiklenmiyordu (Japonya par. 28). `mixing.rs` güven puanı (AUTO ≥0,80, SUGGEST ≥0,50); bölme yalnız oturumda uygulanır, `pipeline::build_bulletin` legacy kalır. Sınır: hiçbir yapısal ipucu olmayan karışma bulunmaz; ağırlıklar yeni gerçek örneklerle yeniden ayarlanmalı.
 - **D17 — kalite Missing:** Eşleşen bloğun bütün KJ satırları XML yazma kuralına takılırsa satır kalite sınıfı `Missing` olur (legacy: başarılı/uyarı). Eksik listesi, XML ve kalite her zaman tutarlı. Kullanıcı satırı görür, manuel KJ ekleyebilir (008).
 - **D18 — yazma kuralı son metne:** >3 karakter + harf kuralı NFC + büyük harf sonrası XML'e yazılacak metne uygulanır (008 özellik testiyle bulundu).
 - **D19 — başlık kaçışı:** XML başlık alanları da kaçıştan geçer (legacy geçirmiyordu).
