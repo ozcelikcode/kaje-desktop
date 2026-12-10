@@ -9,11 +9,13 @@ publish.workspace = true
 chrono.workspace = true
 kaje-core = { path = "../kaje-core" }
 serde.workspace = true
+serde_json.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 toml.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "=0.8.1"
 windows-sys = { workspace = true, features = [
     "Win32_System_Com",
     "Win32_System_Threading",

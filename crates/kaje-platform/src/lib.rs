@@ -1,6 +1,7 @@
 //! İşletim sistemine bağlı Kaje Desktop işlevleri.
 
 pub mod config;
+pub mod notification;
 pub mod open;
 mod settings;
 pub mod word;

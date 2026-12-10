@@ -1,7 +1,10 @@
-// Kaje Desktop — Ana uygulama penceresi (kabuk, sol gezinme, 6 sayfa, klavye kısayolları)
+// Kaje Desktop — Ana uygulama penceresi (kabuk, sol gezinme, 7 sayfa, klavye kısayolları)
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
+import { HomePage } from "pages/home_page.slint";
+import { HomeSpotlight, HomeBulletinRow } from "pages/home_types.slint";
+import { Icon } from "components/icons.slint";
 import { SideNav } from "components/side_nav.slint";
 import {
     RankingPage,
@@ -37,6 +40,8 @@ import { InfoPage } from "pages/info_page.slint";
 
 export {
     Theme,
+    HomeSpotlight,
+    HomeBulletinRow,
     NewsFile,
     KjBlock,
     Token,
@@ -66,8 +71,20 @@ export component AppWindow inherits Window {
     preferred-height: Theme.default-window-height;
     background: Theme.bg;
 
-    in-out property <int> current-page: 0;
+    in-out property <int> current-page: 6;
     in-out property <bool> dark <=> Theme.dark;
+
+    in property <string> home-date;
+    in property <HomeSpotlight> home-spotlight;
+    in property <[HomeBulletinRow]> home-bulletins;
+    in property <string> home-ranking-detail;
+    in property <string> home-xml-time;
+    in property <string> home-xml-path;
+    in property <string> home-repo-summary;
+    in property <string> bulletin-toast;
+    in-out property <bool> bulletin-notify-enabled: true;
+    in-out property <int> bulletin-notify-minutes: 15;
+    callback bulletin-notify-changed(bool, int);
 
     // ── Sıralama sayfası veri sözleşmesi (Faz 4.3 Rust bağlaması & --load-data) ─
     in property <[NewsFile]> news-files: [];
@@ -93,6 +110,12 @@ export component AppWindow inherits Window {
     in-out property <bool> auto-resort: false;
     in-out property <bool> auto-schedule: false;
     in property <string> auto-schedule-status: "";
+    private property <string> home-auto-status;
+    changed auto-schedule-status => {
+        if root.auto-schedule-status != "" {
+            root.home-auto-status = root.auto-schedule-status;
+        }
+    }
     in property <string> ranking-toast: "";
     in-out property <bool> copied-feedback: false;
 
@@ -352,36 +375,53 @@ export component AppWindow inherits Window {
 
     forward-focus: key-handler;
 
+    function navigate-page(page: int) {
+        if root.current-page != page {
+            key-handler.focus();
+            root.current-page = page;
+        }
+    }
+
     key-handler := FocusScope {
         width: parent.width;
         height: parent.height;
 
-        key-pressed(event) => {
+        capture-key-pressed(event) => {
             if (event.modifiers.control) {
                 if (event.text == "1") {
-                    root.current-page = 0;
+                    root.navigate-page(6);
                     return accept;
                 }
                 if (event.text == "2") {
-                    root.current-page = 1;
+                    root.navigate-page(0);
                     return accept;
                 }
                 if (event.text == "3") {
-                    root.current-page = 2;
+                    root.navigate-page(1);
                     return accept;
                 }
                 if (event.text == "4") {
-                    root.current-page = 3;
+                    root.navigate-page(2);
                     return accept;
                 }
                 if (event.text == "5") {
-                    root.current-page = 4;
+                    root.navigate-page(3);
                     return accept;
                 }
                 if (event.text == "6") {
-                    root.current-page = 5;
+                    root.navigate-page(4);
                     return accept;
                 }
+                if (event.text == "7") {
+                    root.navigate-page(5);
+                    return accept;
+                }
+            }
+            reject
+        }
+
+        key-pressed(event) => {
+            if (event.modifiers.control) {
                 if (event.text == "k" || event.text == "K") {
                     root.current-page = 1;
                     root.search-focus-request += 1;
@@ -589,6 +629,29 @@ export component AppWindow inherits Window {
             width: parent.width - parent.nav-w;
             height: parent.height;
             background: Theme.bg;
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height - (root.bulletin-toast == "" ? 0px : Theme.row-height);
+                clip: true;
+
+                if root.current-page == 6 : HomePage {
+                    width: parent.width;
+                    height: parent.height;
+                    date-label: root.home-date;
+                    spotlight: root.home-spotlight;
+                    bulletins: root.home-bulletins;
+                    ranking-detail: root.home-ranking-detail;
+                    archive-summary: root.index-summary != "" ? root.index-summary
+                        : (root.indexing ? "Tarama sürüyor" : "Henüz taranmadı");
+                    xml-time: root.home-xml-time;
+                    xml-path: root.home-xml-path;
+                    auto-schedule: root.auto-schedule;
+                    auto-status: root.auto-schedule-status != "" ? root.auto-schedule-status : root.home-auto-status;
+                    repo-summary: root.home-repo-summary;
+                    go-to-ranking => { root.navigate-page(0); }
+                    go-to-plan => { root.navigate-page(3); }
+                }
 
                 if root.current-page == 0 : RankingPage {
                     width: parent.width;
@@ -999,6 +1062,46 @@ export component AppWindow inherits Window {
                         root.open-licenses();
                     }
                 }
+
+            }
+
+            // Sıralama bildirim şeridinin pencere genelindeki karşılığı.
+            if root.bulletin-toast != "" : Rectangle {
+                x: 0px;
+                y: parent.height - self.height;
+                width: parent.width;
+                height: Theme.row-height;
+                background: Theme.surface;
+
+                Rectangle {
+                    width: parent.width;
+                    height: Theme.border-width;
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding-left: Theme.space-16;
+                    padding-right: Theme.space-16;
+                    spacing: Theme.space-8;
+                    alignment: end;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            name: "info";
+                            size: Theme.icon-sm;
+                            icon-color: Theme.accent;
+                        }
+                    }
+                    Text {
+                        text: root.bulletin-toast;
+                        color: Theme.text;
+                        font-size: Theme.font-caption;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
             }
         }
     }
+}

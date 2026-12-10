@@ -1,5 +1,5 @@
 use std::{
-    cell::RefCell,
+    cell::{Ref, RefCell},
     fs::{self, OpenOptions},
     io::{self, Write},
     path::PathBuf,
@@ -25,6 +25,7 @@ use slint::{
 use crate::{
     AppWindow,
     automation::{self, Snapshot},
+    home::RankingData,
     ranking_view::{Filter, View, banner, model, slint_index},
     state::{Change, ChangeOutcome, LoadKind, Notice, Split, State},
 };
@@ -37,6 +38,7 @@ struct UiState {
     filtered_blocks: Option<Vec<usize>>,
     selected: Option<usize>,
     automation: Option<Arc<Snapshot>>,
+    home_ranking: Option<RankingData>,
     toast_revision: u64,
     pending_result: ChangeOutcome,
     /// Kullanıcının X ile kapattığı uyarılar (metne göre); yeni dosya yüklenince sıfırlanır.
@@ -73,6 +75,8 @@ struct ResultView {
     notices: Vec<Notice>,
     outcome: ChangeOutcome,
     automation: Arc<Snapshot>,
+    home_ranking: Option<RankingData>,
+    home_xml_time: Option<String>,
 }
 
 impl Actions {
@@ -215,7 +219,17 @@ fn run_job(
     let view = View::new(session, filter);
     let selected = selected
         .filter(|index| !outcome.replaced_ranking && view.rows.iter().any(|(row, _)| row == index));
+    let automation = Arc::new(state.automation_snapshot());
     ResultView {
+        home_ranking: RankingData::from_session(
+            session,
+            view.summary,
+            automation.tracker.active.as_ref(),
+        ),
+        home_xml_time: state
+            .saved
+            .as_ref()
+            .map(|saved| saved.at.format("%H:%M").to_string()),
         view,
         saved_label: state.saved.as_ref().map_or_else(String::new, |saved| {
             format!("Kaydedildi {}", saved.at.format("%H:%M"))
@@ -238,11 +252,16 @@ fn run_job(
             .cloned()
             .collect(),
         outcome,
-        automation: Arc::new(state.automation_snapshot()),
+        automation,
     }
 }
 
 fn apply_view(window: &AppWindow, ui: &Ui, revision: u64, filter: Filter, result: ResultView) {
+    // XML kaydı, işin görünümü daha yeni bir istekle geçersiz kılınsa da gerçekleşti.
+    if let Some(time) = &result.home_xml_time {
+        window.set_home_xml_time(time.as_str().into());
+        window.set_home_xml_path(result.saved_path.as_str().into());
+    }
     let shared_ui = ui;
     let mut ui = ui_state(shared_ui);
     let ResultView {
@@ -256,6 +275,8 @@ fn apply_view(window: &AppWindow, ui: &Ui, revision: u64, filter: Filter, result
         notices,
         outcome,
         automation,
+        home_ranking,
+        ..
     } = result;
     let current = revision == ui.revision;
     let pending = &mut ui.pending_result;
@@ -275,6 +296,7 @@ fn apply_view(window: &AppWindow, ui: &Ui, revision: u64, filter: Filter, result
     let refresh_blocks = outcome.changed || ui.filter.blocks != filter.blocks;
     let refresh_selection = ui.selected != selected || outcome.changed;
     ui.automation = Some(automation);
+    ui.home_ranking = home_ranking;
     ui.rows = view.rows.iter().map(|(index, _)| *index).collect();
     ui.filtered_blocks.clone_from(&view.filtered_blocks);
     ui.selected = selected;
@@ -410,7 +432,15 @@ impl Binding {
     }
 
     pub(crate) fn schedule(&self) -> ScheduleConfig {
-        self.schedule.borrow().clone()
+        self.schedule_ref().clone()
+    }
+
+    pub(crate) fn schedule_ref(&self) -> Ref<'_, ScheduleConfig> {
+        self.schedule.borrow()
+    }
+
+    pub(crate) fn home_ranking(&self) -> Option<RankingData> {
+        ui_state(&self.actions.ui).home_ranking.clone()
     }
 }
 

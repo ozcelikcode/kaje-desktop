@@ -224,6 +224,34 @@ where
         }
     }
 
+    fn restore_notifications(&self, window: &AppWindow, settings: &Settings) {
+        window.set_bulletin_notify_enabled(settings.bulletin_notify_enabled);
+        window.set_bulletin_notify_minutes(
+            i32::try_from(settings.bulletin_notify_minutes).unwrap_or(i32::MAX),
+        );
+    }
+
+    fn save_notifications(
+        &self,
+        window: &AppWindow,
+        enabled: bool,
+        minutes: u32,
+    ) -> Result<(), Error> {
+        let mut candidate = self.saved.borrow().clone();
+        candidate.bulletin_notify_enabled = enabled;
+        candidate.bulletin_notify_minutes = minutes;
+        if candidate != *self.saved.borrow() {
+            self.store()?.save_settings(&candidate)?;
+            let previous = self.saved.replace(candidate.clone());
+            let mut draft = self.draft.borrow_mut();
+            draft.settings.bulletin_notify_enabled = enabled;
+            draft.settings.bulletin_notify_minutes = minutes;
+            drop(draft);
+            (self.saved_settings)(window, &previous, &candidate);
+        }
+        Ok(())
+    }
+
     fn restore(&self, window: &AppWindow) {
         let draft = Draft::from(&*self.saved.borrow());
         window.set_folder_template(draft.settings.folder_template.as_str().into());
@@ -244,6 +272,7 @@ where
         window.set_auto_lead_minutes(draft.auto_lead.as_str().into());
         window.set_auto_resort(draft.settings.auto_resort);
         window.set_auto_schedule(draft.settings.auto_schedule_enabled);
+        self.restore_notifications(window, &draft.settings);
         self.draft.replace(draft);
         self.render(window);
     }
@@ -417,6 +446,26 @@ pub(crate) fn bind(
     };
     window.on_auto_resort_toggled(toggle(AutoToggle::Resort));
     window.on_auto_schedule_toggled(toggle(AutoToggle::Schedule));
+
+    on!(
+        on_bulletin_notify_changed,
+        |editor, window, enabled, minutes| {
+            match u32::try_from(minutes) {
+                Ok(minutes) => {
+                    if let Err(error) = editor.save_notifications(&window, enabled, minutes) {
+                        show_error(&window, error);
+                    }
+                }
+                Err(_) => {
+                    let message =
+                        "Bülten bildirimi için sıfır veya daha büyük bir dakika değeri girin.";
+                    window.set_settings_status_text(message.into());
+                    window.set_settings_status_danger(true);
+                }
+            }
+            editor.restore_notifications(&window, &editor.saved.borrow());
+        }
+    );
 
     on!(on_template_edited, |editor, window| {
         editor.read_fields(&window);

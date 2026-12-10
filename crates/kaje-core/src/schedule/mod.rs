@@ -96,10 +96,15 @@ pub trait Clock {
 
 pub mod expected;
 pub mod gate;
+mod home;
 pub mod model;
 
 pub use expected::{SystemClock, expected_bulletin};
 pub use gate::{RankingCheck, ScheduleWarning, check_news_file, check_ranking_file};
+pub use home::{
+    BulletinNotification, NotificationHistory, Status, bulletin_status, next_bulletin,
+    notifications_due,
+};
 pub use model::{
     PlanError, ScheduleConfig, day_bulletins, default_week_plan, from_toml, to_toml, validate,
 };

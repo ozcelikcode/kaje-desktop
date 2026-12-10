@@ -67,7 +67,16 @@ export component NavItem inherits Rectangle {
 
         VerticalLayout {
             alignment: center;
-            Icon {
+            if root.icon == "home" : Path {
+                width: Theme.icon-md;
+                height: Theme.icon-md;
+                viewbox-width: 24;
+                viewbox-height: 24;
+                stroke: root.active ? Theme.accent : Theme.text-muted;
+                stroke-width: Theme.stroke-width;
+                commands: "M 3 10 L 12 3 L 21 10 M 5 9 L 5 21 L 10 21 L 10 14 L 14 14 L 14 21 L 19 21 L 19 9";
+            }
+            if root.icon != "home" : Icon {
                 name: root.icon;
                 size: Theme.icon-md;
                 icon-color: root.active ? Theme.accent : Theme.text-muted;
@@ -94,7 +103,7 @@ export component NavItem inherits Rectangle {
 }
 
 export component SideNav inherits Rectangle {
-    in-out property <int> current-page: 0;
+    in-out property <int> current-page: 6;
     in property <bool> compact: false;
 
     width: root.compact ? Theme.nav-compact-width : Theme.nav-width;
@@ -149,9 +158,19 @@ export component SideNav inherits Rectangle {
             spacing: Theme.space-4;
 
             NavItem {
+                label: "Ana sayfa";
+                icon: "home";
+                shortcut: root.compact ? "" : "Ctrl+1";
+                active: root.current-page == 6;
+                clicked => {
+                    root.current-page = 6;
+                }
+            }
+
+            NavItem {
                 label: "Sıralama";
                 icon: "list-ordered";
-                shortcut: root.compact ? "" : "Ctrl+1";
+                shortcut: root.compact ? "" : "Ctrl+2";
                 active: root.current-page == 0;
                 clicked => {
                     root.current-page = 0;
@@ -161,7 +180,7 @@ export component SideNav inherits Rectangle {
             NavItem {
                 label: "KJ Arama";
                 icon: "search";
-                shortcut: root.compact ? "" : "Ctrl+2";
+                shortcut: root.compact ? "" : "Ctrl+3";
                 active: root.current-page == 1;
                 clicked => {
                     root.current-page = 1;
@@ -171,7 +190,7 @@ export component SideNav inherits Rectangle {
             NavItem {
                 label: "Depo";
                 icon: "folder";
-                shortcut: root.compact ? "" : "Ctrl+3";
+                shortcut: root.compact ? "" : "Ctrl+4";
                 active: root.current-page == 2;
                 clicked => {
                     root.current-page = 2;
@@ -181,7 +200,7 @@ export component SideNav inherits Rectangle {
             NavItem {
                 label: "Bülten Planı";
                 icon: "calendar";
-                shortcut: root.compact ? "" : "Ctrl+4";
+                shortcut: root.compact ? "" : "Ctrl+5";
                 active: root.current-page == 3;
                 clicked => {
                     root.current-page = 3;
@@ -191,7 +210,7 @@ export component SideNav inherits Rectangle {
             NavItem {
                 label: "Ayarlar";
                 icon: "settings";
-                shortcut: root.compact ? "" : "Ctrl+5";
+                shortcut: root.compact ? "" : "Ctrl+6";
                 active: root.current-page == 4;
                 clicked => {
                     root.current-page = 4;
@@ -201,7 +220,7 @@ export component SideNav inherits Rectangle {
             NavItem {
                 label: "Bilgi";
                 icon: "info";
-                shortcut: root.compact ? "" : "Ctrl+6";
+                shortcut: root.compact ? "" : "Ctrl+7";
                 active: root.current-page == 5;
                 clicked => {
                     root.current-page = 5;

@@ -157,6 +157,8 @@ pub struct Settings {
     pub auto_schedule_enabled: bool,
     pub auto_lead_minutes: u32,
     pub auto_source_root: Option<String>,
+    pub bulletin_notify_enabled: bool,
+    pub bulletin_notify_minutes: u32,
 }
 
 impl Default for Settings {
@@ -182,6 +184,8 @@ impl Default for Settings {
             auto_schedule_enabled: false,
             auto_lead_minutes: 15,
             auto_source_root: None,
+            bulletin_notify_enabled: true,
+            bulletin_notify_minutes: 15,
         }
     }
 }
@@ -225,15 +229,27 @@ impl Settings {
     }
 
     pub(super) fn parse(source: &str) -> Result<Self, SettingsError> {
-        let mut settings: Self = toml::from_str(source).map_err(|error: toml::de::Error| {
+        let settings: Self = toml::from_str(source).map_err(|error: toml::de::Error| {
             let location = error
                 .span()
                 .map(|span| format!(" (bayt {})", span.start + 1));
             SettingsError::Parse(format!("TOML okunamadı{}", location.unwrap_or_default()))
         })?;
-        settings.validate()?;
-        settings.migrate();
-        Ok(settings)
+        settings.finish_load()
+    }
+
+    pub(super) fn parse_legacy_json(source: &str) -> Result<Self, SettingsError> {
+        serde_json::from_str::<Self>(source)
+            .map_err(|error| {
+                SettingsError::Parse(format!("JSON okunamadı (satır {})", error.line()))
+            })?
+            .finish_load()
+    }
+
+    fn finish_load(mut self) -> Result<Self, SettingsError> {
+        self.validate()?;
+        self.migrate();
+        Ok(self)
     }
 
     fn migrate(&mut self) {
@@ -376,5 +392,31 @@ fn settings_read_error(error: io::Error) -> SettingsError {
         io::ErrorKind::FileTooLarge => SettingsError::TooLarge,
         io::ErrorKind::InvalidData => SettingsError::Parse(error.to_string()),
         _ => SettingsError::Io(error),
+    }
+}
+
+#[cfg(test)]
+mod notification_tests {
+    use super::*;
+
+    #[test]
+    fn loads_old_settings_and_round_trips_notification_preferences() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = crate::ConfigStore::at(dir.path());
+        let legacy = dir.path().join("settings.json");
+        fs::write(&legacy, r#"{"tag_case":"upper","type":"NEWS"}"#).unwrap();
+        let mut settings = store.load_settings().value;
+        assert_eq!(settings.tag_case, TagCaseSetting::Upper);
+        assert!(settings.bulletin_notify_enabled);
+        assert_eq!(settings.bulletin_notify_minutes, 15);
+        settings.bulletin_notify_enabled = false;
+        settings.bulletin_notify_minutes = 20;
+        store.save_settings(&settings).unwrap();
+        assert_eq!(store.load_settings().value, settings);
+        assert!(legacy.is_file());
+
+        let old_toml = Settings::parse("tag_case = 'upper'").unwrap();
+        assert!(old_toml.bulletin_notify_enabled);
+        assert_eq!(old_toml.bulletin_notify_minutes, 15);
     }
 }

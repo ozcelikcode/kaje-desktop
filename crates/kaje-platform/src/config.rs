@@ -62,6 +62,11 @@ impl ConfigStore {
     }
 
     pub fn load_settings(&self) -> Loaded<Settings> {
+        if fs::symlink_metadata(self.dir.join(SETTINGS.name))
+            .is_err_and(|error| error.kind() == io::ErrorKind::NotFound)
+        {
+            return LEGACY_SETTINGS.load(&self.dir, Settings::parse_legacy_json);
+        }
         SETTINGS.load(&self.dir, Settings::parse)
     }
 
@@ -120,6 +125,11 @@ const SETTINGS: ConfigFile = ConfigFile {
     version: CURRENT_SETTINGS_VERSION,
     future_warning: FUTURE_SETTINGS_WARNING,
     max_bytes: MAX_SETTINGS_BYTES,
+};
+
+const LEGACY_SETTINGS: ConfigFile = ConfigFile {
+    name: "settings.json",
+    ..SETTINGS
 };
 
 const SCHEDULE: ConfigFile = ConfigFile {
@@ -218,13 +228,17 @@ impl ConfigFile {
 
     fn backup(&self, path: &Path) -> Result<String, RepoError> {
         let stamp = Local::now().format("%Y%m%d-%H%M%S");
+        let extension = self
+            .name
+            .rsplit_once('.')
+            .map_or("toml", |(_, extension)| extension);
         for number in 1..=10_000 {
             let suffix = if number == 1 {
                 String::new()
             } else {
                 format!("-{number}")
             };
-            let name = format!("{}.bozuk-{stamp}{suffix}.toml", self.stem);
+            let name = format!("{}.bozuk-{stamp}{suffix}.{extension}", self.stem);
             match repo::rename(path, &name) {
                 Ok(_) => return Ok(name),
                 Err(RepoError::AlreadyExists { .. }) => continue,
@@ -334,5 +348,9 @@ fn is_future_version(source: &str, current: u32) -> bool {
     struct Version {
         version: u32,
     }
-    toml::from_str::<Version>(source).is_ok_and(|header| header.version > current)
+    if source.trim_start().starts_with('{') {
+        serde_json::from_str::<Version>(source).is_ok_and(|header| header.version > current)
+    } else {
+        toml::from_str::<Version>(source).is_ok_and(|header| header.version > current)
+    }
 }

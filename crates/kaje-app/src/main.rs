@@ -1,6 +1,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-use std::{process::ExitCode, rc::Rc};
+use std::{cell::Cell, process::ExitCode, rc::Rc};
+
+use kaje_core::schedule::{Clock, SystemClock};
 
 use kaje_platform::{ConfigStore, Loaded, Settings};
 
@@ -10,6 +12,7 @@ slint::include_modules!();
 
 mod actions;
 mod automation;
+mod home;
 mod info;
 mod ranking_view;
 mod repo;
@@ -22,6 +25,7 @@ mod state;
 mod tests;
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let started_at = SystemClock.now();
     slint::BackendSelector::new()
         .backend_name("winit".into())
         .select()?;
@@ -68,7 +72,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         &loaded_settings.value,
         repository.revealer(),
     )?);
-    bind_configuration_views(&window, store, loaded_settings, ranking, repository, search);
+    let preferences = bind_configuration_views(
+        &window,
+        store,
+        loaded_settings,
+        ranking.clone(),
+        repository,
+        search,
+    );
+    let _home_timer = home::bind(&window, ranking, preferences, started_at);
     window.run()?;
     Ok(())
 }
@@ -80,7 +92,9 @@ fn bind_configuration_views(
     ranking: Rc<actions::Binding>,
     repository: Rc<repo::Binding>,
     search: Rc<search::Binding>,
-) {
+) -> Rc<Cell<home::NotificationSettings>> {
+    let preferences = Rc::new(Cell::new(home::NotificationSettings::from(&settings.value)));
+    let runtime_preferences = preferences.clone();
     // Depo'daki dosya değişiklikleri KJ Arama indeksini yeniler (029).
     repository.on_files_changed(search.rescan_requester());
     let settings_ranking = ranking.clone();
@@ -92,6 +106,7 @@ fn bind_configuration_views(
         settings.warning,
         move || preview_schedule.schedule(),
         move |window, old, new| {
+            runtime_preferences.set(home::NotificationSettings::from(new));
             if old.repo_roots != new.repo_roots
                 || old.folder_template != new.folder_template
                 || old.month_names != new.month_names
@@ -111,6 +126,7 @@ fn bind_configuration_views(
     schedule_view::bind(window, store, ranking.schedule(), move |window, plan| {
         ranking.reload_schedule(window, plan);
     });
+    preferences
 }
 
 fn main() -> ExitCode {

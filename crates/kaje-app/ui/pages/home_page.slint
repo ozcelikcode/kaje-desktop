@@ -1,0 +1,266 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { Button } from "../components/button.slint";
+import { HomeSpotlight, HomeBulletinRow } from "home_types.slint";
+
+component Divider inherits Rectangle {
+    height: Theme.border-width;
+    background: Theme.border;
+}
+
+component SectionTitle inherits Text {
+    color: Theme.text;
+    font-size: Theme.font-body;
+    font-weight: Theme.weight-semibold;
+    vertical-alignment: center;
+    height: Theme.control-height;
+}
+
+component StatusItem inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <string> detail;
+    horizontal-stretch: 1;
+    min-width: 0px;
+    alignment: start;
+    spacing: Theme.space-4;
+
+    Text {
+        text: root.label;
+        color: Theme.text;
+        font-size: Theme.font-body;
+        font-weight: Theme.weight-semibold;
+        overflow: elide;
+    }
+
+    Text {
+        text: root.value;
+        color: Theme.text-muted;
+        font-size: Theme.font-caption;
+        wrap: word-wrap;
+        overflow: elide;
+        min-height: self.preferred-height;
+    }
+
+    if root.detail != "" : Text {
+        text: root.detail;
+        color: Theme.text-muted;
+        font-size: Theme.font-caption;
+        overflow: elide;
+
+        if self.preferred-width > self.width : Tooltip {
+            Rectangle {
+                background: Theme.bg;
+                border-width: Theme.border-width;
+                border-color: Theme.border;
+                HorizontalLayout {
+                    padding: Theme.space-8;
+                    Text {
+                        text: root.detail;
+                        color: Theme.text;
+                        font-size: Theme.font-caption;
+                        wrap: word-wrap;
+                        max-width: Theme.toast-max-width;
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component HomePage inherits Rectangle {
+    in property <string> date-label;
+    in property <HomeSpotlight> spotlight;
+    in property <[HomeBulletinRow]> bulletins;
+    in property <string> ranking-detail;
+    in property <string> archive-summary;
+    in property <string> xml-time;
+    in property <string> xml-path;
+    in property <bool> auto-schedule;
+    in property <string> auto-status;
+    in property <string> repo-summary;
+    callback go-to-ranking();
+    callback go-to-plan();
+
+    private property <bool> show-day: root.spotlight.name != "" || root.bulletins.length > 0;
+
+    VerticalLayout {
+        Rectangle {
+            height: Theme.header-height;
+            HorizontalLayout {
+                x: (parent.width - self.width) / 2;
+                width: min(parent.width, Theme.list-max-width);
+                padding-left: Theme.space-24;
+                padding-right: Theme.space-24;
+                spacing: Theme.space-16;
+
+                Text {
+                    text: "Ana sayfa";
+                    color: Theme.text;
+                    font-size: Theme.font-title;
+                    font-weight: Theme.weight-semibold;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: root.date-label;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    vertical-alignment: center;
+                }
+            }
+            Divider { y: parent.height - self.height; }
+        }
+
+        ScrollView {
+            vertical-stretch: 1;
+            content-width: self.visible-width;
+            VerticalLayout {
+                x: (parent.width - self.width) / 2;
+                width: min(parent.width, Theme.list-max-width);
+                alignment: start;
+                padding-left: Theme.space-24;
+                padding-right: Theme.space-24;
+                padding-top: Theme.space-8;
+                padding-bottom: Theme.space-8;
+
+                VerticalLayout {
+                    padding-bottom: Theme.space-12;
+
+                    SectionTitle {
+                        text: root.spotlight.tone == "live" ? "Yayındaki bülten" : "Sıradaki bülten";
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.space-24;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: Theme.space-4;
+
+                            Text {
+                                text: root.spotlight.name != "" ? root.spotlight.name
+                                    : (root.bulletins.length > 0 ? "Planlanmış yeni bülten yok" : "Bülten planı boş");
+                                color: Theme.text;
+                                font-size: Theme.font-title;
+                                font-weight: Theme.weight-semibold;
+                                overflow: elide;
+                            }
+
+                            if root.spotlight.name != "" : HorizontalLayout {
+                                alignment: start;
+                                spacing: Theme.space-16;
+
+                                Text {
+                                    text: root.spotlight.time-range;
+                                    color: Theme.text-muted;
+                                    font-family: Theme.font-mono-family;
+                                    font-size: Theme.font-caption;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: root.spotlight.countdown;
+                                    color: root.spotlight.tone == "live" ? Theme.success
+                                        : (root.spotlight.tone == "warning" ? Theme.warning : Theme.text);
+                                    font-size: Theme.font-body;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            Button {
+                                text: root.spotlight.name == "" ? "Bülten Planı'na git" : "Sıralamaya git";
+                                variant: "primary";
+                                clicked => {
+                                    if root.spotlight.name == "" {
+                                        root.go-to-plan();
+                                    } else {
+                                        root.go-to-ranking();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.spotlight.name != "" : Text {
+                        text: root.ranking-detail;
+                        color: Theme.text-muted;
+                        font-size: Theme.font-body;
+                        vertical-alignment: bottom;
+                        height: Theme.space-24;
+                        overflow: elide;
+                    }
+                }
+
+                Divider {}
+
+                SectionTitle { text: "Durum"; }
+
+                HorizontalLayout {
+                    padding-bottom: Theme.space-12;
+                    spacing: Theme.space-16;
+
+                    StatusItem { label: "KJ arşivi"; value: root.archive-summary; }
+                    StatusItem {
+                        label: "Son XML kaydı";
+                        value: root.xml-time == "" ? "Henüz kayıt yok" : root.xml-time;
+                        detail: root.xml-path;
+                    }
+                    StatusItem {
+                        label: "Otomatik sıralama";
+                        value: root.auto-schedule ? "Açık" : "Kapalı";
+                        detail: root.auto-status;
+                    }
+                    StatusItem { label: "Depo kökleri"; value: root.repo-summary; }
+                }
+
+                if root.show-day : Divider {}
+
+                if root.show-day : SectionTitle { text: "Bugünün bültenleri"; }
+
+                if root.bulletins.length == 0 && root.spotlight.name != "" : Text {
+                    text: "Bugün planlanmış bülten yok.";
+                    color: Theme.text-muted;
+                    font-size: Theme.font-body;
+                    vertical-alignment: center;
+                    height: Theme.control-height;
+                }
+
+                for bulletin in root.bulletins : VerticalLayout {
+                    Divider {}
+                    HorizontalLayout {
+                        height: root.height < Theme.default-window-height ? Theme.space-32 : Theme.control-height;
+                        spacing: Theme.space-12;
+
+                        Text {
+                            width: Theme.col-time-width;
+                            text: bulletin.start;
+                            color: Theme.text-muted;
+                            font-family: Theme.font-mono-family;
+                            font-size: Theme.font-caption;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: bulletin.name;
+                            color: bulletin.tone == "past" ? Theme.text-muted : Theme.text;
+                            font-size: Theme.font-body;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            width: Theme.col-type-width;
+                            horizontal-alignment: right;
+                            text: bulletin.status;
+                            color: bulletin.tone == "live" ? Theme.success
+                                : (bulletin.tone == "next" ? Theme.text : Theme.text-muted);
+                            font-size: Theme.font-caption;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
