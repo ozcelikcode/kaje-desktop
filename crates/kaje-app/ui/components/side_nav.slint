@@ -14,6 +14,7 @@ export component NavItem inherits Rectangle {
     private property <bool> focused: focus-scope.has-focus;
 
     height: Theme.control-height;
+    min-width: 0px;
     border-radius: Theme.radius;
     background: root.active
         ? Theme.surface-active
@@ -94,8 +95,9 @@ export component NavItem inherits Rectangle {
 
 export component SideNav inherits Rectangle {
     in-out property <int> current-page: 0;
+    in property <bool> compact: false;
 
-    width: Theme.nav-width;
+    width: root.compact ? Theme.nav-compact-width : Theme.nav-width;
     background: Theme.surface;
 
     // Sağ 1 px ayraç
@@ -138,7 +140,7 @@ export component SideNav inherits Rectangle {
         NavItem {
             label: "Sıralama";
             icon: "list-ordered";
-            shortcut: "Ctrl+1";
+            shortcut: root.compact ? "" : "Ctrl+1";
             active: root.current-page == 0;
             clicked => {
                 root.current-page = 0;
@@ -148,7 +150,7 @@ export component SideNav inherits Rectangle {
         NavItem {
             label: "KJ Arama";
             icon: "search";
-            shortcut: "Ctrl+2";
+            shortcut: root.compact ? "" : "Ctrl+2";
             active: root.current-page == 1;
             clicked => {
                 root.current-page = 1;
@@ -158,7 +160,7 @@ export component SideNav inherits Rectangle {
         NavItem {
             label: "Depo";
             icon: "folder";
-            shortcut: "Ctrl+3";
+            shortcut: root.compact ? "" : "Ctrl+3";
             active: root.current-page == 2;
             clicked => {
                 root.current-page = 2;
@@ -168,7 +170,7 @@ export component SideNav inherits Rectangle {
         NavItem {
             label: "Bülten Planı";
             icon: "calendar";
-            shortcut: "Ctrl+4";
+            shortcut: root.compact ? "" : "Ctrl+4";
             active: root.current-page == 3;
             clicked => {
                 root.current-page = 3;
@@ -178,10 +180,20 @@ export component SideNav inherits Rectangle {
         NavItem {
             label: "Ayarlar";
             icon: "settings";
-            shortcut: "Ctrl+5";
+            shortcut: root.compact ? "" : "Ctrl+5";
             active: root.current-page == 4;
             clicked => {
                 root.current-page = 4;
+            }
+        }
+
+        NavItem {
+            label: "Bilgi";
+            icon: "info";
+            shortcut: root.compact ? "" : "Ctrl+6";
+            active: root.current-page == 5;
+            clicked => {
+                root.current-page = 5;
             }
         }
 

@@ -1,0 +1,144 @@
+{
+  "current-page": 2,
+  "roots": [
+    {
+      "id": "net",
+      "label": "Ağ deposu",
+      "path": "\\\\sunucu\\paylasim",
+      "network": true,
+      "reachable": true
+    },
+    {
+      "id": "local",
+      "label": "Yerel Depo",
+      "path": "C:\\Kaje\\Depo",
+      "network": false,
+      "reachable": true
+    }
+  ],
+  "current-root": "net",
+  "tree": [
+    {
+      "path": "2026",
+      "name": "2026",
+      "depth": 0,
+      "expanded": true,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "2026/ŞUBAT",
+      "name": "ŞUBAT",
+      "depth": 1,
+      "expanded": true,
+      "has-children": true,
+      "loading": false
+    },
+    {
+      "path": "2026/ŞUBAT/04",
+      "name": "04",
+      "depth": 2,
+      "expanded": false,
+      "has-children": false,
+      "loading": false
+    },
+    {
+      "path": "2026/ŞUBAT/03",
+      "name": "03",
+      "depth": 2,
+      "expanded": false,
+      "has-children": false,
+      "loading": false
+    }
+  ],
+  "current-path": "2026/ŞUBAT/04",
+  "breadcrumb": [
+    "Ağ deposu",
+    "2026",
+    "ŞUBAT",
+    "04"
+  ],
+  "entries": [
+    {
+      "path": "04 ŞUBAT 2026.docx",
+      "name": "04 ŞUBAT 2026.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "42 KB",
+      "modified-label": "12:38",
+      "editing": ""
+    },
+    {
+      "path": "13-NOTLAR.txt",
+      "name": "13-NOTLAR.txt",
+      "is-dir": false,
+      "kind": "txt",
+      "size-label": "6 KB",
+      "modified-label": "12:25",
+      "editing": ""
+    },
+    {
+      "path": "ekran-alt-bant.pdf",
+      "name": "ekran-alt-bant.pdf",
+      "is-dir": false,
+      "kind": "pdf",
+      "size-label": "1,4 MB",
+      "modified-label": "11:50",
+      "editing": ""
+    },
+    {
+      "path": "DSF.docx",
+      "name": "DSF.docx",
+      "is-dir": false,
+      "kind": "docx",
+      "size-label": "18 KB",
+      "modified-label": "12:12",
+      "editing": "Ayşe Y. düzenliyor"
+    },
+    {
+      "path": "kapak-tasarim.psd",
+      "name": "kapak-tasarim.psd",
+      "is-dir": false,
+      "kind": "other",
+      "size-label": "28 MB",
+      "modified-label": "10:15",
+      "editing": ""
+    }
+  ],
+  "selected-entry": 1,
+  "preview-kind": "document",
+  "preview-lines": [
+    {
+      "text": "13:00 GÜNÜN İÇİNDEN — EDİTÖR NOTLARI",
+      "is-kj": false,
+      "is-heading": true
+    },
+    {
+      "text": "Bülten açılışı Ege'deki kurtarma haberiyle yapılacak. Canlı bağlantı 13:06'da İzmir muhabiriyle planlandı.",
+      "is-kj": false,
+      "is-heading": false
+    },
+    {
+      "text": "KJ: İZMİR'DEN CANLI BAĞLANTI / SON DURUMU MUHABİRİMİZ AKTARIYOR",
+      "is-kj": true,
+      "is-heading": false
+    },
+    {
+      "text": "",
+      "is-kj": false,
+      "is-heading": false
+    },
+    {
+      "text": "Ekonomi masası Merkez Bankası karar metnini 12:50'de güncelleyecek.",
+      "is-kj": false,
+      "is-heading": false
+    },
+    {
+      "text": "KJ: PİYASALARDA İLK TEPKİ / BORSA İSTANBUL YÜKSELİŞTE",
+      "is-kj": true,
+      "is-heading": false
+    }
+  ],
+  "dark": false,
+  "saved-theme-index": 1
+}

@@ -4,7 +4,7 @@ import { Theme } from "../theme.slint";
 
 export component ListRow inherits Rectangle {
     in property <bool> selected: false;
-    // "neutral" | "warning" | "danger" | "success"
+    // "neutral" | "warning" | "danger" | "success" | "accent"
     in property <string> status: "neutral";
     in property <bool> interactive: true;
     in property <bool> show-divider: true;
@@ -23,7 +23,9 @@ export component ListRow inherits Rectangle {
             ? Theme.danger-soft
             : (root.status == "warning"
                 ? Theme.warning-soft
-                : (root.hovered ? Theme.surface-hover : transparent)));
+                : (root.status == "accent"
+                    ? Theme.accent-soft
+                    : (root.hovered ? Theme.surface-hover : transparent))));
 
     animate background {
         duration: Theme.motion-fast;
@@ -61,12 +63,12 @@ export component ListRow inherits Rectangle {
     }
 
     // Durum veya seçim sol şeridi (2 px)
-    if root.selected || root.status == "danger" || root.status == "warning" || root.status == "success" : Rectangle {
+    if root.selected || root.status == "danger" || root.status == "warning" || root.status == "success" || root.status == "accent" : Rectangle {
         x: 0px;
         y: 0px;
         width: Theme.nav-indicator-width;
         height: parent.height;
-        background: root.selected
+        background: root.selected || root.status == "accent"
             ? Theme.accent
             : (root.status == "danger"
                 ? Theme.danger

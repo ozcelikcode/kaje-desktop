@@ -132,7 +132,7 @@ impl View {
                     name: name.into(),
                     detail: detail.into(),
                     warning: warning.into(),
-                    dsf: name.to_uppercase().contains("DSF"),
+                    dsf: kaje_core::extract::is_dsf_name(name),
                 })
                 .collect(),
         )

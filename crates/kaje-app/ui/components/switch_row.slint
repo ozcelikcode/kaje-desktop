@@ -112,3 +112,110 @@ export component SwitchRow inherits Rectangle {
         }
     }
 }
+
+// Araç çubuğu için kompakt satır içi anahtar (≥ 36 px hedef, odak halkası, yalnızca Theme token'ları)
+export component InlineSwitch inherits Rectangle {
+    in property <string> label: "";
+    in-out property <bool> checked: false;
+    in property <bool> enabled: true;
+    callback toggled(bool);
+
+    private property <bool> is-hovered: touch.has-hover && root.enabled;
+    private property <bool> is-focused: focus-scope.has-focus && root.enabled;
+
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    min-height: Theme.control-height;
+    min-width: content.preferred-width;
+    border-radius: Theme.radius;
+    background: root.is-hovered ? Theme.surface-hover : transparent;
+    border-width: root.is-focused ? Theme.focus-ring : 0px;
+    border-color: root.is-focused ? Theme.accent : transparent;
+    opacity: root.enabled ? 1.0 : 0.52;
+
+    animate background {
+        duration: Theme.motion-fast;
+    }
+
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checked: root.checked;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+
+    focus-scope := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.checked = !root.checked;
+                root.toggled(root.checked);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            focus-scope.focus();
+            root.checked = !root.checked;
+            root.toggled(root.checked);
+        }
+    }
+
+    content := HorizontalLayout {
+        padding-left: Theme.space-8;
+        padding-right: Theme.space-8;
+        spacing: Theme.space-8;
+        alignment: center;
+
+        VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: Theme.switch-track-width;
+                height: Theme.switch-track-height;
+                border-radius: Theme.radius;
+                background: root.checked ? Theme.accent : Theme.bg;
+                border-width: Theme.border-width;
+                border-color: root.checked
+                    ? Theme.accent
+                    : (root.is-hovered ? Theme.border-strong : Theme.border);
+
+                animate background, border-color {
+                    duration: Theme.motion-fast;
+                }
+
+                Rectangle {
+                    width: Theme.switch-thumb-size;
+                    height: Theme.switch-thumb-size;
+                    y: (parent.height - self.height) / 2;
+                    x: root.checked
+                        ? parent.width - self.width - Theme.switch-thumb-inset
+                        : Theme.switch-thumb-inset;
+                    border-radius: Theme.radius-sm;
+                    background: root.checked ? Theme.bg : Theme.text-muted;
+
+                    animate x {
+                        duration: Theme.motion-fast;
+                    }
+                }
+            }
+        }
+
+        if root.label != "" : Text {
+            text: root.label;
+            color: root.checked ? Theme.text : Theme.text-muted;
+            font-size: Theme.font-caption;
+            font-weight: root.checked ? Theme.weight-semibold : Theme.weight-medium;
+            vertical-alignment: center;
+        }
+    }
+}

@@ -84,124 +84,131 @@ export component SchedulePage inherits Rectangle {
                 background: Theme.border;
             }
 
-            VerticalLayout {
+            HorizontalLayout {
+                alignment: center;
                 padding-left: Theme.space-24;
                 padding-right: Theme.space-24;
                 padding-top: Theme.space-16;
                 padding-bottom: 0px;
-                spacing: Theme.space-12;
 
                 VerticalLayout {
-                    spacing: Theme.space-4;
+                    width: min(root.width - Theme.space-48, Theme.list-max-width);
+                    spacing: Theme.space-12;
 
-                    Text {
-                        text: "Bülten Planı";
-                        color: Theme.text;
-                        font-size: Theme.font-title;
-                        font-weight: Theme.weight-semibold;
-                    }
+                    VerticalLayout {
+                        spacing: Theme.space-4;
 
-                    Text {
-                        text: "Haftanın her günü için yayın saatlerini, dosya adı takma adlarını ve tarihe özel istisnaları düzenleyin";
-                        color: Theme.text-muted;
-                        font-size: Theme.font-caption;
-                    }
-                }
-
-                // ── 7 gün sekme çubuğu (←/→ klavye gezinmesi) ────────────
-                HorizontalLayout {
-                    spacing: Theme.space-4;
-                    alignment: start;
-
-                    for day[idx] in root.day-names : Rectangle {
-                        private property <bool> is-active: root.active-day == idx;
-                        private property <bool> is-today: root.today-index == idx;
-                        private property <bool> is-focused: tab-focus.has-focus;
-
-                        min-height: Theme.control-height + Theme.space-4;
-                        background: tab-touch.has-hover && !is-active
-                            ? Theme.surface-hover
-                            : transparent;
-                        border-radius: Theme.radius-sm;
-                        border-width: is-focused ? Theme.focus-ring : 0px;
-                        border-color: is-focused ? Theme.accent : transparent;
-
-                        animate background {
-                            duration: Theme.motion-fast;
+                        Text {
+                            text: "Bülten Planı";
+                            color: Theme.text;
+                            font-size: Theme.font-title;
+                            font-weight: Theme.weight-semibold;
                         }
 
-                        accessible-role: tab;
-                        accessible-label: is-today ? (day + " (Bugün)") : day;
-                        accessible-item-selected: is-active;
-                        accessible-action-default => {
-                            root.active-day = idx;
-                            root.select-day(idx);
+                        Text {
+                            text: "Haftanın her günü için yayın saatlerini, dosya adı takma adlarını ve tarihe özel istisnaları düzenleyin";
+                            color: Theme.text-muted;
+                            font-size: Theme.font-caption;
+                            wrap: word-wrap;
                         }
+                    }
 
-                        tab-focus := FocusScope {
-                            key-pressed(event) => {
-                                if (event.text == Key.Return || event.text == " ") {
-                                    root.active-day = idx;
-                                    root.select-day(idx);
-                                    return accept;
-                                }
-                                if (event.text == Key.LeftArrow && root.day-names.length > 0) {
-                                    root.active-day = root.active-day <= 0
-                                        ? root.day-names.length - 1
-                                        : root.active-day - 1;
-                                    root.select-day(root.active-day);
-                                    return accept;
-                                }
-                                if (event.text == Key.RightArrow && root.day-names.length > 0) {
-                                    root.active-day = root.active-day + 1 >= root.day-names.length
-                                        ? 0
-                                        : root.active-day + 1;
-                                    root.select-day(root.active-day);
-                                    return accept;
-                                }
-                                reject
+                    // ── 7 gün sekme çubuğu (←/→ klavye gezinmesi) ────────
+                    HorizontalLayout {
+                        spacing: Theme.space-4;
+                        alignment: start;
+
+                        for day[idx] in root.day-names : Rectangle {
+                            private property <bool> is-active: root.active-day == idx;
+                            private property <bool> is-today: root.today-index == idx;
+                            private property <bool> is-focused: tab-focus.has-focus;
+                            private property <bool> compact-tabs: root.width < Theme.list-max-width - Theme.col-files-width;
+
+                            min-height: Theme.control-height + Theme.space-4;
+                            background: tab-touch.has-hover && !is-active
+                                ? Theme.surface-hover
+                                : transparent;
+                            border-radius: Theme.radius-sm;
+                            border-width: is-focused ? Theme.focus-ring : 0px;
+                            border-color: is-focused ? Theme.accent : transparent;
+
+                            animate background {
+                                duration: Theme.motion-fast;
                             }
-                        }
 
-                        tab-touch := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => {
-                                tab-focus.focus();
+                            accessible-role: tab;
+                            accessible-label: is-today ? (day + " (Bugün)") : day;
+                            accessible-item-selected: is-active;
+                            accessible-action-default => {
                                 root.active-day = idx;
                                 root.select-day(idx);
                             }
-                        }
 
-                        HorizontalLayout {
-                            padding-left: Theme.space-12;
-                            padding-right: Theme.space-12;
-                            padding-top: Theme.space-8;
-                            padding-bottom: Theme.space-8;
-                            spacing: Theme.space-8;
-
-                            Text {
-                                text: day;
-                                color: is-active ? Theme.text : Theme.text-muted;
-                                font-size: Theme.font-body;
-                                font-weight: is-active ? Theme.weight-semibold : Theme.weight-regular;
-                                vertical-alignment: center;
+                            tab-focus := FocusScope {
+                                key-pressed(event) => {
+                                    if (event.text == Key.Return || event.text == " ") {
+                                        root.active-day = idx;
+                                        root.select-day(idx);
+                                        return accept;
+                                    }
+                                    if (event.text == Key.LeftArrow && root.day-names.length > 0) {
+                                        root.active-day = root.active-day <= 0
+                                            ? root.day-names.length - 1
+                                            : root.active-day - 1;
+                                        root.select-day(root.active-day);
+                                        return accept;
+                                    }
+                                    if (event.text == Key.RightArrow && root.day-names.length > 0) {
+                                        root.active-day = root.active-day + 1 >= root.day-names.length
+                                            ? 0
+                                            : root.active-day + 1;
+                                        root.select-day(root.active-day);
+                                        return accept;
+                                    }
+                                    reject
+                                }
                             }
 
-                            if is-today : Text {
-                                text: "Bugün";
-                                color: Theme.accent;
-                                font-size: Theme.font-caption;
-                                font-weight: Theme.weight-semibold;
-                                vertical-alignment: center;
+                            tab-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    tab-focus.focus();
+                                    root.active-day = idx;
+                                    root.select-day(idx);
+                                }
                             }
-                        }
 
-                        if is-active : Rectangle {
-                            x: 0px;
-                            y: parent.height - Theme.focus-ring;
-                            width: parent.width;
-                            height: Theme.focus-ring;
-                            background: Theme.accent;
+                            HorizontalLayout {
+                                padding-left: compact-tabs ? Theme.space-8 : Theme.space-12;
+                                padding-right: compact-tabs ? Theme.space-8 : Theme.space-12;
+                                padding-top: Theme.space-8;
+                                padding-bottom: Theme.space-8;
+                                spacing: Theme.space-4;
+
+                                Text {
+                                    text: day;
+                                    color: is-active ? Theme.text : Theme.text-muted;
+                                    font-size: Theme.font-body;
+                                    font-weight: is-active ? Theme.weight-semibold : Theme.weight-regular;
+                                    vertical-alignment: center;
+                                }
+
+                                if is-today : Text {
+                                    text: "Bugün";
+                                    color: Theme.accent;
+                                    font-size: Theme.font-caption;
+                                    font-weight: Theme.weight-semibold;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            if is-active : Rectangle {
+                                x: 0px;
+                                y: parent.height - Theme.focus-ring;
+                                width: parent.width;
+                                height: Theme.focus-ring;
+                                background: Theme.accent;
+                            }
                         }
                     }
                 }
@@ -218,10 +225,15 @@ export component SchedulePage inherits Rectangle {
                 )
                 : 0px;
 
-            VerticalLayout {
+            HorizontalLayout {
+                width: max(schedule-scroll.visible-width, Theme.space-48);
+                alignment: center;
                 padding: Theme.space-24;
-                spacing: Theme.space-32;
-                alignment: start;
+
+                VerticalLayout {
+                    width: min(schedule-scroll.visible-width - Theme.space-48, Theme.list-max-width);
+                    spacing: Theme.space-32;
+                    alignment: start;
 
                 // Plan düzeyi hata şeridi
                 if root.plan-error != "" : Banner {
@@ -881,6 +893,7 @@ export component SchedulePage inherits Rectangle {
                     }
                 }
             }
+            }
         }
 
         // ── Sayfa altı sabit eylem çubuğu ────────────────────────────────
@@ -896,74 +909,79 @@ export component SchedulePage inherits Rectangle {
             }
 
             HorizontalLayout {
+                alignment: center;
                 padding-left: Theme.space-24;
                 padding-right: Theme.space-24;
                 padding-top: Theme.space-12;
                 padding-bottom: Theme.space-12;
-                spacing: Theme.space-12;
 
                 HorizontalLayout {
-                    horizontal-stretch: 1;
+                    width: min(root.width - Theme.space-48, Theme.list-max-width);
                     spacing: Theme.space-12;
-                    alignment: start;
 
-                    Button {
-                        text: "Varsayılanlara dön";
-                        icon: "rotate-ccw";
-                        variant: "secondary";
-                        clicked => {
-                            root.reset-confirm-open = true;
-                        }
-                    }
-
-                    if root.dirty : VerticalLayout {
-                        alignment: center;
-                        Badge {
-                            text: "Kaydedilmemiş değişiklikler";
-                            variant: "accent";
-                        }
-                    }
-
-                    if root.status-text != "" && (!root.dirty || root.status-danger) : HorizontalLayout {
-                        spacing: Theme.space-4;
+                    HorizontalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Theme.space-12;
                         alignment: start;
 
-                        VerticalLayout {
-                            alignment: center;
-                            Icon {
-                                name: root.status-danger ? "danger" : "check";
-                                size: Theme.icon-sm;
-                                icon-color: root.status-danger ? Theme.danger : Theme.success;
+                        Button {
+                            text: "Varsayılanlara dön";
+                            icon: "rotate-ccw";
+                            variant: "secondary";
+                            clicked => {
+                                root.reset-confirm-open = true;
                             }
                         }
 
-                        Text {
-                            text: root.status-text;
-                            color: root.status-danger ? Theme.danger : Theme.text-muted;
-                            wrap: word-wrap;
-                            font-size: Theme.font-caption;
-                            vertical-alignment: center;
+                        if root.dirty : VerticalLayout {
+                            alignment: center;
+                            Badge {
+                                text: "Kaydedilmemiş değişiklikler";
+                                variant: "accent";
+                            }
+                        }
+
+                        if root.status-text != "" && (!root.dirty || root.status-danger) : HorizontalLayout {
+                            spacing: Theme.space-4;
+                            alignment: start;
+
+                            VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    name: root.status-danger ? "danger" : "check";
+                                    size: Theme.icon-sm;
+                                    icon-color: root.status-danger ? Theme.danger : Theme.success;
+                                }
+                            }
+
+                            Text {
+                                text: root.status-text;
+                                color: root.status-danger ? Theme.danger : Theme.text-muted;
+                                wrap: word-wrap;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
                         }
                     }
-                }
 
-                HorizontalLayout {
-                    spacing: Theme.space-8;
-                    alignment: end;
+                    HorizontalLayout {
+                        spacing: Theme.space-8;
+                        alignment: end;
 
-                    if root.dirty : Button {
-                        text: "Vazgeç";
-                        variant: "secondary";
-                        clicked => {
-                            root.discard-plan();
+                        if root.dirty : Button {
+                            text: "Vazgeç";
+                            variant: "secondary";
+                            clicked => {
+                                root.discard-plan();
+                            }
                         }
-                    }
 
-                    Button {
-                        text: "Kaydet";
-                        variant: root.dirty ? "primary" : "secondary";
-                        clicked => {
-                            root.save-plan();
+                        Button {
+                            text: "Kaydet";
+                            variant: root.dirty ? "primary" : "secondary";
+                            clicked => {
+                                root.save-plan();
+                            }
                         }
                     }
                 }

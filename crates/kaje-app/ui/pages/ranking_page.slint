@@ -8,6 +8,7 @@ import { Badge } from "../components/badge.slint";
 import { Banner as AlertBanner } from "../components/banner.slint";
 import { EmptyState } from "../components/empty_state.slint";
 import { ListRow } from "../components/list_row.slint";
+import { InlineSwitch } from "../components/switch_row.slint";
 import { TextInput } from "../components/text_input.slint";
 import {
     NewsFile,
@@ -43,6 +44,12 @@ export component RankingPage inherits Rectangle {
     in property <[bool]> blocks-with-mix: [];
     in property <int> mix-suggestion-count: -1;
     in property <bool> busy: false;
+
+    // ── Beta.2: Sıralama otomasyonu ──────────────────────────────────────
+    in-out property <bool> auto-resort: false;
+    in-out property <bool> auto-schedule: false;
+    in property <string> auto-schedule-status: "";
+    in property <string> ranking-toast: "";
 
     // ── Arayüz etkileşim durumları (yan panel, filtre, manuel KJ taslağı) ─
     in-out property <bool> side-panel-open: false;
@@ -87,6 +94,9 @@ export component RankingPage inherits Rectangle {
     callback undo-split(int);
     callback can-drop-files(data-transfer) -> bool;
     callback files-dropped(string, data-transfer);
+    callback resort-now();
+    callback auto-resort-toggled(bool);
+    callback auto-schedule-toggled(bool);
 
     // ── Karışma (D20) bulgu yardımcıları ─────────────────────────────────
     pure function count-mix-level(list: [MixFinding], lvl: string) -> int {
@@ -345,6 +355,24 @@ export component RankingPage inherits Rectangle {
         return "";
     }
 
+    private property <length> workspace-w: min(root.width, Theme.workspace-max-width);
+    private property <bool> narrow-workspace: root.workspace-w < Theme.breakpoint-toolbar-wrap;
+    private property <length> col-files-w: clamp(
+        root.workspace-w * 0.19,
+        Theme.col-files-min-width,
+        Theme.col-files-width,
+    );
+    private property <length> col-xml-w: clamp(
+        root.workspace-w * 0.27,
+        Theme.col-xml-min-width,
+        Theme.col-xml-width,
+    );
+    private property <length> side-panel-w: clamp(
+        root.workspace-w * 0.34,
+        Theme.inspector-min-width,
+        Theme.inspector-width,
+    );
+
     background: Theme.bg;
 
     page-keys := FocusScope {
@@ -352,6 +380,10 @@ export component RankingPage inherits Rectangle {
         height: parent.height;
 
         key-pressed(event) => {
+            if (event.text == Key.F5 && !root.busy) {
+                root.resort-now();
+                return accept;
+            }
             if (event.modifiers.control) {
                 if (event.text == "o" || event.text == "O") {
                     root.add-news-files();
@@ -385,13 +417,39 @@ export component RankingPage inherits Rectangle {
             reject
         }
 
-        VerticalLayout {
-            spacing: 0px;
+        HorizontalLayout {
+            width: parent.width;
+            height: parent.height;
+            alignment: center;
 
-            // ── Üst şerit (saat, sıradaki bülten, sıralama durumu, meşguliyet) ─
             Rectangle {
-                height: Theme.header-height;
+                width: root.workspace-w;
+                height: parent.height;
                 background: Theme.bg;
+
+                if root.width > Theme.workspace-max-width : Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: Theme.border-width;
+                    height: parent.height;
+                    background: Theme.border;
+                }
+
+                if root.width > Theme.workspace-max-width : Rectangle {
+                    x: parent.width - Theme.border-width;
+                    y: 0px;
+                    width: Theme.border-width;
+                    height: parent.height;
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    spacing: 0px;
+
+                    // ── Üst şerit (saat, sıradaki bülten, sıralama durumu, meşguliyet) ─
+                    Rectangle {
+                        height: Theme.header-height;
+                        background: Theme.bg;
 
                 Rectangle {
                     x: 0px;
@@ -502,6 +560,96 @@ export component RankingPage inherits Rectangle {
                 }
             }
 
+            // ── Sıralama otomasyonu araç çubuğu (Yeniden sırala + 2 anahtar + durum) ─
+            Rectangle {
+                background: Theme.surface;
+
+                Rectangle {
+                    x: 0px;
+                    y: parent.height - Theme.border-width;
+                    width: parent.width;
+                    height: Theme.border-width;
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    padding-left: Theme.space-16;
+                    padding-right: Theme.space-16;
+                    padding-top: Theme.space-8;
+                    padding-bottom: Theme.space-8;
+                    spacing: Theme.space-4;
+
+                    HorizontalLayout {
+                        spacing: Theme.space-12;
+
+                        VerticalLayout {
+                            alignment: center;
+                            Button {
+                                text: "Yeniden sırala";
+                                icon: "refresh";
+                                variant: "secondary";
+                                enabled: !root.busy;
+                                accessible-name: "Yeniden sırala (F5)";
+                                clicked => {
+                                    root.resort-now();
+                                }
+                            }
+                        }
+
+                        if !root.narrow-workspace && root.auto-schedule-status != "" : Text {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            text: root.auto-schedule-status;
+                            color: Theme.text-muted;
+                            font-size: Theme.font-caption;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        if root.narrow-workspace || root.auto-schedule-status == "" : Rectangle {
+                            horizontal-stretch: 1;
+                            background: transparent;
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-8;
+                            alignment: end;
+
+                            VerticalLayout {
+                                alignment: center;
+                                InlineSwitch {
+                                    label: "Dosya değişince otomatik sırala";
+                                    checked <=> root.auto-resort;
+                                    enabled: !root.busy;
+                                    toggled(val) => {
+                                        root.auto-resort-toggled(val);
+                                    }
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                InlineSwitch {
+                                    label: "Saate göre otomatik sırala";
+                                    checked <=> root.auto-schedule;
+                                    enabled: !root.busy;
+                                    toggled(val) => {
+                                        root.auto-schedule-toggled(val);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.narrow-workspace && root.auto-schedule-status != "" : Text {
+                        text: root.auto-schedule-status;
+                        color: Theme.text-muted;
+                        font-size: Theme.font-caption;
+                        overflow: elide;
+                    }
+                }
+            }
+
             // ── Satır içi uyarı / hata şeritleri (modal yok, engelleme yok) ──
             if root.banners.length > 0 || root.mix-findings.length > 0 : Rectangle {
                 background: Theme.bg;
@@ -550,7 +698,7 @@ export component RankingPage inherits Rectangle {
 
                     // ── SÜTUN 1: Haber dosyası ───────────────────────────
                     Rectangle {
-                        width: Theme.col-files-width;
+                        width: root.col-files-w;
                         background: news-drop.has-drag ? Theme.accent-soft : Theme.bg;
 
                         news-drop := DropArea {
@@ -676,7 +824,9 @@ export component RankingPage inherits Rectangle {
                                 vertical-stretch: 1;
                                 for file[idx] in root.news-files : ListRow {
                                     selected: root.selected-file == idx;
-                                    status: file.warning != "" ? "warning" : "neutral";
+                                    status: file.warning != ""
+                                        ? "warning"
+                                        : (file.dsf ? "accent" : "neutral");
                                     clicked => {
                                         root.selected-file = idx;
                                     }
@@ -688,7 +838,7 @@ export component RankingPage inherits Rectangle {
                                             size: Theme.icon-sm;
                                             icon-color: file.warning != ""
                                                 ? Theme.warning
-                                                : (root.selected-file == idx ? Theme.accent : Theme.text-muted);
+                                                : ((root.selected-file == idx || file.dsf) ? Theme.accent : Theme.text-muted);
                                         }
                                     }
 
@@ -699,18 +849,35 @@ export component RankingPage inherits Rectangle {
                                         spacing: Theme.space-4;
 
                                         Text {
+                                            min-width: 0px;
                                             text: file.name;
                                             color: Theme.text;
                                             font-size: Theme.font-body;
-                                            font-weight: root.selected-file == idx ? Theme.weight-semibold : Theme.weight-regular;
+                                            font-weight: (root.selected-file == idx || file.dsf) ? Theme.weight-semibold : Theme.weight-regular;
                                             overflow: elide;
                                         }
 
-                                        if file.detail != "" : Text {
-                                            text: file.detail;
-                                            color: Theme.text-muted;
-                                            font-size: Theme.font-caption;
-                                            overflow: elide;
+                                        if file.dsf || file.detail != "" : HorizontalLayout {
+                                            spacing: Theme.space-4;
+                                            alignment: start;
+
+                                            if file.dsf : VerticalLayout {
+                                                alignment: center;
+                                                Badge {
+                                                    text: "DSF";
+                                                    variant: "accent";
+                                                }
+                                            }
+
+                                            if file.detail != "" : Text {
+                                                horizontal-stretch: 1;
+                                                min-width: 0px;
+                                                text: file.detail;
+                                                color: Theme.text-muted;
+                                                font-size: Theme.font-caption;
+                                                vertical-alignment: center;
+                                                overflow: elide;
+                                            }
                                         }
 
                                         if file.warning != "" : Text {
@@ -870,6 +1037,7 @@ export component RankingPage inherits Rectangle {
                                     for block[idx] in root.blocks : ListRow {
                                     selected: (root.has-selected-row && root.current-row.block-index == idx)
                                         || root.focused-block-index == idx;
+                                    status: block.source == "DSF" ? "accent" : "neutral";
                                     interactive: false;
 
                                     VerticalLayout {
@@ -877,33 +1045,13 @@ export component RankingPage inherits Rectangle {
                                         min-width: 0px;
                                         spacing: Theme.space-4;
 
-                                        HorizontalLayout {
-                                            spacing: Theme.space-8;
-
-                                            Text {
-                                                horizontal-stretch: 1;
-                                                min-width: 0px;
-                                                text: block.headline;
-                                                color: Theme.text;
-                                                font-size: Theme.font-body;
-                                                font-weight: Theme.weight-semibold;
-                                                overflow: elide;
-                                            }
-
-                                            if block.used-by != "" : VerticalLayout {
-                                                alignment: center;
-                                                Badge {
-                                                    text: "#" + block.used-by;
-                                                    variant: "neutral";
-                                                }
-                                            }
-
-                                            Text {
-                                                text: block.kj-count + " KJ";
-                                                color: Theme.text-muted;
-                                                font-size: Theme.font-caption;
-                                                vertical-alignment: center;
-                                            }
+                                        Text {
+                                            min-width: 0px;
+                                            text: block.headline;
+                                            color: Theme.text;
+                                            font-size: Theme.font-body;
+                                            font-weight: Theme.weight-semibold;
+                                            overflow: elide;
                                         }
 
                                         if block.lines.length > 0 : Text {
@@ -922,11 +1070,42 @@ export component RankingPage inherits Rectangle {
                                             overflow: elide;
                                         }
 
-                                        if block.lines.length > 2 : Text {
-                                            text: "+" + (block.lines.length - 2) + " KJ satırı daha";
-                                            color: Theme.text-muted;
-                                            font-size: Theme.font-caption;
-                                            overflow: elide;
+                                        HorizontalLayout {
+                                            spacing: Theme.space-8;
+                                            alignment: start;
+
+                                            if block.source == "DSF" : VerticalLayout {
+                                                alignment: center;
+                                                Badge {
+                                                    text: "DSF";
+                                                    variant: "accent";
+                                                }
+                                            }
+
+                                            if block.used-by != "" : VerticalLayout {
+                                                alignment: center;
+                                                Badge {
+                                                    text: "#" + block.used-by;
+                                                    variant: "neutral";
+                                                }
+                                            }
+
+                                            Text {
+                                                text: block.kj-count + " KJ";
+                                                color: Theme.text-muted;
+                                                font-size: Theme.font-caption;
+                                                vertical-alignment: center;
+                                            }
+
+                                            if block.lines.length > 2 : Text {
+                                                horizontal-stretch: 1;
+                                                min-width: 0px;
+                                                text: "+" + (block.lines.length - 2) + " satır";
+                                                color: Theme.text-muted;
+                                                font-size: Theme.font-caption;
+                                                vertical-alignment: center;
+                                                overflow: elide;
+                                            }
                                         }
 
                                         // Karışan haber (D20) satır içi şeridi — modal yok
@@ -1202,9 +1381,9 @@ export component RankingPage inherits Rectangle {
                         }
                     }
 
-                    // ── SÜTUN 3: Sıralama ────────────────────────────────
+                    // ── SÜTUN 3: Sıralama (öncelikli sütun) ──────────────
                     Rectangle {
-                        horizontal-stretch: 1.25;
+                        horizontal-stretch: 1.45;
                         preferred-width: 0px;
                         min-width: 0px;
                         background: ranking-drop.has-drag ? Theme.accent-soft : Theme.bg;
@@ -1690,7 +1869,7 @@ export component RankingPage inherits Rectangle {
 
                     // ── SÜTUN 4: XML çıktı (ODAK NOKTASI + BİRİNCİL EYLEM) ─
                     Rectangle {
-                        width: Theme.col-xml-width;
+                        width: root.col-xml-w;
                         background: Theme.bg;
 
                         VerticalLayout {
@@ -1708,9 +1887,9 @@ export component RankingPage inherits Rectangle {
                                     background: Theme.border;
                                 }
                                 HorizontalLayout {
-                                    padding-left: Theme.space-16;
-                                    padding-right: Theme.space-16;
-                                    spacing: Theme.space-8;
+                                    padding-left: root.narrow-workspace ? Theme.space-12 : Theme.space-16;
+                                    padding-right: root.narrow-workspace ? Theme.space-12 : Theme.space-16;
+                                    spacing: Theme.space-4;
 
                                     Text {
                                         horizontal-stretch: 1;
@@ -1807,7 +1986,10 @@ export component RankingPage inherits Rectangle {
                                 vertical-stretch: 1;
 
                                 VerticalLayout {
-                                    padding: Theme.space-16;
+                                    padding-left: Theme.space-16;
+                                    padding-right: Theme.space-16;
+                                    padding-top: Theme.space-16;
+                                    padding-bottom: Theme.space-24;
                                     alignment: start;
 
                                     Text {
@@ -1832,9 +2014,9 @@ export component RankingPage inherits Rectangle {
                                     background: Theme.border;
                                 }
                                 HorizontalLayout {
-                                    padding-left: Theme.space-16;
-                                    padding-right: Theme.space-16;
-                                    spacing: Theme.space-8;
+                                    padding-left: root.narrow-workspace ? Theme.space-12 : Theme.space-16;
+                                    padding-right: root.narrow-workspace ? Theme.space-12 : Theme.space-16;
+                                    spacing: Theme.space-4;
 
                                     Text {
                                         horizontal-stretch: 1;
@@ -1863,7 +2045,7 @@ export component RankingPage inherits Rectangle {
                 if root.show-side-panel : Rectangle {
                     x: parent.width - self.width;
                     y: 0px;
-                    width: Theme.col-xml-width;
+                    width: root.side-panel-w;
                     height: parent.height;
                     background: Theme.bg;
                     drop-shadow-blur: Theme.shadow-blur;
@@ -2036,7 +2218,15 @@ export component RankingPage inherits Rectangle {
                                             wrap: word-wrap;
                                         }
 
-                                        if root.matched-block.source != "" : Text {
+                                        if root.matched-block.source == "DSF" : HorizontalLayout {
+                                            alignment: start;
+                                            Badge {
+                                                text: "DSF";
+                                                variant: "accent";
+                                            }
+                                        }
+
+                                        if root.matched-block.source != "" && root.matched-block.source != "DSF" : Text {
                                             text: root.matched-block.source;
                                             color: Theme.text-muted;
                                             font-size: Theme.font-caption;
@@ -2575,13 +2765,26 @@ export component RankingPage inherits Rectangle {
                                         HorizontalLayout {
                                             spacing: Theme.space-8;
 
-                                            if block.source != "" : Text {
+                                            if block.source == "DSF" : VerticalLayout {
+                                                alignment: center;
+                                                Badge {
+                                                    text: "DSF";
+                                                    variant: "accent";
+                                                }
+                                            }
+
+                                            if block.source != "" && block.source != "DSF" : Text {
                                                 horizontal-stretch: 1;
                                                 min-width: 0px;
                                                 text: block.source;
                                                 color: Theme.text-muted;
                                                 font-size: Theme.font-caption;
                                                 overflow: elide;
+                                            }
+
+                                            if block.source == "DSF" : Rectangle {
+                                                horizontal-stretch: 1;
+                                                background: transparent;
                                             }
 
                                             if block.used-by != "" : Text {
@@ -2654,13 +2857,26 @@ export component RankingPage inherits Rectangle {
                                         HorizontalLayout {
                                             spacing: Theme.space-8;
 
-                                            if block.source != "" : Text {
+                                            if block.source == "DSF" : VerticalLayout {
+                                                alignment: center;
+                                                Badge {
+                                                    text: "DSF";
+                                                    variant: "accent";
+                                                }
+                                            }
+
+                                            if block.source != "" && block.source != "DSF" : Text {
                                                 horizontal-stretch: 1;
                                                 min-width: 0px;
                                                 text: block.source;
                                                 color: Theme.text-muted;
                                                 font-size: Theme.font-caption;
                                                 overflow: elide;
+                                            }
+
+                                            if block.source == "DSF" : Rectangle {
+                                                horizontal-stretch: 1;
+                                                background: transparent;
                                             }
 
                                             if block.used-by != "" : Text {
@@ -2682,6 +2898,54 @@ export component RankingPage inherits Rectangle {
                         }
                     }
                 }
+            }
+                }
+            }
+        }
+    }
+
+    // ── Otomatik sıralama bilgi bildirimi (sayfa altında, modal olmayan toast) ─
+    if root.ranking-toast != "" : Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - self.height - Theme.space-32;
+        width: min(
+            min(parent.width - Theme.space-32, Theme.toast-max-width),
+            max(toast-content.preferred-width, Theme.col-xml-min-width),
+        );
+        height: max(Theme.control-height, toast-content.preferred-height);
+        background: Theme.surface;
+        border-width: Theme.border-width;
+        border-color: Theme.border-strong;
+        border-radius: Theme.radius;
+        drop-shadow-blur: Theme.shadow-blur;
+        drop-shadow-offset-y: Theme.shadow-offset-y;
+        drop-shadow-color: Theme.shadow-popup;
+
+        toast-content := HorizontalLayout {
+            padding-left: Theme.space-16;
+            padding-right: Theme.space-16;
+            padding-top: Theme.space-8;
+            padding-bottom: Theme.space-8;
+            spacing: Theme.space-8;
+            alignment: center;
+
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    name: "info";
+                    size: Theme.icon-sm;
+                    icon-color: Theme.accent;
+                }
+            }
+
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.ranking-toast;
+                color: Theme.text;
+                font-size: Theme.font-body;
+                vertical-alignment: center;
+                wrap: word-wrap;
             }
         }
     }

@@ -1,4 +1,4 @@
-// Kaje Desktop — Ana uygulama penceresi (kabuk, sol gezinme, 5 sayfa, klavye kısayolları)
+// Kaje Desktop — Ana uygulama penceresi (kabuk, sol gezinme, 6 sayfa, klavye kısayolları)
 
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
@@ -21,6 +21,7 @@ import {
     RepoEntry,
     TrashItem,
     EditLine,
+    PreviewLine,
 } from "pages/repo_page.slint";
 import {
     SchedulePage,
@@ -32,6 +33,7 @@ import {
     SettingsPage,
     RepoRootRow,
 } from "pages/settings_page.slint";
+import { InfoPage } from "pages/info_page.slint";
 
 export {
     Theme,
@@ -49,6 +51,7 @@ export {
     RepoEntry,
     TrashItem,
     EditLine,
+    PreviewLine,
     BulletinRow,
     ExceptionChangeRow,
     ExceptionRow,
@@ -147,6 +150,8 @@ export component AppWindow inherits Window {
     in property <string> index-progress-label: "";
     in property <string> index-warning: "";
     in property <bool> index-empty: false;
+    in property <string> source-summary: "";
+    in property <string> scan-detail: "";
     in property <string> toast: "";
     in property <[string]> skipped-files: [];
     in-out property <bool> skipped-open: false;
@@ -174,6 +179,7 @@ export component AppWindow inherits Window {
     in property <image> preview-image;
     in property <int> pdf-page: 1;
     in property <int> pdf-page-count: 0;
+    in property <[PreviewLine]> preview-lines: [];
     in property <[EditLine]> edit-lines: [];
     in property <string> edit-file-name: "";
     in property <string> editing-banner: "";
@@ -314,8 +320,10 @@ export component AppWindow inherits Window {
         if (root.dark != root.effective-dark) { root.sidebar-theme-changed(root.dark); }
     }
     in property <string> config-warning: "";
+    in property <bool> settings-scroll-to-auto: false;
+
+    // ── Bilgi sayfası veri sözleşmesi (Beta.2 / 031) ─────────────────────
     in property <string> version-label: "";
-    in property <bool> settings-scroll-to-about: false;
 
     callback settings-page-opened();
     callback sidebar-theme-changed(bool);
@@ -330,6 +338,7 @@ export component AppWindow inherits Window {
     callback save-settings();
     callback discard-settings();
     callback open-config-folder();
+    callback open-url(string);
     callback open-licenses();
 
     forward-focus: key-handler;
@@ -358,6 +367,10 @@ export component AppWindow inherits Window {
                 }
                 if (event.text == "5") {
                     root.current-page = 4;
+                    return accept;
+                }
+                if (event.text == "6") {
+                    root.current-page = 5;
                     return accept;
                 }
                 if (event.text == "k" || event.text == "K") {
@@ -455,6 +468,10 @@ export component AppWindow inherits Window {
             }
 
             if (root.current-page == 0) {
+                if (event.text == Key.F5 && !root.busy) {
+                    root.resort-now();
+                    return accept;
+                }
                 if (event.text == Key.Escape) {
                     if (root.all-blocks-open) {
                         root.all-blocks-open = false;
@@ -533,19 +550,24 @@ export component AppWindow inherits Window {
             reject
         }
 
-        HorizontalLayout {
-            width: parent.width;
+        private property <bool> compact-nav: root.width < Theme.breakpoint-compact;
+        private property <length> nav-w: self.compact-nav ? Theme.nav-compact-width : Theme.nav-width;
+
+        SideNav {
+            x: 0px;
+            y: 0px;
+            width: parent.nav-w;
             height: parent.height;
-            spacing: 0px;
+            current-page <=> root.current-page;
+            compact: parent.compact-nav;
+        }
 
-            SideNav {
-                current-page <=> root.current-page;
-            }
-
-            Rectangle {
-                horizontal-stretch: 1;
-                min-width: 0px;
-                background: Theme.bg;
+        Rectangle {
+            x: parent.nav-w;
+            y: 0px;
+            width: parent.width - parent.nav-w;
+            height: parent.height;
+            background: Theme.bg;
 
                 if root.current-page == 0 : RankingPage {
                     width: parent.width;
@@ -571,6 +593,10 @@ export component AppWindow inherits Window {
                     mix-suggestion-count: root.mix-suggestion-count;
                     busy: root.busy;
                     copied-feedback <=> root.copied-feedback;
+                    auto-resort <=> root.auto-resort;
+                    auto-schedule <=> root.auto-schedule;
+                    auto-schedule-status: root.auto-schedule-status;
+                    ranking-toast: root.ranking-toast;
                     side-panel-open <=> root.side-panel-open;
                     all-blocks-open <=> root.all-blocks-open;
                     selected-suggestion <=> root.selected-suggestion;
@@ -640,6 +666,15 @@ export component AppWindow inherits Window {
                     files-dropped(target, data) => {
                         root.files-dropped(target, data);
                     }
+                    resort-now => {
+                        root.resort-now();
+                    }
+                    auto-resort-toggled(val) => {
+                        root.auto-resort-toggled(val);
+                    }
+                    auto-schedule-toggled(val) => {
+                        root.auto-schedule-toggled(val);
+                    }
                 }
 
                 if root.current-page == 1 : SearchPage {
@@ -655,6 +690,8 @@ export component AppWindow inherits Window {
                     index-progress-label: root.index-progress-label;
                     index-warning: root.index-warning;
                     index-empty: root.index-empty;
+                    source-summary: root.source-summary;
+                    scan-detail: root.scan-detail;
                     toast: root.toast;
                     skipped-files: root.skipped-files;
                     skipped-open <=> root.skipped-open;
@@ -698,6 +735,7 @@ export component AppWindow inherits Window {
                     preview-image: root.preview-image;
                     pdf-page: root.pdf-page;
                     pdf-page-count: root.pdf-page-count;
+                    preview-lines: root.preview-lines;
                     edit-lines: root.edit-lines;
                     edit-file-name: root.edit-file-name;
                     editing-banner: root.editing-banner;
@@ -877,12 +915,15 @@ export component AppWindow inherits Window {
                     theme-index <=> root.theme-index;
                     rescan-minutes <=> root.rescan-minutes;
                     rescan-error: root.rescan-error;
+                    auto-lead-minutes <=> root.auto-lead-minutes;
+                    auto-lead-error: root.auto-lead-error;
+                    auto-root-choices: root.auto-root-choices;
+                    auto-root-index <=> root.auto-root-index;
                     dirty: root.settings-dirty;
                     status-text: root.settings-status-text;
                     status-danger: root.settings-status-danger;
                     config-warning: root.config-warning;
-                    version-label: root.version-label;
-                    scroll-to-about: root.settings-scroll-to-about;
+                    scroll-to-auto: root.settings-scroll-to-auto;
 
                     add-repo-root => {
                         root.add-repo-root();
@@ -913,6 +954,16 @@ export component AppWindow inherits Window {
                     open-config-folder => {
                         root.open-config-folder();
                     }
+                }
+
+                if root.current-page == 5 : InfoPage {
+                    width: parent.width;
+                    height: parent.height;
+                    version-label: root.version-label;
+
+                    open-url(url) => {
+                        root.open-url(url);
+                    }
                     open-licenses => {
                         root.open-licenses();
                     }
@@ -920,4 +971,3 @@ export component AppWindow inherits Window {
             }
         }
     }
-}

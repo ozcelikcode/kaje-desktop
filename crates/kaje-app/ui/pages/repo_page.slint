@@ -17,9 +17,10 @@ import {
     RepoEntry,
     TrashItem,
     EditLine,
+    PreviewLine,
 } from "repo_types.slint";
 
-export { RepoRootItem, TreeNode, RepoEntry, TrashItem, EditLine }
+export { RepoRootItem, TreeNode, RepoEntry, TrashItem, EditLine, PreviewLine }
 
 // ── Depo satır içi düzenleme satırı (.docx / .txt paragraf ve KJ satırı) ─────
 component EditLineRow inherits Rectangle {
@@ -232,11 +233,13 @@ export component RepoPage inherits Rectangle {
     in property <[string]> breadcrumb-paths: [];
     in property <[RepoEntry]> entries: [];
     in-out property <int> selected-entry: -1;
-    // "none" | "image" | "pdf" | "text" | "unsupported"
+    // "none" | "image" | "pdf" | "document" | "text" | "unsupported"
     in property <string> preview-kind: "none";
     in property <image> preview-image;
     in property <int> pdf-page: 1;
     in property <int> pdf-page-count: 0;
+    // Beta.2: .docx ve .txt için salt okunur içerik önizlemesi
+    in property <[PreviewLine]> preview-lines: [];
     in property <[EditLine]> edit-lines: [];
     in property <string> edit-file-name: "";
     in property <string> editing-banner: "";
@@ -405,18 +408,60 @@ export component RepoPage inherits Rectangle {
         : "Seçili öğe"))))
     }
 
+    pure function is-wide-preview() -> bool {
+        root.preview-kind == "text" || root.preview-kind == "document" || root.preview-kind == "pdf"
+    }
+
+    private property <length> workspace-w: min(root.width, Theme.workspace-max-width);
+    private property <length> tree-w: clamp(
+        root.workspace-w * 0.20,
+        Theme.repo-tree-min-width,
+        Theme.repo-tree-width,
+    );
+    private property <length> preview-w: root.is-wide-preview()
+        ? clamp(root.workspace-w * 0.40, Theme.repo-preview-min-width, Theme.repo-preview-max-width)
+        : clamp(root.workspace-w * 0.34, Theme.repo-preview-min-width, Theme.repo-preview-width);
+    private property <bool> compact-list: (root.workspace-w - root.tree-w - root.preview-w) < Theme.breakpoint-narrow-pane;
+    private property <bool> compact-trash: (root.workspace-w - root.tree-w) < (Theme.list-max-width - Theme.col-files-width);
+
     background: Theme.bg;
 
     HorizontalLayout {
         width: parent.width;
         height: parent.height;
+        alignment: center;
 
-        // ════════════════════════════════════════════════════════════════════
-        // 1. SOL SÜTUN: Kökler + Klasör ağacı + Çöp kutusu
-        // ════════════════════════════════════════════════════════════════════
         Rectangle {
-            width: Theme.repo-tree-width;
-            background: Theme.surface;
+            width: root.workspace-w;
+            height: parent.height;
+            background: Theme.bg;
+
+            if root.width > Theme.workspace-max-width : Rectangle {
+                x: 0px;
+                y: 0px;
+                width: Theme.border-width;
+                height: parent.height;
+                background: Theme.border;
+            }
+
+            if root.width > Theme.workspace-max-width : Rectangle {
+                x: parent.width - Theme.border-width;
+                y: 0px;
+                width: Theme.border-width;
+                height: parent.height;
+                background: Theme.border;
+            }
+
+            HorizontalLayout {
+                width: parent.width;
+                height: parent.height;
+
+                // ════════════════════════════════════════════════════════════
+                // 1. SOL SÜTUN: Kökler + Klasör ağacı + Çöp kutusu
+                // ════════════════════════════════════════════════════════════
+                Rectangle {
+                    width: root.tree-w;
+                    background: Theme.surface;
 
             // Sağ 1 px ayraç
             Rectangle {
@@ -986,7 +1031,7 @@ export component RepoPage inherits Rectangle {
                             vertical-alignment: center;
                         }
 
-                        Text {
+                        if !root.compact-trash : Text {
                             width: Theme.col-date-width;
                             text: "Silen";
                             color: Theme.text-muted;
@@ -1100,7 +1145,7 @@ export component RepoPage inherits Rectangle {
                                 }
                             }
 
-                            Text {
+                            if !root.compact-trash : Text {
                                 width: Theme.col-date-width;
                                 text: item.deleted-by;
                                 color: Theme.text-muted;
@@ -1413,12 +1458,38 @@ export component RepoPage inherits Rectangle {
                         VerticalLayout {
                             alignment: center;
                             Button {
-                                text: "Klasör ekle";
-                                icon: "folder-plus";
+                                text: root.compact-list ? "" : "Klasör ekle";
+                                icon: "folder";
                                 variant: "secondary";
                                 enabled: !root.busy && root.folder-ready;
+                                accessible-name: "Klasör ekle";
                                 clicked => {
                                     root.add-folder();
+                                }
+
+                                if root.compact-list : Tooltip {
+                                    Rectangle {
+                                        background: Theme.bg;
+                                        border-width: Theme.border-width;
+                                        border-color: Theme.border;
+                                        border-radius: Theme.radius;
+                                        drop-shadow-blur: Theme.shadow-blur;
+                                        drop-shadow-offset-y: Theme.shadow-offset-y;
+                                        drop-shadow-color: Theme.shadow-popup;
+
+                                        HorizontalLayout {
+                                            padding-left: Theme.space-8;
+                                            padding-right: Theme.space-8;
+                                            padding-top: Theme.space-4;
+                                            padding-bottom: Theme.space-4;
+
+                                            Text {
+                                                text: "Klasör ekle";
+                                                color: Theme.text;
+                                                font-size: Theme.font-caption;
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1426,13 +1497,39 @@ export component RepoPage inherits Rectangle {
                         VerticalLayout {
                             alignment: center;
                             Button {
-                                text: "Yeni klasör";
-                                icon: "plus";
+                                text: root.compact-list ? "" : "Yeni klasör";
+                                icon: "folder-plus";
                                 variant: "secondary";
                                 enabled: !root.busy && root.folder-ready;
+                                accessible-name: "Yeni klasör";
                                 clicked => {
                                     root.new-folder-open = !root.new-folder-open;
                                     root.new-folder-name = "";
+                                }
+
+                                if root.compact-list : Tooltip {
+                                    Rectangle {
+                                        background: Theme.bg;
+                                        border-width: Theme.border-width;
+                                        border-color: Theme.border;
+                                        border-radius: Theme.radius;
+                                        drop-shadow-blur: Theme.shadow-blur;
+                                        drop-shadow-offset-y: Theme.shadow-offset-y;
+                                        drop-shadow-color: Theme.shadow-popup;
+
+                                        HorizontalLayout {
+                                            padding-left: Theme.space-8;
+                                            padding-right: Theme.space-8;
+                                            padding-top: Theme.space-4;
+                                            padding-bottom: Theme.space-4;
+
+                                            Text {
+                                                text: "Yeni klasör";
+                                                color: Theme.text;
+                                                font-size: Theme.font-caption;
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -1598,7 +1695,7 @@ export component RepoPage inherits Rectangle {
                             vertical-alignment: center;
                         }
 
-                        Text {
+                        if !root.compact-list : Text {
                             width: Theme.space-48 + Theme.space-12;
                             text: "Tür";
                             color: Theme.text-muted;
@@ -1607,7 +1704,7 @@ export component RepoPage inherits Rectangle {
                             vertical-alignment: center;
                         }
 
-                        Text {
+                        if !root.compact-list : Text {
                             width: Theme.space-48 + Theme.space-16;
                             text: "Boyut";
                             color: Theme.text-muted;
@@ -1790,7 +1887,7 @@ export component RepoPage inherits Rectangle {
                             }
 
                             // Tür
-                            Text {
+                            if !root.compact-list : Text {
                                 width: Theme.space-48 + Theme.space-12;
                                 text: root.kind-label(entry);
                                 color: Theme.text-muted;
@@ -1800,7 +1897,7 @@ export component RepoPage inherits Rectangle {
                             }
 
                             // Boyut
-                            Text {
+                            if !root.compact-list : Text {
                                 width: Theme.space-48 + Theme.space-16;
                                 text: entry.is-dir ? "—" : entry.size-label;
                                 color: Theme.text-muted;
@@ -1876,7 +1973,7 @@ export component RepoPage inherits Rectangle {
         // 3. SAĞ SÜTUN: Önizleme / Düzenleme paneli
         // ════════════════════════════════════════════════════════════════════
         if !root.trash-open : Rectangle {
-            width: root.is-editing-mode() ? Theme.dialog-width : Theme.col-xml-width;
+            width: root.preview-w;
             background: Theme.bg;
 
             VerticalLayout {
@@ -2028,7 +2125,7 @@ export component RepoPage inherits Rectangle {
                     }
                 }
 
-                // ── DURUM B: PDF önizleme (sayfa gezintisi) ──────────────
+                // ── DURUM B: PDF önizleme (tam alan sayfa görüntüsü + altta sayfa geçişi) ─
                 if root.preview-kind == "pdf" : VerticalLayout {
                     vertical-stretch: 1;
 
@@ -2037,17 +2134,27 @@ export component RepoPage inherits Rectangle {
                         background: Theme.surface;
 
                         VerticalLayout {
-                            padding: Theme.space-16;
+                            padding: Theme.space-8;
 
-                            Image {
+                            Rectangle {
                                 vertical-stretch: 1;
-                                source: root.preview-image;
-                                image-fit: contain;
+                                background: Theme.bg;
+                                border-width: Theme.border-width;
+                                border-color: Theme.border;
+                                border-radius: Theme.radius-sm;
+                                clip: true;
+
+                                Image {
+                                    width: parent.width;
+                                    height: parent.height;
+                                    source: root.preview-image;
+                                    image-fit: contain;
+                                }
                             }
                         }
                     }
 
-                    // PDF sayfa gezintisi + Varsayılan uygulamada aç
+                    // PDF sayfa gezintisi + Varsayılan uygulamada aç (tek sıkı alt şerit)
                     Rectangle {
                         background: Theme.bg;
 
@@ -2059,54 +2166,206 @@ export component RepoPage inherits Rectangle {
                             background: Theme.border;
                         }
 
-                        VerticalLayout {
-                            padding: Theme.space-12;
-                            spacing: Theme.space-12;
+                        HorizontalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            padding-top: Theme.space-8;
+                            padding-bottom: Theme.space-8;
+                            spacing: Theme.space-8;
 
-                            HorizontalLayout {
-                                spacing: Theme.space-8;
-
-                                Button {
-                                    icon: "chevron-left";
-                                    variant: "secondary";
-                                    enabled: root.pdf-page > 1 && !root.busy;
-                                    accessible-name: "Önceki sayfa";
-                                    clicked => {
-                                        root.pdf-prev();
-                                    }
-                                }
-
-                                Text {
-                                    horizontal-stretch: 1;
-                                    text: "Sayfa " + root.pdf-page + " / " + root.pdf-page-count;
-                                    color: Theme.text;
-                                    font-size: Theme.font-body;
-                                    font-weight: Theme.weight-medium;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
-
-                                Button {
-                                    icon: "chevron-right";
-                                    variant: "secondary";
-                                    enabled: root.pdf-page < root.pdf-page-count && !root.busy;
-                                    accessible-name: "Sonraki sayfa";
-                                    clicked => {
-                                        root.pdf-next();
-                                    }
+                            Button {
+                                icon: "chevron-left";
+                                variant: "secondary";
+                                enabled: root.pdf-page > 1 && !root.busy;
+                                accessible-name: "Önceki sayfa";
+                                clicked => {
+                                    root.pdf-prev();
                                 }
                             }
 
-                            HorizontalLayout {
-                                alignment: start;
-                                Button {
-                                    text: "Varsayılan uygulamada aç";
-                                    icon: "external";
-                                    variant: "secondary";
-                                    enabled: root.has-selection() && !root.busy;
-                                    clicked => {
-                                        root.open-default(root.selected-entry);
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Sayfa " + root.pdf-page + " / " + root.pdf-page-count;
+                                color: Theme.text;
+                                font-size: Theme.font-caption;
+                                font-weight: Theme.weight-medium;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+
+                            Button {
+                                icon: "chevron-right";
+                                variant: "secondary";
+                                enabled: root.pdf-page < root.pdf-page-count && !root.busy;
+                                accessible-name: "Sonraki sayfa";
+                                clicked => {
+                                    root.pdf-next();
+                                }
+                            }
+
+                            Button {
+                                icon: "external";
+                                variant: "ghost";
+                                enabled: root.has-selection() && !root.busy;
+                                accessible-name: "Varsayılan uygulamada aç";
+                                clicked => {
+                                    root.open-default(root.selected-entry);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── DURUM B2: Salt okunur belge içerik önizlemesi (.docx / .txt) ──
+                if root.preview-kind == "document" : VerticalLayout {
+                    vertical-stretch: 1;
+
+                    // Başkası düzenliyorsa bilgi/uyarı şeridi (modal değil, engellemez)
+                    if root.editing-banner != "" || (root.has-selection() && root.selected-item().editing != "") : Rectangle {
+                        background: Theme.bg;
+
+                        VerticalLayout {
+                            padding-left: Theme.space-12;
+                            padding-right: Theme.space-12;
+                            padding-top: Theme.space-12;
+                            padding-bottom: Theme.space-8;
+
+                            AlertBanner {
+                                variant: "warning";
+                                message: root.editing-banner != ""
+                                    ? root.editing-banner
+                                    : (root.selected-item().editing == "Birisi düzenliyor"
+                                        ? "Şu anda birisi düzenliyor"
+                                        : "Şu anda " + root.selected-item().editing);
+                            }
+                        }
+                    }
+
+                    // Salt okunur sayfa görünümü (okunabilir satır genişliği)
+                    if root.preview-lines.length > 0 : ScrollView {
+                        vertical-stretch: 1;
+                        content-width: self.visible-width;
+
+                        VerticalLayout {
+                            padding-left: Theme.space-16;
+                            padding-right: Theme.space-16;
+                            padding-top: Theme.space-16;
+                            padding-bottom: Theme.space-24;
+                            spacing: Theme.space-8;
+                            alignment: start;
+
+                            for line[lidx] in root.preview-lines : VerticalLayout {
+                                vertical-stretch: 0;
+                                spacing: 0px;
+
+                                if line.text == "" : Rectangle {
+                                    height: Theme.space-8;
+                                    background: transparent;
+                                }
+
+                                if line.text != "" && line.is-kj : Rectangle {
+                                    background: Theme.surface;
+                                    border-radius: Theme.radius-sm;
+
+                                    Rectangle {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: Theme.nav-indicator-width;
+                                        height: parent.height;
+                                        background: Theme.accent;
                                     }
+
+                                    HorizontalLayout {
+                                        padding-left: Theme.space-12;
+                                        padding-right: Theme.space-8;
+                                        padding-top: Theme.space-8;
+                                        padding-bottom: Theme.space-8;
+
+                                        Text {
+                                            horizontal-stretch: 1;
+                                            min-width: 0px;
+                                            text: line.text;
+                                            color: Theme.text;
+                                            font-family: Theme.font-mono-family;
+                                            font-size: Theme.font-mono;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+
+                                if line.text != "" && !line.is-kj : HorizontalLayout {
+                                    padding-top: line.is-heading && lidx > 0 ? Theme.space-12 : 0px;
+
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        min-width: 0px;
+                                        text: line.text;
+                                        color: Theme.text;
+                                        font-size: Theme.font-body;
+                                        font-weight: line.is-heading ? Theme.weight-semibold : Theme.weight-regular;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if root.preview-lines.length == 0 : EmptyState {
+                        vertical-stretch: 1;
+                        align-top: true;
+                        icon: "file";
+                        title: "Belgede içerik bulunamadı";
+                        description: "Bu belgede görüntülenecek metin veya KJ satırı yok.";
+                    }
+
+                    // Alt eylem çubuğu: Word'de / Varsayılan uygulamada aç + Düzenle
+                    Rectangle {
+                        background: Theme.bg;
+
+                        Rectangle {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+
+                        HorizontalLayout {
+                            padding: Theme.space-12;
+                            spacing: Theme.space-8;
+
+                            if root.has-selection() && root.selected-item().kind == "docx" : Button {
+                                text: "Word'de aç";
+                                icon: "external";
+                                variant: "ghost";
+                                enabled: !root.busy;
+                                clicked => {
+                                    root.open-in-word(root.selected-entry);
+                                }
+                            }
+
+                            if root.has-selection() && root.selected-item().kind != "docx" : Button {
+                                text: "Uygulamada aç";
+                                icon: "external";
+                                variant: "ghost";
+                                enabled: !root.busy;
+                                clicked => {
+                                    root.open-default(root.selected-entry);
+                                }
+                            }
+
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                background: transparent;
+                            }
+
+                            Button {
+                                text: "Düzenle";
+                                icon: "edit";
+                                variant: "secondary";
+                                enabled: root.has-selection() && !root.busy;
+                                clicked => {
+                                    root.open-entry(root.selected-entry);
                                 }
                             }
                         }
@@ -2409,7 +2668,7 @@ export component RepoPage inherits Rectangle {
 
                         Text {
                             text: root.preview-error != "" ? root.preview-error
-                                : "Bu dosya türü uygulama içinde önizlenemiyor. Yalnızca PDF ve görsel dosyaları burada önizlenir.";
+                                : "Bu dosya türü uygulama içinde önizlenemiyor. Yalnızca PDF, Word (.docx) ve metin (.txt) belgelerinin içeriği burada önizlenir.";
                             color: Theme.text-muted;
                             font-size: Theme.font-caption;
                             wrap: word-wrap;
@@ -2688,9 +2947,11 @@ export component RepoPage inherits Rectangle {
                         align-top: true;
                         icon: "eye";
                         title: "Önizleme için bir dosya seçin";
-                        description: "PDF ve görseller burada önizlenir. Word (.docx) ve metin (.txt) dosyaları satır satır düzenlenebilir.";
+                        description: "PDF, Word (.docx) ve metin (.txt) belgelerinin içeriği burada önizlenir.";
                     }
                 }
+            }
+        }
             }
         }
     }

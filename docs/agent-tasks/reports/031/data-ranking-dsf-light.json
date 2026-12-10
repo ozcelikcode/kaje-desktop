@@ -1,0 +1,229 @@
+{
+  "current-page": 0,
+  "clock": "12:42",
+  "next-bulletin": "13:00 Günün İçinden",
+  "ranking-file-name": "13 SIRALAMA.docx",
+  "ranking-status": "Uyumlu",
+  "news-files": [
+    {
+      "name": "04 ŞUBAT 2026.docx",
+      "detail": "14 blok, 38 KJ",
+      "warning": "",
+      "dsf": false
+    },
+    {
+      "name": "DÜNYA HABERLERİ.docx",
+      "detail": "6 blok, 15 KJ",
+      "warning": "",
+      "dsf": false
+    },
+    {
+      "name": "DSF.docx",
+      "detail": "3 blok, 9 KJ",
+      "warning": "",
+      "dsf": true
+    }
+  ],
+  "blocks": [
+    {
+      "headline": "EGE'DE GÖÇMEN FACİASI",
+      "kj-count": 3,
+      "lines": [
+        "EGE'DE GÖÇMEN BOTU BATTI / SAHİL GÜVENLİK 18 KİŞİYİ KURTARDI",
+        "ARAMA KURTARMA SÜRÜYOR / BÖLGEYE HELİKOPTER SEVK EDİLDİ",
+        "VALİLİKTEN AÇIKLAMA / SORUŞTURMA BAŞLATILDI"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "1"
+    },
+    {
+      "headline": "DOĞU AKDENİZ'DE SONDAJ GEMİSİ",
+      "kj-count": 2,
+      "lines": [
+        "DOĞU AKDENİZ'DE YENİ GÖREV / SONDAJ GEMİSİ ÇALIŞMAYA BAŞLADI",
+        "ENERJİ BAKANLIĞI DUYURDU / İLK VERİLER MART AYINDA"
+      ],
+      "source": "DSF",
+      "used-by": "2"
+    },
+    {
+      "headline": "FAS'TA SEL FELAKETİ",
+      "kj-count": 2,
+      "lines": [
+        "FAS'TA SEL FELAKETİ / ONLARCA KÖYDE ULAŞIM KESİLDİ",
+        "ACİL YARDIM EKİPLERİ BÖLGEDE / TAHLİYELER DEVAM EDİYOR"
+      ],
+      "source": "DÜNYA HABERLERİ.docx",
+      "used-by": "3"
+    },
+    {
+      "headline": "MERKEZ BANKASI FAİZ KARARI",
+      "kj-count": 2,
+      "lines": [
+        "MERKEZ BANKASI KARARINI AÇIKLADI / POLİTİKA FAİZİ SABİT TUTULDU",
+        "ENFLASYONLA MÜCADELE VURGUSU / SIKI DURUŞ SÜRECEK"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "5"
+    }
+  ],
+  "rows": [
+    {
+      "order": "1",
+      "header": "EGE'DE GÖÇMEN FACİASI",
+      "tokens": [
+        {
+          "text": "EGE'DE",
+          "matched": true
+        },
+        {
+          "text": "GÖÇMEN",
+          "matched": true
+        },
+        {
+          "text": "FACİASI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 0,
+      "note": ""
+    },
+    {
+      "order": "2",
+      "header": "DOĞU AKDENİZ'DE SONDAJ GEMİSİ GÖREVDE",
+      "tokens": [
+        {
+          "text": "DOĞU",
+          "matched": true
+        },
+        {
+          "text": "AKDENİZ'DE",
+          "matched": true
+        },
+        {
+          "text": "SONDAJ",
+          "matched": true
+        },
+        {
+          "text": "GEMİSİ",
+          "matched": true
+        },
+        {
+          "text": "GÖREVDE",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 1,
+      "note": ""
+    },
+    {
+      "order": "3",
+      "header": "FAS'TA ŞİDDETLİ YAĞIŞ VE SEL UYARISI",
+      "tokens": [
+        {
+          "text": "FAS'TA",
+          "matched": true
+        },
+        {
+          "text": "ŞİDDETLİ",
+          "matched": false
+        },
+        {
+          "text": "YAĞIŞ",
+          "matched": false
+        },
+        {
+          "text": "VE",
+          "matched": false
+        },
+        {
+          "text": "SEL",
+          "matched": true
+        },
+        {
+          "text": "UYARISI",
+          "matched": false
+        }
+      ],
+      "quality": "review",
+      "block-index": 2,
+      "note": ""
+    },
+    {
+      "order": "4",
+      "header": "JAPONYA'DA YOĞUN KAR YAĞIŞI HAYATI DURDURDU",
+      "tokens": [
+        {
+          "text": "JAPONYA'DA",
+          "matched": false
+        },
+        {
+          "text": "YOĞUN",
+          "matched": false
+        },
+        {
+          "text": "KAR",
+          "matched": false
+        },
+        {
+          "text": "YAĞIŞI",
+          "matched": false
+        },
+        {
+          "text": "HAYATI",
+          "matched": false
+        },
+        {
+          "text": "DURDURDU",
+          "matched": false
+        }
+      ],
+      "quality": "missing",
+      "block-index": -1,
+      "note": ""
+    },
+    {
+      "order": "5",
+      "header": "MERKEZ BANKASI FAİZ KARARINI AÇIKLADI",
+      "tokens": [
+        {
+          "text": "MERKEZ",
+          "matched": true
+        },
+        {
+          "text": "BANKASI",
+          "matched": true
+        },
+        {
+          "text": "FAİZ",
+          "matched": true
+        },
+        {
+          "text": "KARARINI",
+          "matched": true
+        },
+        {
+          "text": "AÇIKLADI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 3,
+      "note": ""
+    }
+  ],
+  "summary-title": "4/5 satır aktarıldı",
+  "missing-count": 1,
+  "review-count": 1,
+  "saved-label": "Kaydedildi 12:42",
+  "saved-path": "C:\\Kaje\\Cikti\\cikti.xml",
+  "xml-text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<news>\n  <no>1</no>\n  <type>KJ</type>\n  <bulletin>13:00:00</bulletin>\n  <date>04.02.2026</date>\n  <ust>EGE'DE GÖÇMEN BOTU BATTI</ust>\n  <alt>SAHİL GÜVENLİK 18 KİŞİYİ KURTARDI</alt>\n</news>\n<news>\n  <no>2</no>\n  <type>KJ</type>\n  <bulletin>13:00:00</bulletin>\n  <date>04.02.2026</date>\n  <ust>DOĞU AKDENİZ'DE YENİ GÖREV</ust>\n  <alt>SONDAJ GEMİSİ ÇALIŞMAYA BAŞLADI</alt>\n</news>\n<news>\n  <no>3</no>\n  <type>KJ</type>\n  <bulletin>13:00:00</bulletin>\n  <date>04.02.2026</date>\n  <ust>FAS'TA SEL FELAKETİ</ust>\n  <alt>ONLARCA KÖYDE ULAŞIM KESİLDİ</alt>\n</news>",
+  "auto-resort": false,
+  "auto-schedule": false,
+  "auto-schedule-status": "",
+  "ranking-toast": "",
+  "dark": false,
+  "saved-theme-index": 1
+}

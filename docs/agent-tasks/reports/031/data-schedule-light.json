@@ -1,0 +1,83 @@
+{
+  "current-page": 3,
+  "active-day": 2,
+  "today-index": 2,
+  "day-bulletins": [
+    {
+      "id": "sabah",
+      "name": "Sabah Haberleri",
+      "start": "08:00",
+      "end": "09:00",
+      "aliases": "SABAH, 08",
+      "error": ""
+    },
+    {
+      "id": "gunortasi",
+      "name": "Günün İçinden",
+      "start": "13:00",
+      "end": "14:00",
+      "aliases": "13, OGLEN",
+      "error": ""
+    },
+    {
+      "id": "aksam",
+      "name": "Akşam Bülteni",
+      "start": "17:00",
+      "end": "17:45",
+      "aliases": "17, AKSAM",
+      "error": ""
+    },
+    {
+      "id": "anahaber",
+      "name": "Ana Haber",
+      "start": "19:00",
+      "end": "20:00",
+      "aliases": "19, ANA HABER, ANA HABERE",
+      "error": ""
+    },
+    {
+      "id": "gece",
+      "name": "Gece Bülteni",
+      "start": "23:00",
+      "end": "23:45",
+      "aliases": "23, GECE",
+      "error": ""
+    }
+  ],
+  "bulletin-choices": [
+    "Sabah Haberleri",
+    "Günün İçinden",
+    "Akşam Bülteni",
+    "Ana Haber",
+    "Gece Bülteni"
+  ],
+  "exceptions": [
+    {
+      "date": "23.04.2026",
+      "weekday-label": "Perşembe",
+      "changes": [
+        {
+          "kind": "reschedule",
+          "bulletin-id": "anahaber",
+          "name": "Ana Haber",
+          "start": "19:30",
+          "end": "20:30",
+          "error": ""
+        },
+        {
+          "kind": "add",
+          "bulletin-id": "",
+          "name": "Özel Yayın",
+          "start": "11:00",
+          "end": "12:00",
+          "error": ""
+        }
+      ],
+      "error": ""
+    }
+  ],
+  "schedule-dirty": false,
+  "schedule-status-text": "Plan güncel",
+  "dark": false,
+  "saved-theme-index": 1
+}

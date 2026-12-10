@@ -11,6 +11,7 @@ export component Select inherits Rectangle {
     in property <bool> enabled: true;
     in property <string> accessible-name: "";
     callback selected(string);
+    callback selected-index(int);
 
     private property <bool> is-hovered: trigger-touch.has-hover && root.enabled;
     private property <bool> is-focused: trigger-focus.has-focus && root.enabled;
@@ -101,7 +102,7 @@ export component Select inherits Rectangle {
                 padding: Theme.space-4;
                 spacing: 0px;
 
-                for opt in root.options : Rectangle {
+                for opt[opt-idx] in root.options : Rectangle {
                     private property <bool> is-current: opt == root.current-value;
 
                     min-height: Theme.control-height;
@@ -115,6 +116,7 @@ export component Select inherits Rectangle {
                         clicked => {
                             root.current-value = opt;
                             root.selected(opt);
+                            root.selected-index(opt-idx);
                             menu.close();
                         }
                     }
