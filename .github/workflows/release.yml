@@ -72,7 +72,7 @@ jobs:
           }
 
       - name: Install license generator
-        run: cargo install cargo-about --version '=0.9.3' --locked
+        run: cargo install cargo-about --version '=0.9.3' --locked --features cli
 
       - name: Fetch locked dependencies for license scanning
         run: cargo fetch --locked
