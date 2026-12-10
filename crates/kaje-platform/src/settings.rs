@@ -153,6 +153,10 @@ pub struct Settings {
     pub month_names: bool,
     pub theme: ThemeSetting,
     pub search_rescan_minutes: u32,
+    pub auto_resort: bool,
+    pub auto_schedule_enabled: bool,
+    pub auto_lead_minutes: u32,
+    pub auto_source_root: Option<String>,
 }
 
 impl Default for Settings {
@@ -174,6 +178,10 @@ impl Default for Settings {
             month_names: false,
             theme: ThemeSetting::default(),
             search_rescan_minutes: DEFAULT_SEARCH_RESCAN_MINUTES,
+            auto_resort: false,
+            auto_schedule_enabled: false,
+            auto_lead_minutes: 15,
+            auto_source_root: None,
         }
     }
 }
@@ -194,6 +202,10 @@ pub enum SettingsError {
     RepoRoot,
     #[error("Arama tarama aralığı 0 ile 1440 dakika arasında olmalı")]
     SearchRescanMinutes,
+    #[error("Otomatik sıralama süresi 0 ile 120 dakika arasında olmalı")]
+    AutoLeadMinutes,
+    #[error("Otomatik sıralama için benzersiz etiketli bir depo kökü seçin")]
+    AutoSourceRoot,
     #[error("{FUTURE_SETTINGS_WARNING}")]
     FutureVersion,
 }
@@ -274,7 +286,36 @@ impl Settings {
         if !Self::valid_rescan_minutes(self.search_rescan_minutes) {
             return Err(SettingsError::SearchRescanMinutes);
         }
+        if !Self::valid_auto_lead_minutes(self.auto_lead_minutes) {
+            return Err(SettingsError::AutoLeadMinutes);
+        }
+        if self.auto_source_root.is_some() && self.auto_source().is_none() {
+            return Err(SettingsError::AutoSourceRoot);
+        }
         Ok(())
+    }
+
+    pub fn valid_auto_lead_minutes(minutes: u32) -> bool {
+        minutes <= 120
+    }
+
+    pub fn auto_source_index(&self) -> Option<usize> {
+        match &self.auto_source_root {
+            Some(label) => {
+                let mut matches = self
+                    .repo_roots
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, root)| &root.label == label);
+                let (index, _) = matches.next()?;
+                matches.next().is_none().then_some(index)
+            }
+            None => self.repo_roots.iter().position(|root| is_unc(&root.path)),
+        }
+    }
+
+    pub fn auto_source(&self) -> Option<&RepoRootSetting> {
+        self.repo_roots.get(self.auto_source_index()?)
     }
 
     pub fn valid_output_path(path: &Path) -> bool {

@@ -19,13 +19,16 @@ use thiserror::Error;
 
 use crate::{
     AppWindow, RepoRootRow,
-    actions::{log_failure, parented_dialog},
+    actions::{log_failure, parented_dialog, show_notice},
+    ranking_view::{model, slint_index},
+    state::Notice,
 };
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Draft {
     pub(super) settings: Settings,
     pub(super) rescan: String,
+    pub(super) auto_lead: String,
 }
 
 impl From<&Settings> for Draft {
@@ -33,6 +36,7 @@ impl From<&Settings> for Draft {
         Self {
             settings: saved.clone(),
             rescan: saved.search_rescan_minutes.to_string(),
+            auto_lead: saved.auto_lead_minutes.to_string(),
         }
     }
 }
@@ -41,6 +45,7 @@ pub(super) struct Validation {
     pub(super) template: Result<FolderTemplate, RepoError>,
     pub(super) output: String,
     pub(super) rescan: Result<u32, SettingsError>,
+    pub(super) auto_lead: Result<u32, SettingsError>,
 }
 
 impl Draft {
@@ -70,6 +75,13 @@ impl Draft {
                 .ok()
                 .filter(|&minutes| Settings::valid_rescan_minutes(minutes))
                 .ok_or(SettingsError::SearchRescanMinutes),
+            auto_lead: self
+                .auto_lead
+                .trim()
+                .parse()
+                .ok()
+                .filter(|&minutes| Settings::valid_auto_lead_minutes(minutes))
+                .ok_or(SettingsError::AutoLeadMinutes),
         }
     }
 
@@ -81,6 +93,7 @@ impl Draft {
         }
         let mut settings = self.settings.clone();
         settings.search_rescan_minutes = validation.rescan?;
+        settings.auto_lead_minutes = validation.auto_lead?;
         settings.validate()?;
         Ok(settings)
     }
@@ -143,10 +156,17 @@ where
         window.set_template_error(error_text(&validation.template).into());
         window.set_xml_output_error(validation.output.into());
         window.set_rescan_error(error_text(&validation.rescan).into());
-        let saved = self.saved.borrow();
-        window.set_settings_dirty(
-            draft.settings != *saved || draft.rescan != saved.search_rescan_minutes.to_string(),
-        );
+        window.set_auto_lead_error(error_text(&validation.auto_lead).into());
+        window.set_settings_dirty(*draft != Draft::from(&*self.saved.borrow()));
+        window.set_auto_root_choices(model(
+            draft
+                .settings
+                .repo_roots
+                .iter()
+                .map(|root| root.label.as_str().into())
+                .collect(),
+        ));
+        window.set_auto_root_index(draft.settings.auto_source_index().map_or(-1, slint_index));
 
         let roots = &draft.settings.repo_roots;
         while self.rows.row_count() > roots.len() {
@@ -197,6 +217,13 @@ where
             _ => ThemeSetting::System,
         };
         draft.rescan = window.get_rescan_minutes().into();
+        draft.auto_lead = window.get_auto_lead_minutes().into();
+        let index = usize::try_from(window.get_auto_root_index()).ok();
+        if index != draft.settings.auto_source_index() {
+            draft.settings.auto_source_root = index
+                .and_then(|index| draft.settings.repo_roots.get(index))
+                .map(|root| root.label.clone());
+        }
     }
 
     fn restore(&self, window: &AppWindow) {
@@ -216,6 +243,9 @@ where
         window.set_tag_uppercase(draft.settings.tag_case == TagCaseSetting::Upper);
         window.set_theme_index(theme_index(draft.settings.theme));
         window.set_rescan_minutes(draft.rescan.as_str().into());
+        window.set_auto_lead_minutes(draft.auto_lead.as_str().into());
+        window.set_auto_resort(draft.settings.auto_resort);
+        window.set_auto_schedule(draft.settings.auto_schedule_enabled);
         self.draft.replace(draft);
         self.render(window);
     }
@@ -261,18 +291,52 @@ where
         result
     }
 
+    fn save_automation_toggle(
+        &self,
+        window: &AppWindow,
+        field: AutoToggle,
+        enabled: bool,
+    ) -> Result<(), Error> {
+        let mut candidate = self.saved.borrow().clone();
+        match field {
+            AutoToggle::Resort => candidate.auto_resort = enabled,
+            AutoToggle::Schedule => candidate.auto_schedule_enabled = enabled,
+        }
+        if candidate != *self.saved.borrow() {
+            self.store()?.save_settings(&candidate)?;
+            let previous = self.saved.replace(candidate.clone());
+            let mut draft = self.draft.borrow_mut();
+            draft.settings.auto_resort = candidate.auto_resort;
+            draft.settings.auto_schedule_enabled = candidate.auto_schedule_enabled;
+            drop(draft);
+            (self.saved_settings)(window, &previous, &candidate);
+        }
+        Ok(())
+    }
+
     fn edit_root(&self, window: &AppWindow, index: i32, edit: impl FnOnce(&mut RepoRootSetting)) {
+        self.read_fields(window);
         let mut draft = self.draft.borrow_mut();
-        if let Some(root) = usize::try_from(index)
-            .ok()
-            .and_then(|i| draft.settings.repo_roots.get_mut(i))
-        {
-            edit(root);
+        if let Ok(index) = usize::try_from(index) {
+            let selected = draft.settings.auto_source_root.is_some()
+                && draft.settings.auto_source_index() == Some(index);
+            if let Some(root) = draft.settings.repo_roots.get_mut(index) {
+                edit(root);
+                if selected {
+                    draft.settings.auto_source_root = Some(root.label.clone());
+                }
+            }
         }
         drop(draft);
         clear_status(window);
         self.render(window);
     }
+}
+
+#[derive(Clone, Copy)]
+enum AutoToggle {
+    Resort,
+    Schedule,
 }
 
 fn error_text<T, E: ToString>(result: &Result<T, E>) -> String {
@@ -348,6 +412,26 @@ pub(crate) fn bind(
     on!(on_settings_page_opened, |editor, window| {
         editor.restore(&window);
     });
+    let toggle = |field| {
+        let editor = editor.clone();
+        let weak = window.as_weak();
+        move |enabled| {
+            if let Some(window) = weak.upgrade() {
+                if let Err(error) = editor.save_automation_toggle(&window, field, enabled) {
+                    show_notice(
+                        &window,
+                        Notice::danger(format!("Otomatik sıralama ayarı kaydedilemedi. {error}")),
+                    );
+                }
+                let saved = editor.saved.borrow();
+                window.set_auto_resort(saved.auto_resort);
+                window.set_auto_schedule(saved.auto_schedule_enabled);
+            }
+        }
+    };
+    window.on_auto_resort_toggled(toggle(AutoToggle::Resort));
+    window.on_auto_schedule_toggled(toggle(AutoToggle::Schedule));
+
     on!(on_template_edited, |editor, window| {
         editor.read_fields(&window);
         clear_status(&window);
@@ -376,10 +460,14 @@ pub(crate) fn bind(
         });
     });
     on!(on_remove_repo_root, |editor, window, index| {
+        editor.read_fields(&window);
         let mut draft = editor.draft.borrow_mut();
         if let Ok(index) = usize::try_from(index)
             && index < draft.settings.repo_roots.len()
         {
+            if draft.settings.auto_source_index() == Some(index) {
+                draft.settings.auto_source_root = None;
+            }
             draft.settings.repo_roots.remove(index);
             editor.rows.remove(index);
         }

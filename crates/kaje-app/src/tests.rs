@@ -1,4 +1,12 @@
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::Duration,
+};
 
 use chrono::{NaiveDate, NaiveDateTime};
 use kaje_core::schedule::Clock;
@@ -208,7 +216,11 @@ fn bolmeden_sonra_oneri_dogru_blogu_gosterir() {
 
 pub(crate) type UiEvents = std::sync::mpsc::Receiver<Box<dyn FnOnce() + Send>>;
 
-struct Headless(std::sync::mpsc::Sender<Box<dyn FnOnce() + Send>>);
+#[derive(Clone)]
+struct Headless {
+    events: std::sync::mpsc::Sender<Box<dyn FnOnce() + Send>>,
+    elapsed: Arc<AtomicU64>,
+}
 
 impl slint::platform::Platform for Headless {
     fn create_window_adapter(
@@ -218,8 +230,12 @@ impl slint::platform::Platform for Headless {
         Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
     }
 
+    fn duration_since_start(&self) -> Duration {
+        Duration::from_millis(self.elapsed.load(Ordering::Relaxed))
+    }
+
     fn new_event_loop_proxy(&self) -> Option<Box<dyn slint::platform::EventLoopProxy>> {
-        Some(Box::new(Self(self.0.clone())))
+        Some(Box::new(self.clone()))
     }
 }
 
@@ -232,7 +248,7 @@ impl slint::platform::EventLoopProxy for Headless {
         &self,
         event: Box<dyn FnOnce() + Send>,
     ) -> Result<(), slint::EventLoopError> {
-        self.0
+        self.events
             .send(event)
             .map_err(|_| slint::EventLoopError::EventLoopTerminated)
     }
@@ -253,7 +269,12 @@ fn slint_siralama_ve_depo_geri_cagri_akislari() {
 
     let (dir, state, news, ranking) = fixture("13 SIRALAMA.docx");
     let (event_sender, events) = std::sync::mpsc::channel();
-    slint::platform::set_platform(Box::new(Headless(event_sender))).unwrap();
+    let elapsed = Arc::new(AtomicU64::new(0));
+    slint::platform::set_platform(Box::new(Headless {
+        events: event_sender,
+        elapsed: elapsed.clone(),
+    }))
+    .unwrap();
     let window = crate::AppWindow::new().unwrap();
     let _clock = crate::actions::bind_session(&window, || (state, None), at_load).unwrap();
     window.show().unwrap();
@@ -359,6 +380,7 @@ fn slint_siralama_ve_depo_geri_cagri_akislari() {
         &window, &events,
     );
     slint_settings_and_plan_refresh_live_workers(&events);
+    slint_automation_waits_then_replaces_files_and_writes_xml_once(&events, &elapsed);
 }
 
 #[test]
@@ -524,11 +546,13 @@ fn slint_settings_and_plan_refresh_live_workers(events: &UiEvents) {
     window.set_folder_template("..".into());
     window.set_xml_output_path("göreli.xml".into());
     window.set_rescan_minutes("1441".into());
+    window.set_auto_lead_minutes("121".into());
     window.invoke_template_edited();
     assert!(window.get_settings_dirty());
     assert!(!window.get_template_error().is_empty());
     assert!(!window.get_xml_output_error().is_empty());
     assert!(!window.get_rescan_error().is_empty());
+    assert!(!window.get_auto_lead_error().is_empty());
     window.invoke_save_settings();
     assert!(window.get_settings_status_danger());
     assert_eq!(store.load_settings().value, initial);
@@ -554,6 +578,8 @@ fn slint_settings_and_plan_refresh_live_workers(events: &UiEvents) {
     window.set_xml_type("İ ı I i Ş Ğ Ü Ö Ç".into());
     window.set_tag_uppercase(true);
     window.set_rescan_minutes("7".into());
+    window.set_auto_lead_minutes("0".into());
+    window.set_auto_root_index(0);
     window.set_theme_index(2);
     window.invoke_template_edited();
     assert!(window.get_settings_template_preview().ends_with("KJ"));
@@ -591,6 +617,20 @@ fn slint_settings_and_plan_refresh_live_workers(events: &UiEvents) {
     assert!(xml.contains("<NEWS>\n<NO>"));
     assert!(store.load_settings().value.month_names);
     assert_eq!(store.load_settings().value.theme, ThemeSetting::Dark);
+    assert_eq!(store.load_settings().value.auto_lead_minutes, 0);
+    assert_eq!(
+        store.load_settings().value.auto_source_root.as_deref(),
+        Some("Yeni Depo")
+    );
+    window.invoke_auto_resort_toggled(true);
+    assert!(window.get_auto_resort());
+    assert!(store.load_settings().value.auto_resort);
+    window.invoke_auto_schedule_toggled(true);
+    assert!(window.get_auto_schedule());
+    assert!(store.load_settings().value.auto_schedule_enabled);
+    window.invoke_auto_schedule_toggled(false);
+    window.invoke_auto_resort_toggled(false);
+    wait_for_view(events, || !window.get_busy());
 
     slint::platform::update_timers_and_animations();
     assert!(window.get_dark());
@@ -716,4 +756,284 @@ fn capture_settings_window(window: &crate::AppWindow, path: &std::path::Path) {
         *pixel = image::Rgb([source.r, source.g, source.b]);
     }
     image.save(path).unwrap();
+}
+
+#[test]
+fn resort_preserves_manual_kj_and_confirmed_splits_and_keeps_output_on_bad_docx() {
+    let (dir, mut state, news, ranking) = fixture("13 SIRALAMA.docx");
+    state
+        .change(Change::Load(LoadKind::Dropped, vec![news.clone(), ranking]))
+        .unwrap();
+    state
+        .change(Change::Manual(
+            0,
+            vec![("İzmir ışık".into(), "Şğüöç haber".into())],
+        ))
+        .unwrap();
+    let japan = state
+        .session
+        .mix_findings()
+        .iter()
+        .position(|view| view.finding.new_headline.contains("JAPONYA"))
+        .unwrap();
+    state
+        .change(Change::Split(japan, crate::state::Split::Apply))
+        .unwrap();
+    let before = state.session.xml_text();
+    let output = dir.path().join("çıktı.xml");
+
+    let unchanged = state.change(Change::Resort).unwrap();
+    assert!(unchanged.toast.unwrap().contains("0 satır"));
+    assert_eq!(state.session.xml_text(), before);
+    assert!(
+        state
+            .session
+            .mix_findings()
+            .iter()
+            .any(|view| view.status == kaje_core::session::MixStatus::Applied)
+    );
+    assert_eq!(state.session.manual_pairs(0).unwrap().len(), 1);
+
+    fs::write(&news, b"half-written").unwrap();
+    let failed = state.change(Change::Resort).unwrap();
+    assert!(!failed.changed);
+    assert_eq!(state.session.xml_text(), before);
+    assert_eq!(fs::read_to_string(output).unwrap(), before);
+    assert!(
+        state
+            .notices
+            .iter()
+            .any(|notice| notice.kind == "warning" && notice.text.contains("okunamadı"))
+    );
+}
+
+fn slint_automation_waits_then_replaces_files_and_writes_xml_once(
+    events: &UiEvents,
+    elapsed: &AtomicU64,
+) {
+    use std::rc::Rc;
+
+    use kaje_core::{
+        repo::{FolderKind, FolderTemplate, MonthFormat, render},
+        schedule::{ScheduleConfig, automation::due_slot},
+    };
+    use kaje_platform::{ConfigStore, RepoRootSetting};
+    use slint::{ComponentHandle, DataTransfer, PhysicalSize};
+
+    let (dir, _, news, manual_ranking) = fixture("16 SIRALAMA.docx");
+    let now = at_load().date().and_hms_opt(12, 45, 0).unwrap();
+    let root = dir.path().join("Ortak Alan");
+    let output = dir.path().join("otomatik.xml");
+    let settings = Settings {
+        auto_schedule_enabled: true,
+        auto_source_root: Some("Ortak Alan".into()),
+        output_path: Some(output.clone()),
+        repo_roots: vec![RepoRootSetting {
+            label: "Ortak Alan".into(),
+            path: root.clone(),
+        }],
+        ..Settings::default()
+    };
+    let plan = ScheduleConfig::default();
+    let slot = due_slot(&plan, now, settings.auto_lead_minutes).unwrap();
+    let template = FolderTemplate::new(&settings.folder_template, MonthFormat::Number).unwrap();
+    let folder = root.join(render(
+        &template,
+        slot.date,
+        &slot.bulletin.name,
+        FolderKind::News,
+    ));
+    fs::create_dir_all(&folder).unwrap();
+    fs::copy(&news, folder.join("04 ŞUBAT DSF.docx")).unwrap();
+    let dir_settings = settings.clone();
+    let window = crate::AppWindow::new().unwrap();
+    let binding = Rc::new(
+        crate::actions::bind_session(
+            &window,
+            move || (State::new(dir_settings, Box::new(FixedClock(now))), None),
+            move || now,
+        )
+        .unwrap(),
+    );
+    let store = Rc::new(ConfigStore::at(dir.path().join("config")));
+    store.save_settings(&settings).unwrap();
+    let schedule = binding.clone();
+    crate::settings::bind(
+        &window,
+        Some(store),
+        settings,
+        None,
+        move || schedule.schedule(),
+        {
+            let binding = binding.clone();
+            move |window, _, new| binding.reload_settings(window, new.clone())
+        },
+    );
+
+    window.show().unwrap();
+    window.window().set_size(PhysicalSize::new(1440, 900));
+    let mut transfer = DataTransfer::default();
+    transfer.set_file_paths(vec![news, manual_ranking.clone()]);
+    window.invoke_files_dropped("ranking".into(), transfer);
+    wait_for_view(events, || !window.get_busy());
+    assert!(
+        window
+            .get_xml_text()
+            .contains("<bulletin>16:00:00</bulletin>")
+    );
+
+    window.invoke_resort_now();
+    wait_for_view(events, || !window.get_busy());
+    assert!(window.get_ranking_toast().contains("0 satır değişti"));
+    let advance = |millis| {
+        elapsed.fetch_add(millis, Ordering::Relaxed);
+        slint::platform::update_timers_and_animations();
+    };
+    advance(3_999);
+    assert!(!window.get_ranking_toast().is_empty());
+    advance(1);
+    assert!(window.get_ranking_toast().is_empty());
+
+    advance(26_000);
+    wait_for_view(events, || {
+        window
+            .get_auto_schedule_status()
+            .contains("sıralama dosyası bekleniyor")
+    });
+    let scheduled_file = folder.join("SIRALAMA.docx");
+    fs::copy(&manual_ranking, &scheduled_file).unwrap();
+    advance(30_000);
+    wait_for_view(events, || window.get_ranking_toast().contains("yerine"));
+    assert_eq!(window.get_ranking_file_name(), "16 SIRALAMA.docx");
+    advance(4_000);
+    wait_for_view(events, || {
+        window
+            .get_auto_schedule_status()
+            .starts_with("Otomatik sıralandı")
+    });
+    assert_eq!(window.get_ranking_file_name(), "SIRALAMA.docx");
+    assert!(window.get_news_files().row_data(0).unwrap().dsf);
+    let xml = fs::read_to_string(&output).unwrap();
+    assert_eq!(xml, window.get_xml_text().as_str());
+    assert!(xml.contains("<bulletin>13:00:00</bulletin>"));
+
+    // The next schedule tick sees a completed slot even after a second candidate appears.
+    fs::copy(&manual_ranking, folder.join("13 SIRALAMA.docx")).unwrap();
+    advance(30_000);
+    assert!(!window.get_busy());
+    assert_eq!(fs::read_to_string(&output).unwrap(), xml);
+    assert!(window.get_ranking_toast().is_empty());
+    if let Some(path) = std::env::var_os("KAJE_030_CAPTURE_DIR") {
+        capture_settings_window(&window, &PathBuf::from(path).join("030-ranking.png"));
+    }
+    window.hide().unwrap();
+}
+
+#[test]
+fn auto_resort_retries_a_half_written_file_and_pending_xml() {
+    use kaje_core::docx_write::{ParagraphEdit, apply_text_edits};
+
+    let (dir, mut state, news, ranking) = fixture("13 SIRALAMA.docx");
+    let output = dir.path().join("çıktı.xml");
+    let settings = Settings {
+        output_path: Some(output.clone()),
+        auto_resort: true,
+        ..Settings::default()
+    };
+    state.change(Change::Settings(Box::new(settings))).unwrap();
+    state
+        .change(Change::Load(LoadKind::Dropped, vec![news, ranking.clone()]))
+        .unwrap();
+    let original_xml = state.session.xml_text();
+    let ranking_bytes = fs::read(&ranking).unwrap();
+    fs::write(&ranking, b"half").unwrap();
+    let broken = state.automation_snapshot().sources.stamps().unwrap();
+    assert!(
+        state
+            .change(Change::AutoResort(broken.clone()))
+            .unwrap()
+            .log
+            .is_some()
+    );
+    let retry = state.change(Change::AutoResort(broken)).unwrap();
+    assert!(retry.log.is_none() && retry.toast.is_none() && !retry.changed);
+    assert_eq!(fs::read_to_string(&output).unwrap(), original_xml);
+
+    let updated_ranking = apply_text_edits(
+        &ranking_bytes,
+        &[ParagraphEdit {
+            index: 0,
+            new_text: "İzmir ışık ŞĞÜÖÇ".into(),
+        }],
+    )
+    .unwrap();
+    fs::write(&ranking, &updated_ranking).unwrap();
+    fs::remove_file(&output).unwrap();
+    fs::create_dir(&output).unwrap();
+    let stamps = state.automation_snapshot().sources.stamps().unwrap();
+    let updated = state.change(Change::AutoResort(stamps)).unwrap();
+    assert!(
+        updated
+            .toast
+            .unwrap()
+            .contains("13 SIRALAMA.docx değişti, 1 satır değişti")
+    );
+    assert!(state.automation_snapshot().retry_xml);
+
+    fs::remove_dir(&output).unwrap();
+    state.change(Change::RetryAutoXml).unwrap();
+    assert_eq!(
+        fs::read_to_string(&output).unwrap(),
+        state.session.xml_text()
+    );
+    assert_ne!(state.session.xml_text(), original_xml);
+    assert!(!state.automation_snapshot().retry_xml);
+}
+
+#[test]
+fn scheduling_the_already_loaded_files_keeps_manual_kj_and_starts_watching() {
+    use kaje_core::schedule::{
+        ScheduleConfig,
+        automation::{AutoFiles, due_slot},
+    };
+
+    let (dir, mut state, news, ranking) = fixture("13 SIRALAMA.docx");
+    let settings = Settings {
+        output_path: Some(dir.path().join("çıktı.xml")),
+        auto_schedule_enabled: true,
+        auto_lead_minutes: 30,
+        ..Settings::default()
+    };
+    state.change(Change::Settings(Box::new(settings))).unwrap();
+    state
+        .change(Change::Load(
+            LoadKind::Dropped,
+            vec![news.clone(), ranking.clone()],
+        ))
+        .unwrap();
+    state
+        .change(Change::Manual(0, vec![("İzmir".into(), "Gündem".into())]))
+        .unwrap();
+    let slot = due_slot(&ScheduleConfig::default(), at_load(), 30).unwrap();
+    let scheduled = || {
+        Change::Scheduled(
+            slot.clone(),
+            AutoFiles {
+                ranking: Some(ranking.clone()),
+                news: vec![news.clone()],
+                warnings: Vec::new(),
+            },
+            false,
+        )
+    };
+    let loaded = state.change(scheduled()).unwrap();
+    assert!(
+        loaded
+            .auto_status
+            .unwrap()
+            .starts_with("Otomatik sıralandı")
+    );
+    assert!(state.session.manual_pairs(0).is_some());
+    assert!(state.automation_snapshot().watches(at_load()));
+    assert!(!state.change(scheduled()).unwrap().changed);
 }

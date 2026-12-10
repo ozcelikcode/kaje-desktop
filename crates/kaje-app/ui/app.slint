@@ -87,6 +87,10 @@ export component AppWindow inherits Window {
     in property <[bool]> blocks-with-mix: [];
     in property <int> mix-suggestion-count: -1;
     in property <bool> busy: false;
+    in-out property <bool> auto-resort: false;
+    in-out property <bool> auto-schedule: false;
+    in property <string> auto-schedule-status: "";
+    in property <string> ranking-toast: "";
     in-out property <bool> copied-feedback: false;
 
     // Sıralama yan panel / filtre / manuel KJ durumları
@@ -112,6 +116,9 @@ export component AppWindow inherits Window {
     in-out property <string> manual-error: "";
 
     // Sıralama geri çağrıları
+    callback resort-now();
+    callback auto-resort-toggled(bool);
+    callback auto-schedule-toggled(bool);
     callback add-news-files();
     callback remove-news(int);
     callback add-ranking-file();
@@ -292,6 +299,10 @@ export component AppWindow inherits Window {
     in-out property <int> theme-index: 0;
     in-out property <string> rescan-minutes: "";
     in property <string> rescan-error: "";
+    in-out property <string> auto-lead-minutes: "15";
+    in property <string> auto-lead-error: "";
+    in property <[string]> auto-root-choices: [];
+    in-out property <int> auto-root-index: -1;
     in property <bool> settings-dirty: false;
     in property <string> settings-status-text: "";
     in property <bool> settings-status-danger: false;

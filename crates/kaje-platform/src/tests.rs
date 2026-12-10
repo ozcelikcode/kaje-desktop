@@ -1,4 +1,7 @@
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use kaje_core::schedule::{PlanError, ScheduleConfig, to_toml};
 
@@ -346,4 +349,40 @@ fn config_cache_path_is_absolute_and_platform_specific() {
     } else {
         assert!(cache.ends_with(Path::new("Library").join("Caches").join("KajeDesktop")));
     }
+}
+
+#[test]
+fn automation_settings_round_trip_with_old_defaults_and_selected_root() {
+    use crate::settings::RepoRootSetting;
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("settings.toml");
+    fs::write(&path, "type = 'NEWS'\n").unwrap();
+    let mut settings = Settings::load(&path).unwrap();
+    assert!(!settings.auto_resort);
+    assert!(!settings.auto_schedule_enabled);
+    assert_eq!(settings.auto_lead_minutes, 15);
+    assert!(settings.auto_source().is_none());
+    settings.repo_roots.push(RepoRootSetting {
+        label: "Ortak ŞĞÜÖÇ".into(),
+        path: PathBuf::from(r"\\server\news"),
+    });
+    assert_eq!(settings.auto_source().unwrap().label, "Ortak ŞĞÜÖÇ");
+    settings.auto_resort = true;
+    settings.auto_schedule_enabled = true;
+    settings.auto_lead_minutes = 120;
+    settings.auto_source_root = Some(settings.repo_roots[0].label.clone());
+    settings.save(&path).unwrap();
+    assert_eq!(Settings::load(&path).unwrap(), settings);
+    settings.auto_lead_minutes = 121;
+    assert!(matches!(
+        settings.save(&path),
+        Err(SettingsError::AutoLeadMinutes)
+    ));
+    settings.auto_lead_minutes = 0;
+    settings.auto_source_root = Some("Yok".into());
+    assert!(matches!(
+        settings.save(&path),
+        Err(SettingsError::AutoSourceRoot)
+    ));
 }

@@ -46,6 +46,8 @@ pub struct SessionSettings {
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum SessionError {
+    #[error("Yeniden okunan belgeler yüklü dosyalarla uyuşmuyor")]
+    ReloadSources,
     #[error("Önce sıralama dosyası yüklenmeli")]
     NoRanking,
     #[error("{index}. haber dosyası yok (toplam {count})")]
@@ -256,6 +258,7 @@ struct RankingFile {
     document: Document,
     loaded_at: NaiveDateTime,
     check: RankingCheck,
+    automation_slot: Option<BulletinSlot>,
 }
 
 pub struct RankingSession {
@@ -317,7 +320,22 @@ impl RankingSession {
     pub fn set_settings(&mut self, settings: SessionSettings) {
         self.settings = settings;
         if let Some(ranking) = &mut self.ranking {
-            ranking.check = check_ranking(&ranking.name, ranking.loaded_at, &self.settings);
+            if let Some(slot) = &mut ranking.automation_slot {
+                let bulletins = day_bulletins(
+                    slot.date,
+                    &self.settings.schedule.week,
+                    &self.settings.schedule.exceptions,
+                );
+                if let Some(bulletin) = bulletins
+                    .into_iter()
+                    .find(|bulletin| bulletin.id == slot.bulletin.id)
+                {
+                    slot.bulletin = bulletin;
+                }
+                ranking.check = check_scheduled_ranking(&ranking.name, slot, &self.settings);
+            } else {
+                ranking.check = check_ranking(&ranking.name, ranking.loaded_at, &self.settings);
+            }
         }
         self.recompute();
     }
@@ -394,11 +412,156 @@ impl RankingSession {
             document,
             loaded_at: now,
             check: check.clone(),
+            automation_slot: None,
         });
         self.manual.clear();
         self.picks.clear();
         self.recompute();
         check
+    }
+
+    /// Aynı kaynakların başarıyla yeniden okunan belgelerini tek işlemde uygular.
+    pub fn reload_documents(
+        &mut self,
+        news: Vec<Document>,
+        ranking: Option<Document>,
+    ) -> Result<usize, SessionError> {
+        if news.len() != self.news.len() || ranking.is_some() != self.ranking.is_some() {
+            return Err(SessionError::ReloadSources);
+        }
+
+        let before = self.reload_rows();
+        let mut decisions = BTreeMap::new();
+        if !self.mix_decisions.is_empty() {
+            for (key, finding, _) in &self.mix {
+                decisions
+                    .entry(mix_reload_key(key, finding))
+                    .and_modify(|unique| *unique = None)
+                    .or_insert_with(|| self.mix_decisions.get(key).copied());
+            }
+            decisions.retain(|_, decision| decision.is_some());
+        }
+
+        for ((_, previous), document) in self.news.iter_mut().zip(news) {
+            *previous = document;
+        }
+        if let (Some(file), Some(document)) = (&mut self.ranking, ranking) {
+            let (_, headers) = ranking_rows(&document);
+            let keys: BTreeSet<_> = headers
+                .iter()
+                .enumerate()
+                .filter(|(row, header)| {
+                    !normalize_headline_key(header).is_empty()
+                        || before.get(*row).is_some_and(|old| &old.header == *header)
+                })
+                .map(|(row, header)| manual_key(header, row))
+                .collect();
+            self.manual.retain(|key, _| keys.contains(key));
+            file.document = document;
+        }
+        self.picks.clear();
+        self.mix_decisions.clear();
+        self.recompute();
+
+        // Paragraf eklenince bulgu indeksi kayabilir. Yalnız tekil başlık çiftlerini eşleştir.
+        if !decisions.is_empty() {
+            let mut new_keys = BTreeMap::new();
+            for (key, finding, _) in &self.mix {
+                new_keys
+                    .entry(mix_reload_key(key, finding))
+                    .and_modify(|unique| *unique = None)
+                    .or_insert_with(|| Some(key.clone()));
+            }
+            self.mix_decisions.extend(
+                decisions
+                    .into_iter()
+                    .filter_map(|(key, decision)| Some((new_keys.remove(&key)??, decision?))),
+            );
+            if !self.mix_decisions.is_empty() {
+                self.recompute();
+            }
+        }
+
+        let after = self.reload_rows();
+        Ok(before.len().abs_diff(after.len())
+            + before
+                .iter()
+                .zip(&after)
+                .filter(|(old, new)| old != new)
+                .count())
+    }
+
+    /// Ortak alan klasörünün bülteni, dosya adı tanınmasa da otomatik XML'e yazılır.
+    pub fn load_scheduled_documents(
+        &mut self,
+        news: Vec<(String, Document)>,
+        ranking: (String, Document),
+        slot: BulletinSlot,
+    ) {
+        let now = self.clock.now();
+        let today = now.date();
+        self.news_ids.clear();
+        self.news_warnings.clear();
+        for (name, _) in &news {
+            let date = recognize_date(name, FileKind::News, today);
+            self.news_warnings.push(check_news_file(&date, today));
+            self.news_ids.push(NewsId(self.next_news_id));
+            self.next_news_id += 1;
+        }
+        self.news = news;
+        let (name, document) = ranking;
+        let check = check_scheduled_ranking(&name, &slot, &self.settings);
+        self.ranking = Some(RankingFile {
+            name,
+            document,
+            loaded_at: now,
+            check,
+            automation_slot: Some(slot),
+        });
+        self.manual.clear();
+        self.picks.clear();
+        self.mix_decisions.clear();
+        self.recompute();
+    }
+
+    /// Aynı sıralama dosyası otomasyonun seçtiği kaynaksa KJ kararları kalır.
+    pub fn use_scheduled_slot(&mut self, slot: BulletinSlot) -> Result<(), SessionError> {
+        let ranking = self.ranking.as_mut().ok_or(SessionError::NoRanking)?;
+        ranking.check = check_scheduled_ranking(&ranking.name, &slot, &self.settings);
+        ranking.automation_slot = Some(slot);
+        (self.output.xml.header, self.no_slot) = xml_header(&self.settings, self.ranking.as_ref());
+        Ok(())
+    }
+
+    fn reload_rows(&self) -> Vec<ReloadRow> {
+        self.output
+            .rows
+            .iter()
+            .zip(&self.output.xml.rows)
+            .enumerate()
+            .map(|(index, (row, output))| {
+                let matched = row.matched.as_ref().and_then(|matched| {
+                    let index = matched.item_index;
+                    let layout = self.output.extract.layouts.get(index)?;
+                    let block = self.output.extract.blocks.get(index)?;
+                    Some((
+                        *self.news_ids.get(layout.doc_index)?,
+                        block.headline.clone(),
+                    ))
+                });
+                ReloadRow {
+                    header: row.header.clone(),
+                    order: row.order.clone(),
+                    quality: if self.picks.contains_key(&index) {
+                        MatchQuality::Manual
+                    } else {
+                        row.quality
+                    },
+                    matched,
+                    output: output.clone(),
+                }
+            })
+            .collect()
     }
 
     pub fn ranking_name(&self) -> Option<&str> {
@@ -817,6 +980,23 @@ impl RankingSession {
     }
 }
 
+#[derive(PartialEq)]
+struct ReloadRow {
+    header: String,
+    order: String,
+    quality: MatchQuality,
+    matched: Option<(NewsId, String)>,
+    output: RowOutput,
+}
+
+fn mix_reload_key(key: &MixKey, finding: &MixFinding) -> (NewsId, String, String) {
+    (
+        key.news,
+        normalize_headline_key(&finding.headline),
+        normalize_headline_key(&finding.new_headline),
+    )
+}
+
 fn manual_key(header: &str, row: usize) -> ManualKey {
     let key = normalize_headline_key(header);
     if key.is_empty() {
@@ -833,6 +1013,16 @@ fn check_ranking(name: &str, now: NaiveDateTime, settings: &SessionSettings) -> 
     let bulletin = recognize_bulletin(name, &bulletins);
     let date = recognize_date(name, FileKind::Ranking, today);
     check_ranking_file(&bulletin, &date, now, &schedule.week, &schedule.exceptions)
+}
+
+fn check_scheduled_ranking(
+    name: &str,
+    slot: &BulletinSlot,
+    settings: &SessionSettings,
+) -> RankingCheck {
+    let mut check = check_ranking(name, slot.date.and_time(slot.bulletin.start), settings);
+    check.slot_for_xml = Some(slot.clone());
+    check
 }
 
 const NO_SLOT_TIME: &str = "00:00:00";

@@ -8,6 +8,7 @@
 use chrono::{NaiveDate, NaiveTime, Weekday};
 use serde::{Deserialize, Serialize};
 
+pub mod automation;
 pub mod filename;
 pub mod recognize;
 

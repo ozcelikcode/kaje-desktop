@@ -132,6 +132,7 @@ impl View {
                     name: name.into(),
                     detail: detail.into(),
                     warning: warning.into(),
+                    dsf: name.to_uppercase().contains("DSF"),
                 })
                 .collect(),
         )

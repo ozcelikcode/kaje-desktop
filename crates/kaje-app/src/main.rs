@@ -9,6 +9,7 @@ use slint::ComponentHandle;
 slint::include_modules!();
 
 mod actions;
+mod automation;
 mod ranking_view;
 mod repo;
 mod schedule_view;
@@ -95,10 +96,7 @@ fn bind_configuration_views(
             {
                 repo::reload_settings(&repository, window, new.clone());
             }
-            if old.output_path != new.output_path
-                || old.type_ != new.type_
-                || old.tag_case != new.tag_case
-            {
+            if old != new {
                 settings_ranking.reload_settings(window, new.clone());
             }
             if old.repo_roots != new.repo_roots

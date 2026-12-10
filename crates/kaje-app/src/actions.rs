@@ -24,6 +24,7 @@ use slint::{
 
 use crate::{
     AppWindow,
+    automation::{self, Snapshot},
     ranking_view::{Filter, View, banner, model, slint_index},
     state::{Change, ChangeOutcome, LoadKind, Notice, Split, State},
 };
@@ -35,6 +36,9 @@ struct UiState {
     rows: Vec<usize>,
     filtered_blocks: Option<Vec<usize>>,
     selected: Option<usize>,
+    automation: Option<Arc<Snapshot>>,
+    toast_revision: u64,
+    pending_result: ChangeOutcome,
 }
 
 type Ui = Arc<Mutex<UiState>>;
@@ -51,7 +55,7 @@ struct Job {
 }
 
 #[derive(Clone)]
-struct Actions {
+pub(crate) struct Actions {
     ui: Ui,
     worker: mpsc::Sender<Job>,
 }
@@ -66,6 +70,7 @@ struct ResultView {
     manual_error: Option<String>,
     notices: Vec<Notice>,
     outcome: ChangeOutcome,
+    automation: Arc<Snapshot>,
 }
 
 impl Actions {
@@ -110,7 +115,7 @@ impl Actions {
         Ok(Self { ui, worker })
     }
 
-    fn request(&self, window: &AppWindow, change: Option<Change>) {
+    pub(crate) fn request(&self, window: &AppWindow, change: Option<Change>) {
         if window.get_busy() {
             return;
         }
@@ -142,6 +147,19 @@ impl Actions {
         }
     }
 
+    pub(crate) fn automation_snapshot(&self) -> Option<(u64, Arc<Snapshot>)> {
+        let ui = ui_state(&self.ui);
+        Some((ui.revision, ui.automation.clone()?))
+    }
+
+    pub(crate) fn automation_is_current(&self, revision: u64) -> bool {
+        ui_state(&self.ui).revision == revision
+    }
+
+    pub(crate) fn toast(&self, window: &AppWindow, text: String) {
+        set_ranking_toast(window, &self.ui, text);
+    }
+
     fn selected(&self, index: i32) -> Option<usize> {
         model_index(&ui_state(&self.ui).rows, index)
     }
@@ -166,16 +184,25 @@ fn run_job(
     let mut manual_error = None;
     let mut outcome = ChangeOutcome::default();
     if let Some(change) = change {
+        let previous_save_error = state.save_error.as_ref().map(|notice| notice.text.clone());
         let manual = matches!(change, Change::Manual(..));
         match state.change(change) {
             Ok(result) => outcome = result,
             Err(error) if manual => manual_error = Some(error.to_string()),
             Err(error) => state.notices.push(Notice::danger(error)),
         }
-        for notice in state.notices.iter().chain(&state.save_error) {
+        if let Some(message) = outcome.log.take() {
+            log_failure(&message);
+        }
+        for notice in &state.notices {
             if notice.kind == "danger" {
                 log_failure(&notice.text);
             }
+        }
+        if let Some(error) = &state.save_error
+            && previous_save_error.as_ref() != Some(&error.text)
+        {
+            log_failure(&error.text);
         }
     }
 
@@ -206,14 +233,13 @@ fn run_job(
             .cloned()
             .collect(),
         outcome,
+        automation: Arc::new(state.automation_snapshot()),
     }
 }
 
 fn apply_view(window: &AppWindow, ui: &Ui, revision: u64, filter: Filter, result: ResultView) {
-    let mut ui = ui_state(ui);
-    if revision != ui.revision {
-        return;
-    }
+    let shared_ui = ui;
+    let mut ui = ui_state(shared_ui);
     let ResultView {
         view,
         saved_label,
@@ -224,12 +250,26 @@ fn apply_view(window: &AppWindow, ui: &Ui, revision: u64, filter: Filter, result
         manual_error,
         notices,
         outcome,
+        automation,
     } = result;
+    let current = revision == ui.revision;
+    let pending = &mut ui.pending_result;
+    pending.changed |= outcome.changed;
+    pending.replaced_ranking |= outcome.replaced_ranking;
+    pending.xml = outcome.xml.or(pending.xml.take());
+    pending.auto_status = outcome.auto_status.or(pending.auto_status.take());
+    pending.toast = outcome.toast.or(pending.toast.take());
+    if !current {
+        return;
+    }
+    let outcome = std::mem::take(pending);
+    let selected = (!outcome.replaced_ranking).then_some(selected).flatten();
     let refresh_rows = outcome.changed
         || ui.filter.rows != filter.rows
         || ui.filter.only_missing != filter.only_missing;
     let refresh_blocks = outcome.changed || ui.filter.blocks != filter.blocks;
     let refresh_selection = ui.selected != selected || outcome.changed;
+    ui.automation = Some(automation);
     ui.rows = view.rows.iter().map(|(index, _)| *index).collect();
     ui.filtered_blocks.clone_from(&view.filtered_blocks);
     ui.selected = selected;
@@ -287,7 +327,31 @@ fn apply_view(window: &AppWindow, ui: &Ui, revision: u64, filter: Filter, result
     window.set_banners(model(
         notices.iter().chain(&view.banners).map(banner).collect(),
     ));
+    if let Some(status) = outcome.auto_status {
+        window.set_auto_schedule_status(status.into());
+    }
+    if let Some(toast) = outcome.toast {
+        set_ranking_toast(window, shared_ui, toast);
+    }
     window.set_busy(false);
+}
+
+fn set_ranking_toast(window: &AppWindow, ui: &Ui, text: String) {
+    let revision = {
+        let mut state = ui_state(ui);
+        state.toast_revision = state.toast_revision.wrapping_add(1);
+        state.toast_revision
+    };
+    window.set_ranking_toast(text.into());
+    let weak = window.as_weak();
+    let ui = ui.clone();
+    Timer::single_shot(Duration::from_secs(4), move || {
+        if let Some(window) = weak.upgrade()
+            && ui_state(&ui).toast_revision == revision
+        {
+            window.set_ranking_toast(SharedString::default());
+        }
+    });
 }
 
 fn set_manual(window: &AppWindow, pairs: &[(String, String)]) {
@@ -318,6 +382,7 @@ pub(crate) struct Binding {
     schedule: Rc<RefCell<ScheduleConfig>>,
     now: Rc<dyn Fn() -> NaiveDateTime>,
     _clock: Timer,
+    _automation: automation::Timers,
 }
 
 impl Binding {
@@ -400,15 +465,25 @@ fn bind_with_schedule(
             update_clock(&window, clock_now(), &clock_schedule.borrow());
         }
     });
+    let automation = automation::bind(window, actions.clone(), now.clone())?;
     Ok(Binding {
         actions,
         schedule,
         now,
         _clock: clock,
+        _automation: automation,
     })
 }
 
 fn bind_loading(window: &AppWindow, actions: &Actions) {
+    let weak = window.as_weak();
+    let sender = actions.clone();
+    window.on_resort_now(move || {
+        if let Some(window) = weak.upgrade() {
+            sender.request(&window, Some(Change::Resort));
+        }
+    });
+
     let weak = window.as_weak();
     let sender = actions.clone();
     window.on_add_news_files(move || {
@@ -728,7 +803,7 @@ fn update_clock(window: &AppWindow, now: NaiveDateTime, schedule: &ScheduleConfi
     );
 }
 
-fn show_notice(window: &AppWindow, notice: Notice) {
+pub(crate) fn show_notice(window: &AppWindow, notice: Notice) {
     log_failure(&notice.text);
     let banner = banner(&notice);
     let mut banners: Vec<_> = window.get_banners().iter().collect();
