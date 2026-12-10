@@ -8,6 +8,8 @@ export component ListRow inherits Rectangle {
     in property <string> status: "neutral";
     in property <bool> interactive: true;
     in property <bool> show-divider: true;
+    in property <bool> compact: false;
+    in property <string> accessible-name: "";
     callback clicked;
     callback double-clicked;
 
@@ -20,9 +22,9 @@ export component ListRow inherits Rectangle {
     background: root.selected
         ? Theme.accent-soft
         : (root.status == "danger"
-            ? Theme.danger-soft
+            ? Theme.danger-row-tint
             : (root.status == "warning"
-                ? Theme.warning-soft
+                ? Theme.warning-row-tint
                 : (root.status == "accent"
                     ? Theme.accent-soft
                     : (root.hovered ? Theme.surface-hover : transparent))));
@@ -32,6 +34,7 @@ export component ListRow inherits Rectangle {
     }
 
     accessible-role: list-item;
+    accessible-label: root.accessible-name;
     accessible-action-default => {
         if (root.interactive) {
             root.clicked();
@@ -96,8 +99,8 @@ export component ListRow inherits Rectangle {
     HorizontalLayout {
         padding-left: Theme.space-12;
         padding-right: Theme.space-12;
-        padding-top: Theme.space-8;
-        padding-bottom: Theme.space-8;
+        padding-top: root.compact ? Theme.space-4 : Theme.space-8;
+        padding-bottom: root.compact ? Theme.space-4 : Theme.space-8;
         spacing: Theme.space-8;
 
         @children

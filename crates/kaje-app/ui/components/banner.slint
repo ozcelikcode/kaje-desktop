@@ -74,7 +74,7 @@ export component Banner inherits Rectangle {
                 text: root.message;
                 color: Theme.text;
                 font-size: Theme.font-body;
-                font-weight: Theme.weight-medium;
+                font-weight: Theme.weight-regular;
                 wrap: word-wrap;
             }
 
@@ -102,6 +102,7 @@ export component Banner inherits Rectangle {
             Button {
                 icon: "x";
                 variant: "ghost";
+                accessible-name: "Kapat";
                 clicked => {
                     root.dismissed();
                 }

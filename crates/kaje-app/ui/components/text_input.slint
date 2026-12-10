@@ -15,6 +15,7 @@ export component TextInput inherits VerticalLayout {
     in property <bool> enabled: true;
     in property <bool> read-only: false;
     in property <bool> monospace: false;
+    in property <bool> compact: false;
     in property <bool> force-focus: false;
     out property <bool> has-focus: field.has-focus;
     callback edited(string);
@@ -31,13 +32,13 @@ export component TextInput inherits VerticalLayout {
         text: root.label;
         color: Theme.text;
         font-size: Theme.font-body;
-        font-weight: Theme.weight-medium;
+        font-weight: Theme.weight-regular;
         overflow: elide;
     }
 
     box := Rectangle {
         min-width: 0px;
-        min-height: Theme.control-height;
+        min-height: root.compact ? Theme.space-32 : Theme.control-height;
         border-radius: Theme.radius;
         background: root.enabled ? Theme.bg : Theme.surface;
         border-width: (field.has-focus || root.force-focus) ? Theme.focus-ring : Theme.border-width;

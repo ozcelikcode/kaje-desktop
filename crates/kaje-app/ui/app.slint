@@ -96,7 +96,10 @@ export component AppWindow inherits Window {
     in property <string> ranking-toast: "";
     in-out property <bool> copied-feedback: false;
 
-    // Sıralama yan panel / filtre / manuel KJ durumları
+    // Sıralama yan panel / filtre / menü / uyarı / manuel KJ durumları
+    in-out property <bool> warnings-open: false;
+    in-out property <bool> auto-menu-open: false;
+    in-out property <bool> more-menu-open: false;
     in-out property <bool> side-panel-open: false;
     in-out property <bool> all-blocks-open: false;
     in-out property <int> selected-suggestion: -1;
@@ -479,6 +482,18 @@ export component AppWindow inherits Window {
                     return accept;
                 }
                 if (event.text == Key.Escape) {
+                    if (root.auto-menu-open) {
+                        root.auto-menu-open = false;
+                        return accept;
+                    }
+                    if (root.more-menu-open) {
+                        root.more-menu-open = false;
+                        return accept;
+                    }
+                    if (root.warnings-open) {
+                        root.warnings-open = false;
+                        return accept;
+                    }
                     if (root.all-blocks-open) {
                         root.all-blocks-open = false;
                         return accept;
@@ -603,6 +618,9 @@ export component AppWindow inherits Window {
                     auto-schedule <=> root.auto-schedule;
                     auto-schedule-status: root.auto-schedule-status;
                     ranking-toast: root.ranking-toast;
+                    warnings-open <=> root.warnings-open;
+                    auto-menu-open <=> root.auto-menu-open;
+                    more-menu-open <=> root.more-menu-open;
                     side-panel-open <=> root.side-panel-open;
                     all-blocks-open <=> root.all-blocks-open;
                     selected-suggestion <=> root.selected-suggestion;

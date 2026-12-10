@@ -19,6 +19,7 @@ export component Badge inherits Rectangle {
 
     horizontal-stretch: 0;
     vertical-stretch: 0;
+    height: Theme.space-24;
     min-width: badge-content.preferred-width;
     border-radius: Theme.radius-sm;
     border-width: Theme.border-width;
@@ -40,8 +41,8 @@ export component Badge inherits Rectangle {
     badge-content := HorizontalLayout {
         padding-left: Theme.space-8;
         padding-right: Theme.space-8;
-        padding-top: Theme.space-4;
-        padding-bottom: Theme.space-4;
+        padding-top: 0px;
+        padding-bottom: 0px;
         spacing: Theme.space-4;
         alignment: center;
 
@@ -58,7 +59,7 @@ export component Badge inherits Rectangle {
             text: root.text;
             color: root.fg-color;
             font-size: Theme.font-caption;
-            font-weight: Theme.weight-medium;
+            font-weight: Theme.weight-regular;
             vertical-alignment: center;
         }
     }

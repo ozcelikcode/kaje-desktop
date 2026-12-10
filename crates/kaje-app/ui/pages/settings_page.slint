@@ -65,8 +65,9 @@ export component SettingsPage inherits Rectangle {
     VerticalLayout {
         spacing: 0px;
 
-        // ── Sayfa başlığı ve birincil eylem ──────────────────────────────
+        // ── Tek sayfa başlığı (52 px, tam genişlik — sol gezinmeyle kesintisiz çizgi) ─
         Rectangle {
+            height: Theme.header-height;
             background: Theme.bg;
 
             Rectangle {
@@ -78,95 +79,78 @@ export component SettingsPage inherits Rectangle {
             }
 
             HorizontalLayout {
-                alignment: center;
-                padding-left: Theme.space-24;
-                padding-right: Theme.space-24;
-                padding-top: Theme.space-16;
-                padding-bottom: Theme.space-16;
-
-                HorizontalLayout {
-                    width: min(root.width - Theme.space-48, Theme.form-max-width);
-                    spacing: Theme.space-12;
-
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        min-width: 0px;
-                        spacing: Theme.space-4;
+                padding-left: Theme.space-16;
+                padding-right: Theme.space-16;
+                spacing: Theme.space-12;
 
                         Text {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
                             text: "Ayarlar";
                             color: Theme.text;
                             font-size: Theme.font-title;
                             font-weight: Theme.weight-semibold;
-                        }
-
-                        Text {
-                            text: "Depo konumları, klasör düzeni, XML çıktısı, otomatik sıralama ve tarama tercihleri";
-                            color: Theme.text-muted;
-                            font-size: Theme.font-caption;
-                            wrap: word-wrap;
-                        }
-                    }
-
-                    if root.dirty : VerticalLayout {
-                        alignment: center;
-                        Badge {
-                            text: "Kaydedilmemiş değişiklikler";
-                            variant: "accent";
-                        }
-                    }
-
-                    if root.status-text != "" && (!root.dirty || root.status-danger) : HorizontalLayout {
-                        spacing: Theme.space-4;
-                        alignment: end;
-
-                        VerticalLayout {
-                            alignment: center;
-                            Icon {
-                                name: root.status-danger ? "danger" : "check";
-                                size: Theme.icon-sm;
-                                icon-color: root.status-danger ? Theme.danger : Theme.success;
-                            }
-                        }
-
-                        Text {
-                            text: root.status-text;
-                            color: root.status-danger ? Theme.danger : Theme.text-muted;
-                            wrap: word-wrap;
-                            font-size: Theme.font-caption;
                             vertical-alignment: center;
+                            overflow: elide;
                         }
-                    }
-
-                    HorizontalLayout {
-                        spacing: Theme.space-8;
-                        alignment: end;
 
                         if root.dirty : VerticalLayout {
                             alignment: center;
-                            Button {
-                                text: "Vazgeç";
-                                variant: "secondary";
-                                clicked => {
-                                    root.discard-settings();
-                                }
+                            Badge {
+                                text: "Kaydedilmemiş değişiklikler";
+                                variant: "accent";
                             }
                         }
 
-                        VerticalLayout {
-                            alignment: center;
-                            Button {
-                                text: "Kaydet";
-                                variant: root.dirty ? "primary" : "secondary";
-                                clicked => {
-                                    root.save-settings();
+                        if root.status-text != "" && (!root.dirty || root.status-danger) : HorizontalLayout {
+                            spacing: Theme.space-4;
+                            alignment: end;
+
+                            VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    name: root.status-danger ? "danger" : "check";
+                                    size: Theme.icon-sm;
+                                    icon-color: root.status-danger ? Theme.danger : Theme.success;
+                                }
+                            }
+
+                            Text {
+                                text: root.status-text;
+                                color: root.status-danger ? Theme.danger : Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: Theme.space-8;
+                            alignment: end;
+
+                            if root.dirty : VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    text: "Vazgeç";
+                                    variant: "secondary";
+                                    clicked => {
+                                        root.discard-settings();
+                                    }
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    text: "Kaydet";
+                                    variant: "primary";
+                                    clicked => {
+                                        root.save-settings();
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
 
         // ── Tek sütun kaydırılabilir ayar gövdesi (ortalanmış, en fazla form-max-width) ─
         settings-scroll := ScrollView {
@@ -183,12 +167,13 @@ export component SettingsPage inherits Rectangle {
                 alignment: center;
                 padding-left: Theme.space-24;
                 padding-right: Theme.space-24;
-                padding-top: Theme.space-16;
+                padding-top: Theme.space-24;
                 padding-bottom: Theme.space-32;
 
                 VerticalLayout {
                     width: min(settings-scroll.visible-width - Theme.space-48, Theme.form-max-width);
                     spacing: Theme.space-16;
+                    alignment: start;
 
                     // Bozuk yapılandırma yedeklendi uyarısı (modal değil, satır içi)
                     if root.config-warning != "" : Banner {
@@ -329,7 +314,6 @@ export component SettingsPage inherits Rectangle {
                                                 text: item.network ? "Ağ" : "Yerel";
                                                 color: Theme.text-muted;
                                                 font-size: Theme.font-caption;
-                                                font-weight: Theme.weight-semibold;
                                                 vertical-alignment: center;
                                             }
                                         }
@@ -457,8 +441,6 @@ export component SettingsPage inherits Rectangle {
                         if root.template-preview != "" : Rectangle {
                             background: Theme.surface;
                             border-radius: Theme.radius-sm;
-                            border-width: Theme.border-width;
-                            border-color: Theme.border;
 
                             HorizontalLayout {
                                 padding-left: Theme.space-12;
@@ -471,7 +453,6 @@ export component SettingsPage inherits Rectangle {
                                     text: "Örnek yol";
                                     color: Theme.text-muted;
                                     font-size: Theme.font-caption;
-                                    font-weight: Theme.weight-semibold;
                                     vertical-alignment: center;
                                 }
 
@@ -522,7 +503,6 @@ export component SettingsPage inherits Rectangle {
                                 text: "XML çıktı dosyası";
                                 color: Theme.text;
                                 font-size: Theme.font-body;
-                                font-weight: Theme.weight-medium;
                             }
 
                             HorizontalLayout {
@@ -568,7 +548,6 @@ export component SettingsPage inherits Rectangle {
                                     text: "XML type değeri";
                                     color: Theme.text;
                                     font-size: Theme.font-body;
-                                    font-weight: Theme.weight-medium;
                                 }
 
                                 HorizontalLayout {
@@ -596,7 +575,6 @@ export component SettingsPage inherits Rectangle {
                                     text: "XML etiket harf biçimi";
                                     color: Theme.text;
                                     font-size: Theme.font-body;
-                                    font-weight: Theme.weight-medium;
                                 }
 
                                 HorizontalLayout {
@@ -650,7 +628,6 @@ export component SettingsPage inherits Rectangle {
                                 text: "Başlangıçtan kaç dakika önce";
                                 color: Theme.text;
                                 font-size: Theme.font-body;
-                                font-weight: Theme.weight-medium;
                             }
 
                             HorizontalLayout {
@@ -687,7 +664,6 @@ export component SettingsPage inherits Rectangle {
                                 text: "Kaynak depo kökü";
                                 color: Theme.text;
                                 font-size: Theme.font-body;
-                                font-weight: Theme.weight-medium;
                             }
 
                             HorizontalLayout {
@@ -749,7 +725,6 @@ export component SettingsPage inherits Rectangle {
                                 text: "Tema";
                                 color: Theme.text;
                                 font-size: Theme.font-body;
-                                font-weight: Theme.weight-medium;
                             }
 
                             HorizontalLayout {
@@ -808,7 +783,6 @@ export component SettingsPage inherits Rectangle {
                                 text: "Yeniden tarama sıklığı (dakika)";
                                 color: Theme.text;
                                 font-size: Theme.font-body;
-                                font-weight: Theme.weight-medium;
                             }
 
                             HorizontalLayout {

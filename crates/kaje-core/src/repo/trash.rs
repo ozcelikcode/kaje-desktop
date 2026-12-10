@@ -416,6 +416,14 @@ fn claim(directory: &Path, payload: &Path, owned: &Path) -> Result<(), RepoError
                 took_over = true;
                 let _ = fs::remove_file(&claim_path);
             }
+            // macOS, eşzamanlı silinen bir klasörde EINVAL gibi beklenmedik hatalar verebilir;
+            // öğe artık yoksa işlem başkası tarafından bitirilmiştir.
+            Err(_)
+                if existing_metadata(directory)?.is_none()
+                    || existing_metadata(payload)?.is_none() =>
+            {
+                return Err(busy());
+            }
             Err(error) => return Err(RepoError::io("çöp kutusu öğesini ayırma", payload, error)),
         }
     }

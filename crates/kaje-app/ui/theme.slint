@@ -35,8 +35,10 @@ export global Theme {
     out property <color> success-border: root.success.with-alpha(root.dark ? 0.36 : 0.26);
     out property <color> warning-soft: root.warning.with-alpha(root.dark ? 0.15 : 0.10);
     out property <color> warning-border: root.warning.with-alpha(root.dark ? 0.38 : 0.28);
+    out property <color> warning-row-tint: root.warning.with-alpha(root.dark ? 0.07 : 0.035);
     out property <color> danger-soft: root.danger.with-alpha(root.dark ? 0.15 : 0.09);
     out property <color> danger-border: root.danger.with-alpha(root.dark ? 0.38 : 0.26);
+    out property <color> danger-row-tint: root.danger.with-alpha(root.dark ? 0.07 : 0.035);
 
     out property <color> scrim: root.dark ? root.bg.with-alpha(0.68) : root.text.with-alpha(0.36);
     out property <color> shadow-popup: root.dark ? root.bg.with-alpha(0.65) : root.text.with-alpha(0.14);
@@ -69,6 +71,7 @@ export global Theme {
     out property <length> focus-ring: 2px;
     out property <length> control-height: 36px;
     out property <length> row-height: 40px;
+    out property <length> column-header-height: 48px;
     out property <length> header-height: 52px;
     out property <length> icon-sm: 16px;
     out property <length> icon-md: 18px;
@@ -90,11 +93,11 @@ export global Theme {
     out property <length> nav-width: 204px;
     out property <length> nav-compact-width: 156px;
     out property <length> nav-indicator-width: 2px;
-    out property <length> col-files-min-width: 192px;
-    out property <length> col-files-width: 240px;
+    out property <length> col-files-min-width: 176px;
+    out property <length> col-files-width: 224px;
     out property <length> col-xml-min-width: 264px;
     out property <length> col-xml-width: 384px;
-    out property <length> col-num-width: 32px;
+    out property <length> col-num-width: 24px;
     out property <length> col-time-width: 84px;
     out property <length> col-type-width: 88px;
     out property <length> col-status-width: 208px;
@@ -108,6 +111,8 @@ export global Theme {
     out property <length> repo-preview-width: 440px;
     out property <length> repo-preview-max-width: 560px;
     out property <length> dialog-width: 460px;
+    out property <length> menu-width: 340px;
+    out property <length> overflow-menu-width: 224px;
     out property <length> form-max-width: 760px;
     out property <length> list-max-width: 1200px;
     out property <length> workspace-max-width: 1440px;

@@ -187,8 +187,8 @@ component SearchResultRow inherits Rectangle {
     }
 
     VerticalLayout {
-        padding-left: Theme.space-24;
-        padding-right: Theme.space-24;
+        padding-left: Theme.space-16;
+        padding-right: Theme.space-16;
         padding-top: Theme.space-12;
         padding-bottom: Theme.space-8;
         spacing: Theme.space-4;
@@ -287,7 +287,7 @@ component SearchResultRow inherits Rectangle {
 
                     btn-upper := Button {
                         text: "ÜST";
-                        variant: "ghost";
+                        variant: (root.selected && !root.item.has-lower) ? "primary" : "ghost";
                         accessible-name: "ÜST KJ kopyala";
                         clicked => {
                             root.select-row();
@@ -313,7 +313,7 @@ component SearchResultRow inherits Rectangle {
 
                     if root.item.has-lower : Button {
                         text: "İkisi";
-                        variant: "ghost";
+                        variant: root.selected ? "primary" : "ghost";
                         accessible-name: "ÜST ve ALT KJ kopyala";
                         changed is-hovered => {
                             root.both-hovered = self.is-hovered;
@@ -407,8 +407,8 @@ export component SearchPage inherits Rectangle {
     private property <bool> has-skipped: root.skipped-files.length > 0;
     private property <float> clamped-progress: clamp(root.index-progress, 0.0, 1.0);
     private property <int> progress-percent: round(root.clamped-progress * 100);
-    private property <length> content-w: min(root.width, Theme.list-max-width);
-    private property <bool> compact-width: root.content-w < Theme.list-max-width;
+    private property <length> workspace-w: min(root.width, Theme.workspace-max-width);
+    private property <length> content-w: min(root.workspace-w, Theme.list-max-width);
 
     background: Theme.bg;
 
@@ -461,9 +461,9 @@ export component SearchPage inherits Rectangle {
             height: parent.height;
             spacing: 0px;
 
-            // ── Üst başlık, indeks özeti ve arama kutusu ─────────────────
+            // ── Tek sayfa başlığı (52 px, tam genişlik — sol gezinmeyle kesintisiz çizgi) ─
             Rectangle {
-                vertical-stretch: 0;
+                height: Theme.header-height;
                 background: Theme.bg;
 
                 Rectangle {
@@ -475,303 +475,423 @@ export component SearchPage inherits Rectangle {
                 }
 
                 HorizontalLayout {
-                    alignment: center;
-                    padding-left: Theme.space-24;
-                    padding-right: Theme.space-24;
-                    padding-top: Theme.space-16;
-                    padding-bottom: Theme.space-16;
+                    padding-left: Theme.space-16;
+                    padding-right: Theme.space-16;
+                    spacing: Theme.space-12;
 
-                    VerticalLayout {
-                        width: max(root.content-w - Theme.space-48, Theme.space-48);
-                        spacing: Theme.space-12;
+                            Text {
+                                horizontal-stretch: 0;
+                                text: "KJ Arama";
+                                color: Theme.text;
+                                font-size: Theme.font-title;
+                                font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
+                            }
 
-                        // Başlık + sağ üst kaynak özeti, indeks özeti ve Yenile
-                        HorizontalLayout {
-                            spacing: Theme.space-16;
-                            alignment: space-between;
+                            if root.index-summary != "" : Text {
+                                horizontal-stretch: 0;
+                                text: root.index-summary;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
 
-                            VerticalLayout {
-                                alignment: center;
-                                spacing: Theme.space-4;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                background: transparent;
+                            }
 
-                                Text {
-                                    text: "KJ Arama";
-                                    color: Theme.text;
-                                    font-size: Theme.font-title;
-                                    font-weight: Theme.weight-semibold;
-                                    vertical-alignment: center;
-                                }
+                            if root.source-summary != "" : source-text := Text {
+                                horizontal-stretch: 1;
+                                min-width: 0px;
+                                text: root.source-summary;
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                horizontal-alignment: right;
+                                vertical-alignment: center;
+                                overflow: elide;
 
-                                if root.index-summary != "" : Text {
-                                    text: root.index-summary;
-                                    color: Theme.text-muted;
-                                    font-size: Theme.font-caption;
-                                    overflow: elide;
+                                if source-text.preferred-width > source-text.width : Tooltip {
+                                    Rectangle {
+                                        background: Theme.bg;
+                                        border-width: Theme.border-width;
+                                        border-color: Theme.border;
+                                        border-radius: Theme.radius;
+                                        drop-shadow-blur: Theme.shadow-blur;
+                                        drop-shadow-offset-y: Theme.shadow-offset-y;
+                                        drop-shadow-color: Theme.shadow-popup;
+
+                                        HorizontalLayout {
+                                            padding-left: Theme.space-12;
+                                            padding-right: Theme.space-12;
+                                            padding-top: Theme.space-8;
+                                            padding-bottom: Theme.space-8;
+
+                                            Text {
+                                                text: root.source-summary;
+                                                color: Theme.text;
+                                                font-size: Theme.font-caption;
+                                            }
+                                        }
+                                    }
                                 }
                             }
 
-                            HorizontalLayout {
-                                horizontal-stretch: 1;
-                                min-width: 0px;
-                                spacing: Theme.space-12;
-                                alignment: end;
+                            VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    text: "Yenile";
+                                    icon: "refresh";
+                                    variant: "secondary";
+                                    enabled: !root.indexing;
+                                    accessible-name: "KJ indeksini yenile";
+                                    clicked => {
+                                        root.refresh-index();
+                                    }
+                                }
+                            }
+                        }
+                    }
 
-                                if root.source-summary != "" : VerticalLayout {
+                    // ── Tek araç satırı (52 px): arama kutusu + sonuç sayısı ─
+                    Rectangle {
+                        height: Theme.header-height;
+                        background: Theme.surface;
+
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+
+                        HorizontalLayout {
+                            alignment: center;
+                            padding-left: Theme.space-16;
+                            padding-right: Theme.space-16;
+
+                            HorizontalLayout {
+                                width: min(root.workspace-w - Theme.space-32, Theme.list-max-width - Theme.space-32);
+                                spacing: Theme.space-12;
+
+                                VerticalLayout {
                                     horizontal-stretch: 1;
                                     min-width: 0px;
                                     alignment: center;
 
-                                    source-text := Text {
-                                        text: root.source-summary;
+                                    search-field := TextInput {
+                                        leading-icon: "search";
+                                        placeholder: "ÜST KJ, ALT KJ veya başlık ara (Türkçe karakter fark etmez)...";
+                                        text <=> root.query;
+                                        edited(val) => {
+                                            root.query-edited(val);
+                                        }
+                                        accepted(_) => {
+                                            if (root.results.length > 0) {
+                                                if (root.results[root.clamped-selection].has-lower) {
+                                                    root.copy-both(root.clamped-selection);
+                                                } else {
+                                                    root.copy-upper(root.clamped-selection);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if root.query != "" : VerticalLayout {
+                                    alignment: center;
+                                    Button {
+                                        icon: "x";
+                                        variant: "ghost";
+                                        accessible-name: "Aramayı temizle";
+                                        clicked => {
+                                            root.query = "";
+                                            root.query-edited("");
+                                            root.focus-search();
+                                        }
+                                    }
+                                }
+
+                                if !root.index-empty && root.results.length > 0 : Text {
+                                    horizontal-stretch: 0;
+                                    text: root.result-label != ""
+                                        ? root.result-label
+                                        : (root.query == ""
+                                            ? "Tüm KJ'ler (" + root.results.length + ")"
+                                            : root.results.length + " sonuç");
+                                    color: Theme.text-muted;
+                                    font-size: Theme.font-caption;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+
+                    // ── Tarama ilerleme şeridi (yalnız indeks güncellenirken) ─
+                    if root.indexing : Rectangle {
+                        background: Theme.bg;
+
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+
+                        HorizontalLayout {
+                            alignment: center;
+                            padding-left: Theme.space-16;
+                            padding-right: Theme.space-16;
+                            padding-top: Theme.space-8;
+                            padding-bottom: Theme.space-8;
+
+                            VerticalLayout {
+                                width: min(root.workspace-w - Theme.space-32, Theme.list-max-width - Theme.space-32);
+                                spacing: Theme.space-4;
+
+                                HorizontalLayout {
+                                    spacing: Theme.space-12;
+                                    alignment: space-between;
+
+                                    Text {
+                                        text: root.index-progress-label != ""
+                                            ? root.index-progress-label
+                                            : "Depo dosyaları taranıyor...";
                                         color: Theme.text-muted;
                                         font-size: Theme.font-caption;
-                                        horizontal-alignment: right;
-                                        vertical-alignment: center;
                                         overflow: elide;
+                                    }
 
-                                        if source-text.preferred-width > source-text.width : Tooltip {
-                                            Rectangle {
-                                                background: Theme.bg;
-                                                border-width: Theme.border-width;
-                                                border-color: Theme.border;
-                                                border-radius: Theme.radius;
-                                                drop-shadow-blur: Theme.shadow-blur;
-                                                drop-shadow-offset-y: Theme.shadow-offset-y;
-                                                drop-shadow-color: Theme.shadow-popup;
+                                    if root.index-progress >= 0.0 : Text {
+                                        text: "%" + root.progress-percent;
+                                        color: Theme.text-muted;
+                                        font-size: Theme.font-caption;
+                                    }
+                                }
 
-                                                HorizontalLayout {
-                                                    padding-left: Theme.space-12;
-                                                    padding-right: Theme.space-12;
-                                                    padding-top: Theme.space-8;
-                                                    padding-bottom: Theme.space-8;
+                                Rectangle {
+                                    height: Theme.space-4;
+                                    border-radius: Theme.radius-sm;
+                                    background: Theme.surface;
+                                    clip: true;
+
+                                    if root.index-progress >= 0.0 : Rectangle {
+                                        x: 0px;
+                                        y: 0px;
+                                        width: parent.width * root.clamped-progress;
+                                        height: parent.height;
+                                        border-radius: Theme.radius-sm;
+                                        background: Theme.accent;
+
+                                        animate width {
+                                            duration: Theme.motion-fast;
+                                        }
+                                    }
+
+                                    if root.index-progress < 0.0 : Rectangle {
+                                        x: parent.width * 0.25;
+                                        y: 0px;
+                                        width: parent.width * 0.35;
+                                        height: parent.height;
+                                        border-radius: Theme.radius-sm;
+                                        background: Theme.accent;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── Uyarı şeridi (yalnız uyarı varsa) ────────────────
+                    if root.index-warning != "" : Rectangle {
+                        background: Theme.bg;
+
+                        Rectangle {
+                            x: 0px;
+                            y: parent.height - Theme.border-width;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+
+                        HorizontalLayout {
+                            alignment: center;
+                            padding-left: Theme.space-16;
+                            padding-right: Theme.space-16;
+                            padding-top: Theme.space-8;
+                            padding-bottom: Theme.space-8;
+
+                            VerticalLayout {
+                                width: min(root.workspace-w - Theme.space-32, Theme.list-max-width - Theme.space-32);
+                                spacing: Theme.space-8;
+
+                                Banner {
+                                    variant: "warning";
+                                    message: root.index-warning;
+                                    action-label: root.has-skipped
+                                        ? (root.skipped-open ? "Gizle" : "Göster")
+                                        : "Yenile";
+                                    action-clicked => {
+                                        if (root.has-skipped) {
+                                            root.skipped-open = !root.skipped-open;
+                                            if (root.skipped-open) {
+                                                root.show-skipped();
+                                            }
+                                        } else {
+                                            root.refresh-index();
+                                        }
+                                    }
+                                }
+
+                                if root.has-skipped && root.skipped-open : Rectangle {
+                                    background: Theme.surface;
+                                    border-radius: Theme.radius-sm;
+
+                                    VerticalLayout {
+                                        padding-left: Theme.space-12;
+                                        padding-right: Theme.space-12;
+                                        padding-top: Theme.space-8;
+                                        padding-bottom: Theme.space-8;
+
+                                        ScrollView {
+                                            height: min(Theme.space-48 * 4, skipped-list.preferred-height);
+                                            content-width: self.visible-width;
+
+                                            skipped-list := VerticalLayout {
+                                                padding-top: Theme.space-4;
+                                                padding-bottom: Theme.space-4;
+                                                spacing: Theme.space-8;
+                                                alignment: start;
+
+                                                for file-path in root.skipped-files : HorizontalLayout {
+                                                    spacing: Theme.space-8;
+                                                    alignment: start;
+
+                                                    VerticalLayout {
+                                                        alignment: center;
+                                                        Icon {
+                                                            name: "file";
+                                                            size: Theme.icon-sm;
+                                                            icon-color: Theme.warning;
+                                                        }
+                                                    }
 
                                                     Text {
-                                                        text: root.source-summary;
+                                                        horizontal-stretch: 1;
+                                                        text: file-path;
                                                         color: Theme.text;
                                                         font-size: Theme.font-caption;
+                                                        wrap: word-wrap;
                                                     }
                                                 }
                                             }
                                         }
                                     }
                                 }
-
-                                VerticalLayout {
-                                    alignment: center;
-                                    Button {
-                                        text: "Yenile";
-                                        icon: "refresh";
-                                        variant: "secondary";
-                                        enabled: !root.indexing;
-                                        accessible-name: "KJ indeksini yenile";
-                                        clicked => {
-                                            root.refresh-index();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                    // Odaktaki arama kutusu (tarama sürerken de kullanılabilir; tam genişlik)
-                    HorizontalLayout {
-                        spacing: Theme.space-8;
-
-                        search-field := TextInput {
-                            horizontal-stretch: 1;
-                            min-width: 0px;
-                            leading-icon: "search";
-                            placeholder: "ÜST KJ, ALT KJ veya başlık ara (Türkçe karakter fark etmez)...";
-                            text <=> root.query;
-                            edited(val) => {
-                                root.query-edited(val);
-                            }
-                            accepted(_) => {
-                                if (root.results.length > 0) {
-                                    if (root.results[root.clamped-selection].has-lower) {
-                                        root.copy-both(root.clamped-selection);
-                                    } else {
-                                        root.copy-upper(root.clamped-selection);
-                                    }
-                                }
-                            }
-                        }
-
-                        if root.query != "" : Button {
-                            icon: "x";
-                            variant: "ghost";
-                            accessible-name: "Aramayı temizle";
-                            clicked => {
-                                root.query = "";
-                                root.query-edited("");
-                                root.focus-search();
                             }
                         }
                     }
 
-                    // Tarama ilerleme çubuğu (indeks güncellenirken satır içi)
-                    if root.indexing : VerticalLayout {
-                        spacing: Theme.space-4;
-
-                        HorizontalLayout {
-                            spacing: Theme.space-12;
-                            alignment: space-between;
-
-                            Text {
-                                text: root.index-progress-label != ""
-                                    ? root.index-progress-label
-                                    : "Depo dosyaları taranıyor...";
-                                color: Theme.text-muted;
-                                font-size: Theme.font-caption;
-                                overflow: elide;
-                            }
-
-                            if root.index-progress >= 0.0 : Text {
-                                text: "%" + root.progress-percent;
-                                color: Theme.text-muted;
-                                font-size: Theme.font-caption;
-                            }
-                        }
+                    // ── Ana içerik alanı: boş durumlar veya sanal KJ listesi ─
+                    HorizontalLayout {
+                        vertical-stretch: 1;
+                        alignment: center;
 
                         Rectangle {
-                            height: Theme.space-4;
-                            border-radius: Theme.radius-sm;
-                            background: Theme.surface;
-                            clip: true;
+                            width: root.content-w;
+                            background: Theme.bg;
 
-                            if root.index-progress >= 0.0 : Rectangle {
-                                x: 0px;
-                                y: 0px;
-                                width: parent.width * root.clamped-progress;
+                            if root.index-empty && !root.indexing : EmptyState {
+                                width: parent.width;
                                 height: parent.height;
-                                border-radius: Theme.radius-sm;
-                                background: Theme.accent;
-
-                                animate width {
-                                    duration: Theme.motion-fast;
-                                }
+                                align-top: true;
+                                icon: "folder";
+                                title: "Depoda KJ içeren dosya bulunamadı.";
+                                description: root.scan-detail != ""
+                                    ? root.scan-detail
+                                    : "Depo sayfasından dosya ekleyin.";
                             }
 
-                            if root.index-progress < 0.0 : Rectangle {
-                                x: parent.width * 0.25;
-                                y: 0px;
-                                width: parent.width * 0.35;
+                            if !root.index-empty && root.indexing && root.results.length == 0 : EmptyState {
+                                width: parent.width;
                                 height: parent.height;
-                                border-radius: Theme.radius-sm;
-                                background: Theme.accent;
+                                align-top: true;
+                                icon: "search";
+                                title: "İlk indeks oluşturuluyor";
+                                description: "Depodaki KJ belgeleri taranıyor; tarama sürerken de arayabilirsiniz.";
                             }
-                        }
-                    }
 
-                    // Satır içi uyarı şeridi (ağ erişilemedi veya okunamayan dosyalar)
-                    if root.index-warning != "" : VerticalLayout {
-                        spacing: Theme.space-8;
+                            if !root.index-empty && !root.indexing && root.results.length == 0 && root.query != "" : EmptyState {
+                                width: parent.width;
+                                height: parent.height;
+                                align-top: true;
+                                icon: "search";
+                                title: "«" + root.query + "» için sonuç yok.";
+                                description: "Yazımı kontrol edin veya daha kısa bir kelime deneyin.";
+                            }
 
-                        Banner {
-                            variant: "warning";
-                            message: root.index-warning;
-                            action-label: root.has-skipped
-                                ? (root.skipped-open ? "Gizle" : "Göster")
-                                : "Yenile";
-                            action-clicked => {
-                                if (root.has-skipped) {
-                                    root.skipped-open = !root.skipped-open;
-                                    if (root.skipped-open) {
-                                        root.show-skipped();
+                            if !root.index-empty && !root.indexing && root.results.length == 0 && root.query == "" : EmptyState {
+                                width: parent.width;
+                                height: parent.height;
+                                align-top: true;
+                                icon: "search";
+                                title: "Henüz listelenecek KJ yok";
+                                description: root.scan-detail != ""
+                                    ? root.scan-detail
+                                    : "Depodaki KJ dosyaları tarandığında tüm liste burada görünür.";
+                            }
+
+                            if !root.index-empty && root.results.length > 0 : ListView {
+                                width: parent.width;
+                                height: parent.height;
+
+                                for item[idx] in root.results : SearchResultRow {
+                                    item: item;
+                                    selected: root.clamped-selection == idx;
+                                    select-row => {
+                                        root.selected-index = idx;
                                     }
-                                } else {
-                                    root.refresh-index();
-                                }
-                            }
-                        }
-
-                        // Atlanan / okunamayan dosyalar açılır listesi (modal değil, ikincil bilgi)
-                        if root.has-skipped && root.skipped-open : Rectangle {
-                            background: Theme.surface;
-                            border-width: Theme.border-width;
-                            border-color: Theme.border;
-                            border-radius: Theme.radius;
-
-                            VerticalLayout {
-                                padding-left: Theme.space-12;
-                                padding-right: Theme.space-12;
-                                padding-top: Theme.space-8;
-                                padding-bottom: Theme.space-8;
-
-                                ScrollView {
-                                    height: min(Theme.space-48 * 4, skipped-list.preferred-height);
-                                    content-width: self.visible-width;
-
-                                    skipped-list := VerticalLayout {
-                                        padding-top: Theme.space-4;
-                                        padding-bottom: Theme.space-4;
-                                        spacing: Theme.space-8;
-                                        alignment: start;
-
-                                        for file-path in root.skipped-files : HorizontalLayout {
-                                            spacing: Theme.space-8;
-                                            alignment: start;
-
-                                            VerticalLayout {
-                                                alignment: center;
-                                                Icon {
-                                                    name: "file";
-                                                    size: Theme.icon-sm;
-                                                    icon-color: Theme.warning;
-                                                }
-                                            }
-
-                                            Text {
-                                                horizontal-stretch: 1;
-                                                text: file-path;
-                                                color: Theme.text;
-                                                font-size: Theme.font-caption;
-                                                wrap: word-wrap;
-                                            }
-                                        }
+                                    copy-upper => {
+                                        root.copy-upper(idx);
+                                    }
+                                    copy-lower => {
+                                        root.copy-lower(idx);
+                                    }
+                                    copy-both => {
+                                        root.copy-both(idx);
+                                    }
+                                    open-source => {
+                                        root.open-source(idx);
                                     }
                                 }
                             }
                         }
                     }
 
-                        // Sonuç sayısı + sakin klavye kısayol ipuçları (sonuç varken)
-                        if !root.index-empty && root.results.length > 0 : HorizontalLayout {
+                    // ── Alt şerit: kısayollar + sağ altta bildirim (içeriğe binmez) ─
+                    if (!root.index-empty && root.results.length > 0) || root.toast != "" : Rectangle {
+                        height: Theme.row-height;
+                        background: Theme.surface;
+
+                        Rectangle {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: Theme.border-width;
+                            background: Theme.border;
+                        }
+
+                        HorizontalLayout {
+                            padding-left: Theme.space-16;
+                            padding-right: Theme.space-16;
                             spacing: Theme.space-16;
-                            alignment: space-between;
 
-                            HorizontalLayout {
-                                horizontal-stretch: 1;
-                                min-width: 0px;
+                            if !root.index-empty && root.results.length > 0 : HorizontalLayout {
                                 spacing: Theme.space-12;
                                 alignment: start;
-
-                                Text {
-                                    text: root.result-label != ""
-                                        ? root.result-label
-                                        : (root.query == ""
-                                            ? "Tüm KJ'ler (" + root.results.length + ")"
-                                            : root.results.length + " sonuç");
-                                    color: Theme.text;
-                                    font-size: Theme.font-caption;
-                                    font-weight: Theme.weight-medium;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                }
-
-                                if root.query == "" && !root.compact-width : Text {
-                                    horizontal-stretch: 1;
-                                    min-width: 0px;
-                                    text: "Filtrelemek için yazın; Türkçe karakter farkı gözetilmez.";
-                                    color: Theme.text-muted;
-                                    font-size: Theme.font-caption;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                }
-                            }
-
-                            HorizontalLayout {
-                                spacing: Theme.space-12;
-                                alignment: end;
 
                                 Text {
                                     text: root.selected-has-lower ? "Enter İkisi" : "Enter ÜST";
@@ -801,142 +921,34 @@ export component SearchPage inherits Rectangle {
                                     vertical-alignment: center;
                                 }
                             }
-                        }
-                    }
-                }
-            }
 
-            // ── Ana içerik alanı: ortalanmış, boş durumlar veya sanal KJ listesi ──
-            HorizontalLayout {
-                vertical-stretch: 1;
-                alignment: center;
-
-                Rectangle {
-                    width: root.content-w;
-                    background: Theme.bg;
-
-                    if root.width > Theme.list-max-width : Rectangle {
-                        x: 0px;
-                        y: 0px;
-                        width: Theme.border-width;
-                        height: parent.height;
-                        background: Theme.border;
-                    }
-
-                    if root.width > Theme.list-max-width : Rectangle {
-                        x: parent.width - Theme.border-width;
-                        y: 0px;
-                        width: Theme.border-width;
-                        height: parent.height;
-                        background: Theme.border;
-                    }
-
-                    if root.index-empty && !root.indexing : EmptyState {
-                        width: parent.width;
-                        height: parent.height;
-                        align-top: true;
-                        icon: "folder";
-                        title: "Depoda KJ içeren dosya bulunamadı.";
-                        description: root.scan-detail != ""
-                            ? root.scan-detail
-                            : "Depo sayfasından dosya ekleyin.";
-                    }
-
-                    if !root.index-empty && root.indexing && root.results.length == 0 : EmptyState {
-                        width: parent.width;
-                        height: parent.height;
-                        align-top: true;
-                        icon: "search";
-                        title: "İlk indeks oluşturuluyor";
-                        description: "Depodaki KJ belgeleri taranıyor. Tarama sürerken de arama kutusuna yazabilirsiniz.";
-                    }
-
-                    if !root.index-empty && !root.indexing && root.results.length == 0 && root.query != "" : EmptyState {
-                        width: parent.width;
-                        height: parent.height;
-                        align-top: true;
-                        icon: "search";
-                        title: "«" + root.query + "» için sonuç yok.";
-                        description: "Yazımı kontrol edin veya daha kısa bir kelime deneyin.";
-                    }
-
-                    if !root.index-empty && !root.indexing && root.results.length == 0 && root.query == "" : EmptyState {
-                        width: parent.width;
-                        height: parent.height;
-                        align-top: true;
-                        icon: "search";
-                        title: "Henüz listelenecek KJ yok";
-                        description: root.scan-detail != ""
-                            ? root.scan-detail
-                            : "Yerel depo ve ağ paylaşımındaki KJ dosyaları tarandığında tüm KJ listesi burada görünür.";
-                    }
-
-                    if !root.index-empty && root.results.length > 0 : ListView {
-                        width: parent.width;
-                        height: parent.height;
-
-                        for item[idx] in root.results : SearchResultRow {
-                            item: item;
-                            selected: root.clamped-selection == idx;
-                            select-row => {
-                                root.selected-index = idx;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                background: transparent;
                             }
-                            copy-upper => {
-                                root.copy-upper(idx);
-                            }
-                            copy-lower => {
-                                root.copy-lower(idx);
-                            }
-                            copy-both => {
-                                root.copy-both(idx);
-                            }
-                            open-source => {
-                                root.open-source(idx);
+
+                            if root.toast != "" : HorizontalLayout {
+                                spacing: Theme.space-8;
+                                alignment: end;
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    Icon {
+                                        name: "check";
+                                        size: Theme.icon-sm;
+                                        icon-color: Theme.success;
+                                    }
+                                }
+
+                                Text {
+                                    text: root.toast;
+                                    color: Theme.text;
+                                    font-size: Theme.font-caption;
+                                    vertical-alignment: center;
+                                }
                             }
                         }
                     }
-                }
-            }
-        }
-    }
-
-    // ── Kopyalandı bildirimi (sayfa altında, modal olmayan toast) ────────
-    if root.toast != "" : Rectangle {
-        x: (parent.width - self.width) / 2;
-        y: parent.height - self.height - Theme.space-24;
-        width: toast-content.preferred-width;
-        height: max(Theme.control-height, toast-content.preferred-height);
-        background: Theme.surface;
-        border-width: Theme.border-width;
-        border-color: Theme.border-strong;
-        border-radius: Theme.radius;
-        drop-shadow-blur: Theme.shadow-blur;
-        drop-shadow-offset-y: Theme.shadow-offset-y;
-        drop-shadow-color: Theme.shadow-popup;
-
-        toast-content := HorizontalLayout {
-            padding-left: Theme.space-16;
-            padding-right: Theme.space-16;
-            padding-top: Theme.space-8;
-            padding-bottom: Theme.space-8;
-            spacing: Theme.space-8;
-            alignment: center;
-
-            VerticalLayout {
-                alignment: center;
-                Icon {
-                    name: "check";
-                    size: Theme.icon-sm;
-                    icon-color: Theme.success;
-                }
-            }
-
-            Text {
-                text: root.toast;
-                color: Theme.text;
-                font-size: Theme.font-body;
-                vertical-alignment: center;
-            }
         }
     }
 }

@@ -88,7 +88,7 @@ component InfoLinkRow inherits Rectangle {
                         text: root.value;
                         color: Theme.accent;
                         font-size: Theme.font-body;
-                        font-weight: Theme.weight-medium;
+                        font-weight: Theme.weight-regular;
                         vertical-alignment: center;
                         overflow: elide;
                     }
@@ -132,7 +132,7 @@ component TeamRow inherits Rectangle {
             text: root.name;
             color: Theme.text;
             font-size: Theme.font-body;
-            font-weight: Theme.weight-medium;
+            font-weight: Theme.weight-semibold;
             vertical-alignment: center;
             overflow: elide;
         }
@@ -162,8 +162,9 @@ export component InfoPage inherits Rectangle {
     VerticalLayout {
         spacing: 0px;
 
-        // ── Üst sayfa başlığı (ortalanmış okunabilir genişlik) ───────────
+        // ── Tek sayfa başlığı (52 px, tam genişlik — sol gezinmeyle kesintisiz çizgi) ─
         Rectangle {
+            height: Theme.header-height;
             background: Theme.bg;
 
             Rectangle {
@@ -175,71 +176,59 @@ export component InfoPage inherits Rectangle {
             }
 
             HorizontalLayout {
-                alignment: center;
-                padding-left: Theme.space-24;
-                padding-right: Theme.space-24;
-                padding-top: Theme.space-16;
-                padding-bottom: Theme.space-16;
+                padding-left: Theme.space-16;
+                padding-right: Theme.space-16;
+                spacing: Theme.space-12;
 
-                VerticalLayout {
-                    width: min(root.width - Theme.space-48, Theme.form-max-width);
-                    spacing: Theme.space-4;
-
-                    Text {
-                        text: "Bilgi";
-                        color: Theme.text;
-                        font-size: Theme.font-title;
-                        font-weight: Theme.weight-semibold;
-                    }
-
-                    Text {
-                        text: "Uygulama sürümü, yapımcı bilgileri, ekip ve lisans atıfları";
-                        color: Theme.text-muted;
-                        font-size: Theme.font-caption;
-                        wrap: word-wrap;
+                        Text {
+                            text: "Bilgi";
+                            color: Theme.text;
+                            font-size: Theme.font-title;
+                            font-weight: Theme.weight-semibold;
+                            vertical-alignment: center;
+                        }
                     }
                 }
-            }
-        }
 
-        // ── Tek sütun kaydırılabilir gövde ───────────────────────────────
-        info-scroll := ScrollView {
-            vertical-stretch: 1;
+                // ── Tek sütun kaydırılabilir gövde ───────────────────────
+                info-scroll := ScrollView {
+                    vertical-stretch: 1;
 
-            HorizontalLayout {
-                width: max(info-scroll.visible-width, Theme.space-48);
-                alignment: center;
-                padding-left: Theme.space-24;
-                padding-right: Theme.space-24;
-                padding-top: Theme.space-16;
-                padding-bottom: Theme.space-24;
-
-                VerticalLayout {
-                    width: min(info-scroll.visible-width - Theme.space-48, Theme.form-max-width);
-                    spacing: Theme.space-16;
-
-                    // ── Odak: Uygulama adı, sürüm ve yapımcı ─────────────
-                    VerticalLayout {
-                        spacing: Theme.space-12;
+                    HorizontalLayout {
+                        width: max(info-scroll.visible-width, Theme.space-48);
+                        alignment: center;
+                        padding-left: Theme.space-24;
+                        padding-right: Theme.space-24;
+                        padding-top: Theme.space-24;
+                        padding-bottom: Theme.space-32;
 
                         VerticalLayout {
-                            spacing: Theme.space-4;
+                            width: min(info-scroll.visible-width - Theme.space-48, Theme.form-max-width);
+                            spacing: Theme.space-24;
+                            alignment: start;
 
-                            Text {
-                                text: root.version-label != "" ? root.version-label : "Kaje Desktop";
-                                color: Theme.text;
-                                font-size: Theme.font-display;
-                                font-weight: Theme.weight-semibold;
-                                wrap: word-wrap;
-                            }
+                            // ── Uygulama adı, sürüm ve yapımcı ───────────
+                            VerticalLayout {
+                                spacing: Theme.space-12;
 
-                            Text {
-                                text: "Haber merkezi KJ sıralama, bülten planı, KJ arama ve dosya deposu uygulaması";
-                                color: Theme.text-muted;
-                                font-size: Theme.font-body;
-                                wrap: word-wrap;
-                            }
-                        }
+                                VerticalLayout {
+                                    spacing: Theme.space-4;
+
+                                    Text {
+                                        text: root.version-label != "" ? root.version-label : "Kaje Desktop";
+                                        color: Theme.text;
+                                        font-size: Theme.font-title;
+                                        font-weight: Theme.weight-semibold;
+                                        wrap: word-wrap;
+                                    }
+
+                                    Text {
+                                        text: "Haber merkezi KJ sıralama, bülten planı, KJ arama ve dosya deposu uygulaması";
+                                        color: Theme.text-muted;
+                                        font-size: Theme.font-caption;
+                                        wrap: word-wrap;
+                                    }
+                                }
 
                         VerticalLayout {
                             spacing: 0px;

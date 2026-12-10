@@ -19,28 +19,17 @@ export component EmptyState inherits Rectangle {
     VerticalLayout {
         padding-left: Theme.space-24;
         padding-right: Theme.space-24;
-        padding-top: root.align-top ? Theme.space-48 : Theme.space-24;
+        padding-top: root.align-top ? Theme.space-32 : Theme.space-24;
         padding-bottom: Theme.space-24;
         spacing: Theme.space-12;
         alignment: root.align-top ? start : center;
 
         HorizontalLayout {
             alignment: start;
-            Rectangle {
-                width: Theme.control-height;
-                height: Theme.control-height;
-                border-radius: Theme.radius;
-                background: Theme.surface;
-                border-width: Theme.border-width;
-                border-color: Theme.border;
-
-                Icon {
-                    x: (parent.width - self.width) / 2;
-                    y: (parent.height - self.height) / 2;
-                    name: root.icon;
-                    size: Theme.icon-md;
-                    icon-color: Theme.text-muted;
-                }
+            Icon {
+                name: root.icon;
+                size: Theme.icon-lg;
+                icon-color: Theme.text-muted;
             }
         }
 

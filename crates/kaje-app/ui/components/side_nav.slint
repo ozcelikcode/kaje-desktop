@@ -110,115 +110,127 @@ export component SideNav inherits Rectangle {
     }
 
     VerticalLayout {
-        padding-left: Theme.space-8;
-        padding-right: Theme.space-8;
-        padding-top: Theme.space-12;
-        padding-bottom: Theme.space-12;
-        spacing: Theme.space-4;
+        spacing: 0px;
 
-        // Uygulama başlığı (sade, süssüz)
-        HorizontalLayout {
-            height: Theme.control-height;
+        // Uygulama başlığı (tüm sayfa başlıklarıyla aynı 52 px yatay hizada)
+        Rectangle {
+            height: Theme.header-height;
+            background: Theme.surface;
+
+            Rectangle {
+                x: 0px;
+                y: parent.height - Theme.border-width;
+                width: parent.width;
+                height: Theme.border-width;
+                background: Theme.border;
+            }
+
+            HorizontalLayout {
+                padding-left: Theme.space-16;
+                padding-right: Theme.space-16;
+                spacing: Theme.space-8;
+
+                Text {
+                    text: "Kaje Desktop";
+                    color: Theme.text;
+                    font-size: Theme.font-body;
+                    font-weight: Theme.weight-semibold;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        VerticalLayout {
+            vertical-stretch: 1;
             padding-left: Theme.space-8;
             padding-right: Theme.space-8;
-            spacing: Theme.space-8;
+            padding-top: Theme.space-8;
+            padding-bottom: Theme.space-12;
+            spacing: Theme.space-4;
 
-            Text {
-                text: "Kaje Desktop";
-                color: Theme.text;
-                font-size: Theme.font-body;
-                font-weight: Theme.weight-semibold;
-                vertical-alignment: center;
+            NavItem {
+                label: "Sıralama";
+                icon: "list-ordered";
+                shortcut: root.compact ? "" : "Ctrl+1";
+                active: root.current-page == 0;
+                clicked => {
+                    root.current-page = 0;
+                }
             }
-        }
 
-        Rectangle {
-            height: Theme.space-8;
-            background: transparent;
-        }
-
-        NavItem {
-            label: "Sıralama";
-            icon: "list-ordered";
-            shortcut: root.compact ? "" : "Ctrl+1";
-            active: root.current-page == 0;
-            clicked => {
-                root.current-page = 0;
+            NavItem {
+                label: "KJ Arama";
+                icon: "search";
+                shortcut: root.compact ? "" : "Ctrl+2";
+                active: root.current-page == 1;
+                clicked => {
+                    root.current-page = 1;
+                }
             }
-        }
 
-        NavItem {
-            label: "KJ Arama";
-            icon: "search";
-            shortcut: root.compact ? "" : "Ctrl+2";
-            active: root.current-page == 1;
-            clicked => {
-                root.current-page = 1;
+            NavItem {
+                label: "Depo";
+                icon: "folder";
+                shortcut: root.compact ? "" : "Ctrl+3";
+                active: root.current-page == 2;
+                clicked => {
+                    root.current-page = 2;
+                }
             }
-        }
 
-        NavItem {
-            label: "Depo";
-            icon: "folder";
-            shortcut: root.compact ? "" : "Ctrl+3";
-            active: root.current-page == 2;
-            clicked => {
-                root.current-page = 2;
+            NavItem {
+                label: "Bülten Planı";
+                icon: "calendar";
+                shortcut: root.compact ? "" : "Ctrl+4";
+                active: root.current-page == 3;
+                clicked => {
+                    root.current-page = 3;
+                }
             }
-        }
 
-        NavItem {
-            label: "Bülten Planı";
-            icon: "calendar";
-            shortcut: root.compact ? "" : "Ctrl+4";
-            active: root.current-page == 3;
-            clicked => {
-                root.current-page = 3;
+            NavItem {
+                label: "Ayarlar";
+                icon: "settings";
+                shortcut: root.compact ? "" : "Ctrl+5";
+                active: root.current-page == 4;
+                clicked => {
+                    root.current-page = 4;
+                }
             }
-        }
 
-        NavItem {
-            label: "Ayarlar";
-            icon: "settings";
-            shortcut: root.compact ? "" : "Ctrl+5";
-            active: root.current-page == 4;
-            clicked => {
-                root.current-page = 4;
+            NavItem {
+                label: "Bilgi";
+                icon: "info";
+                shortcut: root.compact ? "" : "Ctrl+6";
+                active: root.current-page == 5;
+                clicked => {
+                    root.current-page = 5;
+                }
             }
-        }
 
-        NavItem {
-            label: "Bilgi";
-            icon: "info";
-            shortcut: root.compact ? "" : "Ctrl+6";
-            active: root.current-page == 5;
-            clicked => {
-                root.current-page = 5;
+            Rectangle {
+                vertical-stretch: 1;
+                background: transparent;
             }
-        }
 
-        Rectangle {
-            vertical-stretch: 1;
-            background: transparent;
-        }
+            // Alt ayraç ve tema geçişi
+            Rectangle {
+                height: Theme.border-width;
+                background: Theme.border;
+            }
 
-        // Alt ayraç ve tema geçişi
-        Rectangle {
-            height: Theme.border-width;
-            background: Theme.border;
-        }
+            Rectangle {
+                height: Theme.space-4;
+                background: transparent;
+            }
 
-        Rectangle {
-            height: Theme.space-4;
-            background: transparent;
-        }
-
-        NavItem {
-            label: Theme.dark ? "Açık tema" : "Koyu tema";
-            icon: Theme.dark ? "sun" : "moon";
-            active: false;
-            clicked => {
-                Theme.dark = !Theme.dark;
+            NavItem {
+                label: Theme.dark ? "Açık tema" : "Koyu tema";
+                icon: Theme.dark ? "sun" : "moon";
+                active: false;
+                clicked => {
+                    Theme.dark = !Theme.dark;
+                }
             }
         }
     }

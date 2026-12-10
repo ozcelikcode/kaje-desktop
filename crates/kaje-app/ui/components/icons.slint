@@ -522,4 +522,20 @@ export component Icon inherits Rectangle {
         fill: transparent;
         commands: "M 17 2 L 21 6 L 17 10 M 3 11 L 3 9 C 3 7.3 4.3 6 6 6 L 21 6 M 7 22 L 3 18 L 7 14 M 21 13 L 21 15 C 21 16.7 19.7 18 18 18 L 3 18";
     }
+
+    // Diğer işlemler (more-horizontal)
+    if root.name == "more-horizontal" : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: root.icon-color;
+        stroke-width: Theme.stroke-width;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        fill: root.icon-color;
+        commands: "M 5 11 A 1 1 0 1 0 5 13 A 1 1 0 1 0 5 11 Z M 12 11 A 1 1 0 1 0 12 13 A 1 1 0 1 0 12 11 Z M 19 11 A 1 1 0 1 0 19 13 A 1 1 0 1 0 19 11 Z";
+    }
 }

@@ -48,7 +48,7 @@ export component SectionHeader inherits Rectangle {
                         ? Theme.warning
                         : (root.subtitle-tone == "success" ? Theme.success : Theme.text-muted));
                 font-size: Theme.font-caption;
-                font-weight: root.subtitle-tone == "normal" ? Theme.weight-regular : Theme.weight-medium;
+                font-weight: Theme.weight-regular;
                 overflow: elide;
             }
         }

@@ -22,7 +22,9 @@ export component Button inherits Rectangle {
     horizontal-stretch: 0;
     vertical-stretch: 0;
     min-height: Theme.control-height;
+    preferred-height: max(Theme.control-height, content.preferred-height);
     min-width: max(Theme.control-height, content.preferred-width);
+    preferred-width: max(Theme.control-height, content.preferred-width);
     border-radius: Theme.radius;
     background: root.variant == "primary"
         ? (root.pressed ? Theme.primary-pressed : (root.hovered ? Theme.primary-hover : Theme.primary))
@@ -101,7 +103,9 @@ export component Button inherits Rectangle {
             text: root.text;
             color: root.fg-color;
             font-size: Theme.font-body;
-            font-weight: Theme.weight-medium;
+            font-weight: (root.variant == "primary" || root.variant == "danger")
+                ? Theme.weight-semibold
+                : Theme.weight-regular;
             vertical-alignment: center;
             overflow: elide;
         }

@@ -63,7 +63,7 @@ export component SwitchRow inherits Rectangle {
                 text: root.label;
                 color: Theme.text;
                 font-size: Theme.font-body;
-                font-weight: Theme.weight-medium;
+                font-weight: Theme.weight-regular;
                 wrap: word-wrap;
             }
 
@@ -213,8 +213,8 @@ export component InlineSwitch inherits Rectangle {
         if root.label != "" : Text {
             text: root.label;
             color: root.checked ? Theme.text : Theme.text-muted;
-            font-size: Theme.font-caption;
-            font-weight: root.checked ? Theme.weight-semibold : Theme.weight-medium;
+            font-size: Theme.font-body;
+            font-weight: Theme.weight-regular;
             vertical-alignment: center;
         }
     }
