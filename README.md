@@ -5,4 +5,3 @@ Haber merkezi için Windows masaüstü uygulaması (Rust + Slint): KJ sıralama,
 - Ajan kuralları: [AGENTS.md](AGENTS.md)
 - Proje hafızası: [memory-bank/](memory-bank/)
 - Mimari kararlar: [docs/adr/](docs/adr/)
-- Eski web uygulaması (salt okunur referans): [legacy/web/](legacy/web/)

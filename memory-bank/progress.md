@@ -38,6 +38,7 @@
 - 2026-12-10 — **Faz 7 tamam / 025** (GPT): Ayarlar + Bülten Planı + Hakkında bağlandı; kayıt yeniden başlatmadan Depo, XML, Arama, temaya yansır; platform testleri paralelde kararlı. 280 test.
 - 2026-12-10 — **028 Windows yarışları** (Opus): çöp kutusu geri yükleme sahipliği (`restoring`), kalıcı silmede geçici hata yeniden denemesi + `partial` işareti, ortak `fs_retry` (kilit, docx_write, write_atomic, arama önbelleği).
 - 2026-12-10 — **BETA YAYINLANDI:** `v0.1.0-beta.1` GitHub prerelease (https://github.com/ozcelikcode/kaje-desktop/releases/tag/v0.1.0-beta.1), `KajeDesktop-0.1.0-beta.1-win-x64.zip` 17 MB: exe + pdfium.dll + lisanslar + BENIOKU.txt. Windows CI teşhisiyle çöp kutusu sahipliği `CREATE_NEW` claim dosyasına geçti (Windows'ta `MoveFileExW` tutamaç üzerinden taşıdığı için iki eşzamanlı yeniden adlandırma da başarılı dönebiliyor). Release iş akışında `cargo-about --features cli` düzeltmesi.
+- 2026-12-10 — **Depo public öncesi temizlik:** `legacy/` (eski web uygulaması, içinde geçersiz Gemini anahtarı) ve yalnız ona dayanan `tools/golden-harness/` kaldırıldı; git geçmişinden de silindi. Golden JSON'lar `crates/kaje-core/tests/golden/` altında kalır (yeniden üretilemez, artık referans bunlar). Ara `before-*.png` ekran görüntüleri kaldırıldı.
 
 ## Müdür kararları (golden açık noktaları, 2026-12-09)
 - Dosya adında bülten yoksa `<bulletin>` = yükleme anındaki **beklenen bültenin** başlangıç saati (12:32'de yüklenirse 13:00:00).

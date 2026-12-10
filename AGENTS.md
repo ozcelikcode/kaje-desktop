@@ -9,8 +9,8 @@ Haber merkezi için **Windows'ta çalışan, saf Rust masaüstü uygulaması**: 
 ## Değişmez kurallar
 1. **Web yok.** Webview, Tauri, Electron, gömülü tarayıcı kullanılmaz. Arayüz Rust + Slint ile yazılır (bkz. `docs/adr/0001-gui-slint.md`).
 2. **Hedef Windows.** macOS sadece geliştirme ve test içindir. Windows'a özgü kod (`#[cfg(windows)]`) mac'te derlenmeyebilir ama mac'te bir yedek yolu olmalı.
-3. **Taşıma birebir anlam korur.** `legacy/web/assets/kaje.js` davranışı referanstır. Bir kural değiştirilecekse önce `memory-bank/port-notes.md` içine "eski davranış → yeni davranış → neden" yazılır.
-4. **legacy/ salt okunur.** `legacy/web/` dosyaları düzenlenmez. `gundem-siralama.html` taşınmaz, dokunulmaz.
+3. **Taşıma tamamlandı (2026-12-10).** Eski web uygulamasının davranışı `memory-bank/port-notes.md` ve `crates/kaje-core/tests/golden/` altındaki golden dosyalarda kayıtlıdır; eski kaynak depodan kaldırıldı. Bir kural değiştirilecekse önce port-notes'a "eski davranış → yeni davranış → neden" yazılır ve golden test bilinçli olarak güncellenir.
+4. **Gündem Sıralama taşınmaz.** Eski `gundem-siralama.html` bu projenin kapsamı dışındadır.
 5. **Gemini/AI kontrolü kaldırıldı.** Hiçbir AI API çağrısı eklenmez.
 6. **Boş ALT_KJ asla XML'e yazılmaz.** Bir KJ bloğu birden fazla sıralama satırına atanmaz; sıralamada aynı başlık iki kez geçerse KJ yalnız bir kez eklenir. ÜST ve ALT KJ her zaman Türkçe kurallı BÜYÜK HARF yazılır (i→İ, ı→I).
 7. **Saat/bülten kontrolü bilgi amaçlıdır: uyarır, asla engellemez.** Dosya her durumda yüklenir (bkz. productContext §2). (2026-12-09 kararı; önceki "RET" kararının yerine geçer.)
@@ -48,6 +48,5 @@ kaje-desktop/
   AGENTS.md            ← bu dosya
   memory-bank/         ← proje hafızası (her ajan okur/yazar)
   docs/adr/            ← mimari kararlar
-  legacy/web/          ← eski web uygulaması (salt okunur referans)
   crates/              ← (kurulacak) core, app, platform
 ```
