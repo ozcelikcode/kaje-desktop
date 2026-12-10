@@ -180,12 +180,12 @@ export component SchedulePage inherits Rectangle {
                     }
 
                     HorizontalLayout {
-                        alignment: center;
                         padding-left: Theme.space-24;
                         padding-right: Theme.space-24;
 
                         HorizontalLayout {
-                            width: min(root.width - Theme.space-48, Theme.list-max-width);
+                            horizontal-stretch: 1;
+                            min-width: 0px;
                             spacing: Theme.space-8;
 
                             HorizontalLayout {
@@ -293,7 +293,7 @@ export component SchedulePage inherits Rectangle {
                                 VerticalLayout {
                                     alignment: center;
                                     Button {
-                                        text: root.width < Theme.list-max-width ? "Hafta içine uygula" : "Bu günü hafta içine uygula";
+                                        text: root.width < Theme.breakpoint-compact ? "Hafta içine uygula" : "Bu günü hafta içine uygula";
                                         icon: "copy";
                                         variant: "ghost";
                                         accessible-name: "Bu günü hafta içine uygula";
@@ -331,11 +331,11 @@ export component SchedulePage inherits Rectangle {
 
             HorizontalLayout {
                 width: max(schedule-scroll.visible-width, Theme.space-48);
-                alignment: center;
                 padding: Theme.space-24;
 
                 VerticalLayout {
-                    width: min(schedule-scroll.visible-width - Theme.space-48, Theme.list-max-width);
+                    horizontal-stretch: 1;
+                    min-width: 0px;
                     spacing: Theme.space-32;
                     alignment: start;
 

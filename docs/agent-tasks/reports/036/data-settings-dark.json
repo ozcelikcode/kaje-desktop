@@ -1,0 +1,41 @@
+{
+  "current-page": 4,
+  "repo-roots": [
+    {
+      "label": "Yerel Depo",
+      "path": "C:\\Kaje\\Depo",
+      "network": false,
+      "error": ""
+    },
+    {
+      "label": "Ağ deposu",
+      "path": "\\\\sunucu\\paylasim",
+      "network": true,
+      "error": ""
+    }
+  ],
+  "folder-template": "{yıl}/{ay}/{gün}",
+  "month-names": true,
+  "settings-template-preview": "2026/ŞUBAT/04",
+  "xml-output-path": "C:\\Kaje\\Cikti\\cikti.xml",
+  "xml-type": "KJ",
+  "tag-uppercase": false,
+  "theme-index": 0,
+  "rescan-minutes": "15",
+  "auto-lead-minutes": "15",
+  "auto-lead-error": "",
+  "auto-root-choices": [
+    "Ağ deposu (\\\\sunucu\\paylasim)",
+    "Yerel Depo (C:\\Kaje\\Depo)"
+  ],
+  "auto-root-index": 0,
+  "settings-dirty": false,
+  "settings-status-text": "Ayarlar güncel",
+  "settings-scroll-to-auto": false,
+  "dark": true,
+  "saved-theme-index": 2,
+  "auto-resort": true,
+  "auto-schedule": true,
+  "bulletin-notify-enabled": true,
+  "bulletin-notify-minutes": 15
+}

@@ -43,13 +43,13 @@ export global Theme {
     out property <color> scrim: root.dark ? root.bg.with-alpha(0.68) : root.text.with-alpha(0.36);
     out property <color> shadow-popup: root.dark ? root.bg.with-alpha(0.65) : root.text.with-alpha(0.14);
 
-    // ── Yazı ölçeği (Beta.2: bir kademe büyütülmüş okunabilir ölçek) ─────
+    // ── Yazı ölçeği (%100 — beta.1 / DESIGN.md) ──────────────────────────
     out property <string> font-mono-family: "Menlo";
-    out property <length> font-caption: 13px;
-    out property <length> font-mono: 14px;
-    out property <length> font-body: 15px;
-    out property <length> font-title: 20px;
-    out property <length> font-display: 26px;
+    out property <length> font-caption: 12px;
+    out property <length> font-mono: 13px;
+    out property <length> font-body: 14px;
+    out property <length> font-title: 18px;
+    out property <length> font-display: 24px;
 
     out property <int> weight-regular: 400;
     out property <int> weight-medium: 500;
@@ -69,13 +69,14 @@ export global Theme {
     out property <length> radius: 6px;
     out property <length> border-width: 1px;
     out property <length> focus-ring: 2px;
-    out property <length> control-height: 36px;
-    out property <length> row-height: 40px;
+    out property <length> control-height: 32px;
+    out property <length> row-height: 36px;
+    out property <length> ranking-row-height: 40px;
     out property <length> column-header-height: 48px;
-    out property <length> header-height: 52px;
-    out property <length> icon-sm: 16px;
-    out property <length> icon-md: 18px;
-    out property <length> icon-lg: 22px;
+    out property <length> header-height: 48px;
+    out property <length> icon-sm: 14px;
+    out property <length> icon-md: 16px;
+    out property <length> icon-lg: 20px;
     out property <length> stroke-width: 1.5px;
     out property <length> switch-track-width: 36px;
     out property <length> switch-track-height: 20px;
@@ -105,6 +106,13 @@ export global Theme {
     out property <length> col-date-width: 132px;
     out property <length> inspector-min-width: 300px;
     out property <length> inspector-width: 384px;
+    out property <length> search-preview-min-width: 360px;
+    out property <length> search-preview-width: 400px;
+    out property <length> ranking-panel-min-width: 360px;
+    out property <length> ranking-panel-width: 420px;
+    out property <length> settings-col-width: 880px;
+    out property <length> settings-control-width: 320px;
+    out property <length> settings-num-width: 96px;
     out property <length> repo-tree-min-width: 184px;
     out property <length> repo-tree-width: 240px;
     out property <length> repo-preview-min-width: 340px;
@@ -113,10 +121,6 @@ export global Theme {
     out property <length> dialog-width: 460px;
     out property <length> menu-width: 340px;
     out property <length> overflow-menu-width: 224px;
-    out property <length> form-max-width: 760px;
-    out property <length> list-max-width: 1200px;
-    out property <length> workspace-max-width: 1440px;
-    out property <length> search-max-width: 1200px;
     out property <length> toast-max-width: 560px;
     out property <length> shadow-blur: 16px;
     out property <length> shadow-offset-y: 8px;

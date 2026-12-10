@@ -1,21 +1,73 @@
-// Kaje Desktop — Ayarlar sayfası (Depo, Klasör düzeni, XML çıktısı, Otomatik sıralama, Görünüm, KJ Arama)
+// Kaje Desktop — Sade Ayarlar sayfası (tek sütun, sola hizalı, kart yok, her ayar tek satır)
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { Button } from "../components/button.slint";
-import { Badge } from "../components/badge.slint";
 import { Banner } from "../components/banner.slint";
 import { Icon } from "../components/icons.slint";
 import { SegmentedControl } from "../components/segmented_control.slint";
 import { Select } from "../components/select.slint";
-import { SwitchRow } from "../components/switch_row.slint";
+import { InlineSwitch } from "../components/switch_row.slint";
 import { TextInput } from "../components/text_input.slint";
 import { RepoRootRow } from "settings_types.slint";
 
 export { RepoRootRow }
 
+// Tek satırlı ayar düzeni: sol etiket + bir satır muted açıklama, sağ kontrol.
+component SettingRow inherits Rectangle {
+    in property <string> label: "";
+    in property <string> description: "";
+    in property <string> error-text: "";
+
+    background: transparent;
+
+    HorizontalLayout {
+        padding-top: Theme.space-4;
+        padding-bottom: Theme.space-4;
+        spacing: Theme.space-24;
+        min-height: Theme.control-height + Theme.space-8;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: Theme.space-4;
+
+            Text {
+                text: root.label;
+                color: Theme.text;
+                font-size: Theme.font-body;
+                font-weight: Theme.weight-regular;
+                overflow: elide;
+            }
+
+            if root.description != "" && root.error-text == "" : Text {
+                text: root.description;
+                color: Theme.text-muted;
+                font-size: Theme.font-caption;
+                overflow: elide;
+            }
+
+            if root.error-text != "" : Text {
+                text: root.error-text;
+                color: Theme.danger;
+                font-size: Theme.font-caption;
+                wrap: word-wrap;
+            }
+        }
+
+        HorizontalLayout {
+            horizontal-stretch: 0;
+            spacing: Theme.space-8;
+            alignment: end;
+
+            @children
+        }
+    }
+}
+
 export component SettingsPage inherits Rectangle {
-    // ── Veri sözleşmesi (görev 024 / 025 / 031) ──────────────────────────
+    // ── Veri sözleşmesi ──────────────────────────────────────────────────
     in property <[RepoRootRow]> repo-roots: [];
     in-out property <string> folder-template: "";
     in-out property <bool> month-names: false;
@@ -29,20 +81,24 @@ export component SettingsPage inherits Rectangle {
     in-out property <int> theme-index: 0;
     in-out property <string> rescan-minutes: "";
     in property <string> rescan-error: "";
-    // Beta.2: Saate göre otomatik sıralama ayarları
+    // Otomasyon
+    in-out property <bool> auto-resort: false;
+    in-out property <bool> auto-schedule: false;
     in-out property <string> auto-lead-minutes: "15";
     in property <string> auto-lead-error: "";
     in property <[string]> auto-root-choices: [];
     in-out property <int> auto-root-index: 0;
+    // Bildirim (035 ile ortak sözleşme)
+    in-out property <bool> bulletin-notify-enabled: true;
+    in-out property <int> bulletin-notify-minutes: 15;
+    // Durum
     in property <bool> dirty: false;
     in property <string> status-text: "";
     in property <bool> status-danger: false;
     in property <string> config-warning: "";
-
-    // Görsel doğrulama ve gezinme için kaydırma yardımcısı
     in property <bool> scroll-to-auto: false;
 
-    // Geri çağrılar
+    // ── Geri çağrılar ────────────────────────────────────────────────────
     callback add-repo-root();
     callback add-network-root();
     callback remove-repo-root(int);
@@ -51,6 +107,9 @@ export component SettingsPage inherits Rectangle {
     callback browse-repo-root(int);
     callback browse-xml-output();
     callback template-edited();
+    callback auto-resort-toggled(bool);
+    callback auto-schedule-toggled(bool);
+    callback bulletin-notify-changed(bool, int);
     callback save-settings();
     callback discard-settings();
     callback open-config-folder();
@@ -65,7 +124,7 @@ export component SettingsPage inherits Rectangle {
     VerticalLayout {
         spacing: 0px;
 
-        // ── Tek sayfa başlığı (52 px, tam genişlik — sol gezinmeyle kesintisiz çizgi) ─
+        // ── Tek sayfa başlığı (48 px, tam genişlik) ──────────────────────
         Rectangle {
             height: Theme.header-height;
             background: Theme.bg;
@@ -79,82 +138,76 @@ export component SettingsPage inherits Rectangle {
             }
 
             HorizontalLayout {
-                padding-left: Theme.space-16;
-                padding-right: Theme.space-16;
+                padding-left: Theme.space-24;
+                padding-right: Theme.space-24;
                 spacing: Theme.space-12;
 
-                        Text {
-                            horizontal-stretch: 1;
-                            min-width: 0px;
-                            text: "Ayarlar";
-                            color: Theme.text;
-                            font-size: Theme.font-title;
-                            font-weight: Theme.weight-semibold;
-                            vertical-alignment: center;
-                            overflow: elide;
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    text: "Ayarlar";
+                    color: Theme.text;
+                    font-size: Theme.font-title;
+                    font-weight: Theme.weight-semibold;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                if root.status-text != "" && (!root.dirty || root.status-danger) : HorizontalLayout {
+                    spacing: Theme.space-4;
+                    alignment: end;
+
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            name: root.status-danger ? "danger" : "check";
+                            size: Theme.icon-sm;
+                            icon-color: root.status-danger ? Theme.danger : Theme.success;
                         }
+                    }
 
-                        if root.dirty : VerticalLayout {
-                            alignment: center;
-                            Badge {
-                                text: "Kaydedilmemiş değişiklikler";
-                                variant: "accent";
+                    Text {
+                        text: root.status-text;
+                        color: root.status-danger ? Theme.danger : Theme.text-muted;
+                        font-size: Theme.font-caption;
+                        vertical-alignment: center;
+                    }
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.space-8;
+                    alignment: end;
+
+                    if root.dirty : VerticalLayout {
+                        alignment: center;
+                        Button {
+                            text: "Vazgeç";
+                            variant: "secondary";
+                            clicked => {
+                                root.discard-settings();
                             }
                         }
+                    }
 
-                        if root.status-text != "" && (!root.dirty || root.status-danger) : HorizontalLayout {
-                            spacing: Theme.space-4;
-                            alignment: end;
-
-                            VerticalLayout {
-                                alignment: center;
-                                Icon {
-                                    name: root.status-danger ? "danger" : "check";
-                                    size: Theme.icon-sm;
-                                    icon-color: root.status-danger ? Theme.danger : Theme.success;
-                                }
-                            }
-
-                            Text {
-                                text: root.status-text;
-                                color: root.status-danger ? Theme.danger : Theme.text-muted;
-                                font-size: Theme.font-caption;
-                                vertical-alignment: center;
-                            }
-                        }
-
-                        HorizontalLayout {
-                            spacing: Theme.space-8;
-                            alignment: end;
-
-                            if root.dirty : VerticalLayout {
-                                alignment: center;
-                                Button {
-                                    text: "Vazgeç";
-                                    variant: "secondary";
-                                    clicked => {
-                                        root.discard-settings();
-                                    }
-                                }
-                            }
-
-                            VerticalLayout {
-                                alignment: center;
-                                Button {
-                                    text: "Kaydet";
-                                    variant: "primary";
-                                    clicked => {
-                                        root.save-settings();
-                                    }
-                                }
+                    VerticalLayout {
+                        alignment: center;
+                        Button {
+                            text: "Kaydet";
+                            variant: "primary";
+                            enabled: root.dirty;
+                            clicked => {
+                                root.save-settings();
                             }
                         }
                     }
                 }
+            }
+        }
 
-        // ── Tek sütun kaydırılabilir ayar gövdesi (ortalanmış, en fazla form-max-width) ─
+        // ── Tek sütun, sola hizalı ayar gövdesi ──────────────────────────
         settings-scroll := ScrollView {
             vertical-stretch: 1;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
             content-y: root.scroll-to-auto
                 ? max(
                     min(0px, self.visible-height - self.content-height),
@@ -164,430 +217,99 @@ export component SettingsPage inherits Rectangle {
 
             HorizontalLayout {
                 width: max(settings-scroll.visible-width, Theme.space-48);
-                alignment: center;
+                alignment: start;
                 padding-left: Theme.space-24;
                 padding-right: Theme.space-24;
-                padding-top: Theme.space-24;
-                padding-bottom: Theme.space-32;
+                padding-top: Theme.space-16;
+                padding-bottom: Theme.space-24;
 
                 VerticalLayout {
-                    width: min(settings-scroll.visible-width - Theme.space-48, Theme.form-max-width);
+                    width: min(settings-scroll.visible-width - Theme.space-48, Theme.settings-col-width);
                     spacing: Theme.space-16;
                     alignment: start;
 
-                    // Bozuk yapılandırma yedeklendi uyarısı (modal değil, satır içi)
                     if root.config-warning != "" : Banner {
                         variant: "warning";
                         message: root.config-warning;
-                        action-label: "Ayar klasörünü aç";
+                        action-label: "Klasörü aç";
                         action-clicked => {
                             root.open-config-folder();
                         }
                     }
 
-                    // ── Bölüm 1: Depo ────────────────────────────────────
+                    // ── 1. Çıktı ─────────────────────────────────────────
                     VerticalLayout {
-                        spacing: Theme.space-12;
+                        spacing: Theme.space-4;
 
-                        HorizontalLayout {
-                            spacing: Theme.space-12;
+                        Text {
+                            text: "Çıktı";
+                            color: Theme.text;
+                            font-size: Theme.font-body;
+                            font-weight: Theme.weight-semibold;
+                        }
 
-                            VerticalLayout {
-                                horizontal-stretch: 1;
-                                spacing: Theme.space-4;
-
-                                Text {
-                                    text: "Depo";
-                                    color: Theme.text;
-                                    font-size: Theme.font-body;
-                                    font-weight: Theme.weight-semibold;
-                                }
-
-                                Text {
-                                    text: "Haber ve sıralama dosyalarının bulunduğu yerel klasörler ve ortak ağ paylaşımları";
-                                    color: Theme.text-muted;
-                                    font-size: Theme.font-caption;
-                                    wrap: word-wrap;
-                                }
-                            }
+                        SettingRow {
+                            label: "XML çıktı dosyası";
+                            description: "Sıralama sonrası otomatik kaydedilen XML yolu";
+                            error-text: root.xml-output-error;
 
                             VerticalLayout {
                                 alignment: center;
-                                Button {
-                                    text: "Ağ kökü ekle";
-                                    variant: "secondary";
-                                    clicked => { root.add-network-root(); }
-                                }
-                            }
-
-                            VerticalLayout {
-                                alignment: center;
-                                Button {
-                                    text: "Kök ekle";
-                                    icon: "plus";
-                                    variant: "secondary";
-                                    clicked => {
-                                        root.add-repo-root();
-                                    }
-                                }
-                            }
-                        }
-
-                        if root.repo-roots.length == 0 : Rectangle {
-                            background: Theme.bg;
-
-                            Rectangle {
-                                x: 0px;
-                                y: 0px;
-                                width: parent.width;
-                                height: Theme.border-width;
-                                background: Theme.border;
-                            }
-
-                            HorizontalLayout {
-                                padding-top: Theme.space-12;
-                                padding-bottom: Theme.space-12;
-
-                                Text {
-                                    text: "Tanımlı depo kökü yok. Yerel klasör veya ağ paylaşımı ekleyin.";
-                                    color: Theme.text-muted;
-                                    font-size: Theme.font-caption;
-                                }
-                            }
-                        }
-
-                        if root.repo-roots.length > 0 : VerticalLayout {
-                            spacing: 0px;
-
-                            Rectangle {
-                                height: Theme.border-width;
-                                background: Theme.border;
-                            }
-
-                            for item[idx] in root.repo-roots : Rectangle {
-                                private property <bool> has-error: item.error != "";
-
-                                background: has-error ? Theme.danger-soft : Theme.bg;
-
-                                if has-error : Rectangle {
-                                    x: 0px;
-                                    y: 0px;
-                                    width: Theme.nav-indicator-width;
-                                    height: parent.height;
-                                    background: Theme.danger;
-                                }
-
-                                Rectangle {
-                                    x: 0px;
-                                    y: parent.height - Theme.border-width;
-                                    width: parent.width;
-                                    height: Theme.border-width;
-                                    background: Theme.border;
-                                }
-
-                                VerticalLayout {
-                                    padding-left: has-error ? Theme.space-12 : 0px;
-                                    padding-right: has-error ? Theme.space-12 : 0px;
-                                    padding-top: Theme.space-8;
-                                    padding-bottom: Theme.space-8;
-                                    spacing: Theme.space-8;
-
-                                    // Satır 1: Tür (Yerel/Ağ) + Etiket + Sil
-                                    HorizontalLayout {
-                                        spacing: Theme.space-8;
-
-                                        HorizontalLayout {
-                                            width: Theme.col-time-width;
-                                            spacing: Theme.space-4;
-                                            alignment: start;
-
-                                            VerticalLayout {
-                                                alignment: center;
-                                                Icon {
-                                                    name: item.network ? "server" : "hard-drive";
-                                                    size: Theme.icon-sm;
-                                                    icon-color: Theme.text-muted;
-                                                }
-                                            }
-
-                                            Text {
-                                                text: item.network ? "Ağ" : "Yerel";
-                                                color: Theme.text-muted;
-                                                font-size: Theme.font-caption;
-                                                vertical-alignment: center;
-                                            }
-                                        }
-
-                                        TextInput {
-                                            horizontal-stretch: 1;
-                                            text: item.label;
-                                            placeholder: "Depo etiketi";
-                                            edited(val) => {
-                                                root.edit-repo-root-label(idx, val);
-                                            }
-                                        }
-
-                                        VerticalLayout {
-                                            alignment: center;
-                                            Button {
-                                                icon: "trash";
-                                                variant: "ghost";
-                                                accessible-name: item.label + " depo kökünü kaldır";
-                                                clicked => {
-                                                    root.remove-repo-root(idx);
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Satır 2: Tam genişlikte klasör yolu + Gözat
-                                    HorizontalLayout {
-                                        spacing: Theme.space-8;
-
-                                        TextInput {
-                                            horizontal-stretch: 1;
-                                            text: item.path;
-                                            placeholder: "Klasör yolu (ör. C:\\... veya \\\\sunucu\\paylasim)";
-                                            monospace: true;
-                                            invalid: has-error;
-                                            edited(val) => { root.edit-repo-root-path(idx, val); }
-                                        }
-
-                                        VerticalLayout {
-                                            alignment: center;
-                                            Button {
-                                                text: "Gözat";
-                                                variant: "secondary";
-                                                clicked => {
-                                                    root.browse-repo-root(idx);
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    if has-error : HorizontalLayout {
-                                        spacing: Theme.space-8;
-                                        alignment: start;
-
-                                        VerticalLayout {
-                                            alignment: center;
-                                            Icon {
-                                                name: "danger";
-                                                size: Theme.icon-sm;
-                                                icon-color: Theme.danger;
-                                            }
-                                        }
-
-                                        Text {
-                                            horizontal-stretch: 1;
-                                            text: item.error;
-                                            color: Theme.danger;
-                                            font-size: Theme.font-caption;
-                                            wrap: word-wrap;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        height: Theme.border-width;
-                        background: Theme.border;
-                    }
-
-                    // ── Bölüm 2: Klasör düzeni ───────────────────────────
-                    VerticalLayout {
-                        spacing: Theme.space-12;
-
-                        VerticalLayout {
-                            spacing: Theme.space-4;
-
-                            Text {
-                                text: "Klasör düzeni";
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                                font-weight: Theme.weight-semibold;
-                            }
-
-                            Text {
-                                text: "Yeni eklenen dosyaların depoda yerleştirileceği klasör yolu şablonu";
-                                color: Theme.text-muted;
-                                font-size: Theme.font-caption;
-                                wrap: word-wrap;
-                            }
-                        }
-
-                        TextInput {
-                            label: "Klasör şablonu";
-                            text <=> root.folder-template;
-                            monospace: true;
-                            error-text: root.template-error;
-                            helper-text: "Değişkenler: {yıl}, {ay}, {gün}, {bülten}, {tür}";
-                            edited => {
-                                root.template-edited();
-                            }
-                        }
-
-                        SwitchRow {
-                            label: "Ay klasörlerinde Türkçe ad kullan";
-                            description: "Açıkken sayı yerine Türkçe ay adı yazılır (ör. 02 yerine ŞUBAT)";
-                            checked <=> root.month-names;
-                            toggled => {
-                                root.template-edited();
-                            }
-                        }
-
-                        if root.template-preview != "" : Rectangle {
-                            background: Theme.surface;
-                            border-radius: Theme.radius-sm;
-
-                            HorizontalLayout {
-                                padding-left: Theme.space-12;
-                                padding-right: Theme.space-12;
-                                padding-top: Theme.space-8;
-                                padding-bottom: Theme.space-8;
-                                spacing: Theme.space-12;
-
-                                Text {
-                                    text: "Örnek yol";
-                                    color: Theme.text-muted;
-                                    font-size: Theme.font-caption;
-                                    vertical-alignment: center;
-                                }
-
-                                Text {
-                                    horizontal-stretch: 1;
-                                    text: root.template-preview;
-                                    color: Theme.text;
-                                    font-size: Theme.font-mono;
-                                    font-family: Theme.font-mono-family;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                }
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        height: Theme.border-width;
-                        background: Theme.border;
-                    }
-
-                    // ── Bölüm 3: XML çıktısı ─────────────────────────────
-                    VerticalLayout {
-                        spacing: Theme.space-12;
-
-                        VerticalLayout {
-                            spacing: Theme.space-4;
-
-                            Text {
-                                text: "XML çıktısı";
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                                font-weight: Theme.weight-semibold;
-                            }
-
-                            Text {
-                                text: "Sıralama sonrası otomatik kaydedilen UTF-8 (BOM'suz) XML dosyasının yolu ve etiket biçimi";
-                                color: Theme.text-muted;
-                                font-size: Theme.font-caption;
-                                wrap: word-wrap;
-                            }
-                        }
-
-                        VerticalLayout {
-                            spacing: Theme.space-4;
-
-                            Text {
-                                text: "XML çıktı dosyası";
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                            }
-
-                            HorizontalLayout {
-                                spacing: Theme.space-8;
-
                                 TextInput {
-                                    horizontal-stretch: 1;
+                                    width: Theme.settings-control-width - Theme.col-time-width;
                                     text <=> root.xml-output-path;
-                                    edited => { root.template-edited(); }
                                     monospace: true;
                                     invalid: root.xml-output-error != "";
-                                    placeholder: "C:\\Kullanicilar\\Operator\\Belgeler\\cikti.xml";
-                                }
-
-                                VerticalLayout {
-                                    alignment: center;
-                                    Button {
-                                        text: "Gözat";
-                                        variant: "secondary";
-                                        clicked => {
-                                            root.browse-xml-output();
-                                        }
+                                    placeholder: "C:\\...\\cikti.xml";
+                                    edited => {
+                                        root.template-edited();
                                     }
                                 }
                             }
 
-                            if root.xml-output-error != "" : Text {
-                                text: root.xml-output-error;
-                                color: Theme.danger;
-                                font-size: Theme.font-caption;
-                                wrap: word-wrap;
+                            VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    text: "Gözat";
+                                    variant: "secondary";
+                                    clicked => {
+                                        root.browse-xml-output();
+                                    }
+                                }
                             }
                         }
 
-                        HorizontalLayout {
-                            spacing: Theme.space-24;
-                            alignment: start;
+                        SettingRow {
+                            label: "Etiket harfi";
+                            description: "XML etiketlerinin küçük veya büyük harf biçimi";
 
                             VerticalLayout {
-                                spacing: Theme.space-4;
-
-                                Text {
-                                    text: "XML type değeri";
-                                    color: Theme.text;
-                                    font-size: Theme.font-body;
-                                }
-
-                                HorizontalLayout {
-                                    alignment: start;
-                                    TextInput {
-                                        width: Theme.col-date-width + Theme.space-24;
-                                        text <=> root.xml-type;
-                                        edited => { root.template-edited(); }
-                                        monospace: true;
-                                        placeholder: "KJ";
+                                alignment: center;
+                                SegmentedControl {
+                                    options: ["<news>", "<NEWS>"];
+                                    current-index: root.tag-uppercase ? 1 : 0;
+                                    accessible-name: "XML etiket harf biçimi";
+                                    selected(idx) => {
+                                        root.tag-uppercase = (idx == 1);
+                                        root.template-edited();
                                     }
                                 }
-
-                                Text {
-                                    text: "XML çıktısındaki <type> alanına yazılır";
-                                    color: Theme.text-muted;
-                                    font-size: Theme.font-caption;
-                                }
                             }
+                        }
+
+                        SettingRow {
+                            label: "Tür";
+                            description: "XML çıktısındaki <type> değeri";
 
                             VerticalLayout {
-                                spacing: Theme.space-4;
-
-                                Text {
-                                    text: "XML etiket harf biçimi";
-                                    color: Theme.text;
-                                    font-size: Theme.font-body;
-                                }
-
-                                HorizontalLayout {
-                                    alignment: start;
-
-                                    SegmentedControl {
-                                        options: ["<news> / <no>", "<NEWS> / <NO>"];
-                                        current-index: root.tag-uppercase ? 1 : 0;
-                                        accessible-name: "XML etiket harf biçimi";
-                                        selected(idx) => {
-                                            root.tag-uppercase = (idx == 1);
-                                            root.template-edited();
-                                        }
+                                alignment: center;
+                                TextInput {
+                                    width: Theme.settings-num-width;
+                                    text <=> root.xml-type;
+                                    monospace: true;
+                                    placeholder: "KJ";
+                                    edited => {
+                                        root.template-edited();
                                     }
                                 }
                             }
@@ -599,78 +321,82 @@ export component SettingsPage inherits Rectangle {
                         background: Theme.border;
                     }
 
-                    // ── Bölüm 4: Otomatik sıralama (Beta.2) ──────────────
+                    // ── 2. Otomasyon ─────────────────────────────────────
                     auto-section := VerticalLayout {
-                        spacing: Theme.space-12;
+                        spacing: Theme.space-4;
 
-                        VerticalLayout {
-                            spacing: Theme.space-4;
+                        Text {
+                            text: "Otomasyon";
+                            color: Theme.text;
+                            font-size: Theme.font-body;
+                            font-weight: Theme.weight-semibold;
+                        }
 
-                            Text {
-                                text: "Otomatik sıralama";
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                                font-weight: Theme.weight-semibold;
-                            }
+                        SettingRow {
+                            label: "Dosya değişince sırala";
+                            description: "Yüklü dosyalar güncellendiğinde XML çıktısını yeniler";
 
-                            Text {
-                                text: "Saate göre otomatik sıralamada bülten başlangıcından önceki hazırlık süresi ve dosya kaynağı";
-                                color: Theme.text-muted;
-                                font-size: Theme.font-caption;
-                                wrap: word-wrap;
+                            VerticalLayout {
+                                alignment: center;
+                                InlineSwitch {
+                                    checked <=> root.auto-resort;
+                                    toggled(val) => {
+                                        root.auto-resort-toggled(val);
+                                    }
+                                }
                             }
                         }
 
-                        VerticalLayout {
-                            spacing: Theme.space-4;
+                        SettingRow {
+                            label: "Saate göre sırala";
+                            description: "Yaklaşan bültenin dosyalarını depodan otomatik sıralar";
 
-                            Text {
-                                text: "Başlangıçtan kaç dakika önce";
-                                color: Theme.text;
-                                font-size: Theme.font-body;
+                            VerticalLayout {
+                                alignment: center;
+                                InlineSwitch {
+                                    checked <=> root.auto-schedule;
+                                    toggled(val) => {
+                                        root.auto-schedule-toggled(val);
+                                    }
+                                }
                             }
+                        }
 
-                            HorizontalLayout {
-                                alignment: start;
+                        SettingRow {
+                            label: "Hazırlık süresi";
+                            description: "Bülten başlangıcından kaç dakika önce sıralanacağı";
+                            error-text: root.auto-lead-error;
+
+                            VerticalLayout {
+                                alignment: center;
                                 TextInput {
-                                    width: Theme.col-date-width + Theme.space-24;
+                                    width: Theme.settings-num-width;
                                     text <=> root.auto-lead-minutes;
-                                    edited => { root.template-edited(); }
                                     monospace: true;
                                     placeholder: "15";
                                     invalid: root.auto-lead-error != "";
+                                    edited => {
+                                        root.template-edited();
+                                    }
                                 }
                             }
 
-                            if root.auto-lead-error != "" : Text {
-                                text: root.auto-lead-error;
-                                color: Theme.danger;
-                                font-size: Theme.font-caption;
-                                wrap: word-wrap;
-                            }
-
-                            if root.auto-lead-error == "" : Text {
-                                text: "Örneğin 15 dakika ayarlandığında 19:00 Ana Haber bülteni 18:45'te otomatik sıralanır";
+                            Text {
+                                text: "dk";
                                 color: Theme.text-muted;
                                 font-size: Theme.font-caption;
-                                wrap: word-wrap;
+                                vertical-alignment: center;
                             }
                         }
 
-                        VerticalLayout {
-                            spacing: Theme.space-4;
+                        SettingRow {
+                            label: "Kaynak depo kökü";
+                            description: "Saate göre otomatik sıralamanın taranacağı depo";
 
-                            Text {
-                                text: "Kaynak depo kökü";
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                            }
-
-                            HorizontalLayout {
-                                alignment: start;
-
+                            VerticalLayout {
+                                alignment: center;
                                 Select {
-                                    width: min(parent.width, Theme.col-xml-width);
+                                    width: Theme.settings-control-width;
                                     options: root.auto-root-choices;
                                     current-value: root.selected-auto-root;
                                     placeholder: "Depo kökü seçin";
@@ -682,12 +408,94 @@ export component SettingsPage inherits Rectangle {
                                     }
                                 }
                             }
+                        }
+                    }
 
-                            Text {
-                                text: "Saate göre otomatik sıralama haber ve sıralama dosyalarını bu depo kökünden çeker";
-                                color: Theme.text-muted;
-                                font-size: Theme.font-caption;
-                                wrap: word-wrap;
+                    Rectangle {
+                        height: Theme.border-width;
+                        background: Theme.border;
+                    }
+
+                    // ── 3. Bildirim ──────────────────────────────────────
+                    VerticalLayout {
+                        spacing: Theme.space-4;
+
+                        Text {
+                            text: "Bildirim";
+                            color: Theme.text;
+                            font-size: Theme.font-body;
+                            font-weight: Theme.weight-semibold;
+                        }
+
+                        SettingRow {
+                            label: "Bülten yaklaşınca bildir";
+                            description: "Yayın saati yaklaştığında bildirim gösterir";
+
+                            VerticalLayout {
+                                alignment: center;
+                                InlineSwitch {
+                                    checked <=> root.bulletin-notify-enabled;
+                                    toggled(val) => {
+                                        root.bulletin-notify-changed(val, root.bulletin-notify-minutes);
+                                    }
+                                }
+                            }
+                        }
+
+                        SettingRow {
+                            label: "Bildirim süresi";
+                            description: "Bülten başlangıcından kaç dakika önce uyarılacağı";
+
+                            HorizontalLayout {
+                                spacing: Theme.space-8;
+                                alignment: end;
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    Button {
+                                        text: "−";
+                                        variant: "secondary";
+                                        enabled: root.bulletin-notify-enabled && root.bulletin-notify-minutes > 1;
+                                        accessible-name: "Bildirim süresini azalt";
+                                        clicked => {
+                                            root.bulletin-notify-minutes = root.bulletin-notify-minutes > 5
+                                                ? root.bulletin-notify-minutes - 5
+                                                : max(1, root.bulletin-notify-minutes - 1);
+                                            root.bulletin-notify-changed(
+                                                root.bulletin-notify-enabled,
+                                                root.bulletin-notify-minutes,
+                                            );
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    width: Theme.space-48;
+                                    text: root.bulletin-notify-minutes + " dk";
+                                    color: root.bulletin-notify-enabled ? Theme.text : Theme.text-muted;
+                                    font-size: Theme.font-body;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    Button {
+                                        text: "+";
+                                        variant: "secondary";
+                                        enabled: root.bulletin-notify-enabled && root.bulletin-notify-minutes < 120;
+                                        accessible-name: "Bildirim süresini artır";
+                                        clicked => {
+                                            root.bulletin-notify-minutes = root.bulletin-notify-minutes < 5
+                                                ? root.bulletin-notify-minutes + 1
+                                                : min(120, root.bulletin-notify-minutes + 5);
+                                            root.bulletin-notify-changed(
+                                                root.bulletin-notify-enabled,
+                                                root.bulletin-notify-minutes,
+                                            );
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -697,39 +505,67 @@ export component SettingsPage inherits Rectangle {
                         background: Theme.border;
                     }
 
-                    // ── Bölüm 5: Görünüm ─────────────────────────────────
+                    // ── 4. Arama ─────────────────────────────────────────
                     VerticalLayout {
-                        spacing: Theme.space-12;
+                        spacing: Theme.space-4;
 
-                        VerticalLayout {
-                            spacing: Theme.space-4;
-
-                            Text {
-                                text: "Görünüm";
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                                font-weight: Theme.weight-semibold;
-                            }
-
-                            Text {
-                                text: "Renk teması ve hareket tercihleri";
-                                color: Theme.text-muted;
-                                font-size: Theme.font-caption;
-                            }
+                        Text {
+                            text: "Arama";
+                            color: Theme.text;
+                            font-size: Theme.font-body;
+                            font-weight: Theme.weight-semibold;
                         }
 
-                        VerticalLayout {
-                            spacing: Theme.space-8;
+                        SettingRow {
+                            label: "Yeniden tarama süresi";
+                            description: "KJ dizininin otomatik güncellenme aralığı (0 kapalı)";
+                            error-text: root.rescan-error;
 
-                            Text {
-                                text: "Tema";
-                                color: Theme.text;
-                                font-size: Theme.font-body;
+                            VerticalLayout {
+                                alignment: center;
+                                TextInput {
+                                    width: Theme.settings-num-width;
+                                    text <=> root.rescan-minutes;
+                                    monospace: true;
+                                    placeholder: "15";
+                                    invalid: root.rescan-error != "";
+                                    edited => {
+                                        root.template-edited();
+                                    }
+                                }
                             }
 
-                            HorizontalLayout {
-                                alignment: start;
+                            Text {
+                                text: "dk";
+                                color: Theme.text-muted;
+                                font-size: Theme.font-caption;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
 
+                    Rectangle {
+                        height: Theme.border-width;
+                        background: Theme.border;
+                    }
+
+                    // ── 5. Görünüm ───────────────────────────────────────
+                    VerticalLayout {
+                        spacing: Theme.space-4;
+
+                        Text {
+                            text: "Görünüm";
+                            color: Theme.text;
+                            font-size: Theme.font-body;
+                            font-weight: Theme.weight-semibold;
+                        }
+
+                        SettingRow {
+                            label: "Tema";
+                            description: "Arayüz renk şeması";
+
+                            VerticalLayout {
+                                alignment: center;
                                 SegmentedControl {
                                     options: ["Sistem", "Açık", "Koyu"];
                                     current-index: root.theme-index;
@@ -741,12 +577,6 @@ export component SettingsPage inherits Rectangle {
                                 }
                             }
                         }
-
-                        SwitchRow {
-                            label: "Hareketi azalt";
-                            description: "Arayüz geçiş ve vurgu animasyonlarını kapatır";
-                            checked <=> Theme.reduced-motion;
-                        }
                     }
 
                     Rectangle {
@@ -754,101 +584,157 @@ export component SettingsPage inherits Rectangle {
                         background: Theme.border;
                     }
 
-                    // ── Bölüm 5: KJ Arama ────────────────────────────────
+                    // ── 6. Depo ──────────────────────────────────────────
                     VerticalLayout {
-                        spacing: Theme.space-12;
+                        spacing: Theme.space-8;
 
-                        VerticalLayout {
-                            spacing: Theme.space-4;
+                        HorizontalLayout {
+                            spacing: Theme.space-8;
 
                             Text {
-                                text: "KJ Arama";
+                                horizontal-stretch: 1;
+                                text: "Depo";
                                 color: Theme.text;
                                 font-size: Theme.font-body;
                                 font-weight: Theme.weight-semibold;
+                                vertical-alignment: center;
                             }
 
-                            Text {
-                                text: "Depo klasörlerindeki KJ dizininin otomatik güncellenme sıklığı";
-                                color: Theme.text-muted;
-                                font-size: Theme.font-caption;
-                                wrap: word-wrap;
-                            }
-                        }
-
-                        VerticalLayout {
-                            spacing: Theme.space-4;
-
-                            Text {
-                                text: "Yeniden tarama sıklığı (dakika)";
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                            }
-
-                            HorizontalLayout {
-                                alignment: start;
-                                TextInput {
-                                    width: Theme.col-date-width + Theme.space-24;
-                                    text <=> root.rescan-minutes;
-                                    edited => { root.template-edited(); }
-                                    monospace: true;
-                                    placeholder: "15";
-                                    invalid: root.rescan-error != "";
+                            Button {
+                                text: "Ağ kökü ekle";
+                                variant: "ghost";
+                                clicked => {
+                                    root.add-network-root();
                                 }
                             }
 
-                            if root.rescan-error != "" : Text {
-                                text: root.rescan-error;
+                            Button {
+                                text: "Kök ekle";
+                                icon: "plus";
+                                variant: "secondary";
+                                clicked => {
+                                    root.add-repo-root();
+                                }
+                            }
+                        }
+
+                        if root.repo-roots.length == 0 : Text {
+                            text: "Tanımlı depo kökü yok.";
+                            color: Theme.text-muted;
+                            font-size: Theme.font-caption;
+                        }
+
+                        for item[idx] in root.repo-roots : VerticalLayout {
+                            spacing: Theme.space-4;
+
+                            HorizontalLayout {
+                                spacing: Theme.space-8;
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    Icon {
+                                        name: item.network ? "server" : "hard-drive";
+                                        size: Theme.icon-sm;
+                                        icon-color: Theme.text-muted;
+                                    }
+                                }
+
+                                TextInput {
+                                    width: Theme.col-date-width + Theme.space-16;
+                                    text: item.label;
+                                    placeholder: "Etiket";
+                                    edited(val) => {
+                                        root.edit-repo-root-label(idx, val);
+                                    }
+                                }
+
+                                TextInput {
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
+                                    text: item.path;
+                                    placeholder: "Klasör veya ağ yolu";
+                                    monospace: true;
+                                    invalid: item.error != "";
+                                    edited(val) => {
+                                        root.edit-repo-root-path(idx, val);
+                                    }
+                                }
+
+                                Button {
+                                    text: "Gözat";
+                                    variant: "secondary";
+                                    clicked => {
+                                        root.browse-repo-root(idx);
+                                    }
+                                }
+
+                                Button {
+                                    icon: "trash";
+                                    variant: "ghost";
+                                    accessible-name: item.label + " depo kökünü kaldır";
+                                    clicked => {
+                                        root.remove-repo-root(idx);
+                                    }
+                                }
+                            }
+
+                            if item.error != "" : Text {
+                                text: item.error;
                                 color: Theme.danger;
                                 font-size: Theme.font-caption;
                                 wrap: word-wrap;
                             }
-
-                            if root.rescan-error == "" : Text {
-                                text: "0 yazıldığında otomatik yeniden tarama kapanır";
-                                color: Theme.text-muted;
-                                font-size: Theme.font-caption;
-                                wrap: word-wrap;
-                            }
                         }
-                    }
 
-                    Rectangle {
-                        height: Theme.border-width;
-                        background: Theme.border;
-                    }
+                        SettingRow {
+                            label: "Klasör şablonu";
+                            description: root.template-preview != ""
+                                ? ("Örnek: " + root.template-preview)
+                                : "Değişkenler: {yıl}, {ay}, {gün}, {bülten}, {tür}";
+                            error-text: root.template-error;
 
-                    // ── Bölüm 6: Yapılandırma dosyaları ──────────────────
-                    VerticalLayout {
-                        spacing: Theme.space-12;
-
-                        VerticalLayout {
-                            spacing: Theme.space-4;
-
-                            Text {
-                                text: "Yapılandırma dosyaları";
-                                color: Theme.text;
-                                font-size: Theme.font-body;
-                                font-weight: Theme.weight-semibold;
-                            }
-
-                            Text {
-                                text: "Ayar ve bülten planı dosyalarının saklandığı klasör";
-                                color: Theme.text-muted;
-                                font-size: Theme.font-caption;
-                                wrap: word-wrap;
+                            VerticalLayout {
+                                alignment: center;
+                                TextInput {
+                                    width: Theme.settings-control-width;
+                                    text <=> root.folder-template;
+                                    monospace: true;
+                                    invalid: root.template-error != "";
+                                    edited => {
+                                        root.template-edited();
+                                    }
+                                }
                             }
                         }
 
-                        HorizontalLayout {
-                            alignment: start;
+                        SettingRow {
+                            label: "Türkçe ay adları";
+                            description: "Ay klasörlerinde sayı yerine ad kullanır (ŞUBAT)";
 
-                            Button {
-                                text: "Ayar klasörünü aç";
-                                icon: "folder";
-                                variant: "secondary";
-                                clicked => {
-                                    root.open-config-folder();
+                            VerticalLayout {
+                                alignment: center;
+                                InlineSwitch {
+                                    checked <=> root.month-names;
+                                    toggled => {
+                                        root.template-edited();
+                                    }
+                                }
+                            }
+                        }
+
+                        SettingRow {
+                            label: "Yapılandırma klasörü";
+                            description: "Ayar ve bülten planı dosyalarının konumu";
+
+                            VerticalLayout {
+                                alignment: center;
+                                Button {
+                                    text: "Klasörü aç";
+                                    icon: "folder";
+                                    variant: "ghost";
+                                    clicked => {
+                                        root.open-config-folder();
+                                    }
                                 }
                             }
                         }

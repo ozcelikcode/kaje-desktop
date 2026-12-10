@@ -171,9 +171,9 @@ export component InlineSwitch inherits Rectangle {
     }
 
     content := HorizontalLayout {
-        padding-left: Theme.space-8;
-        padding-right: Theme.space-8;
-        spacing: Theme.space-8;
+        padding-left: root.label != "" ? Theme.space-8 : 0px;
+        padding-right: root.label != "" ? Theme.space-8 : 0px;
+        spacing: root.label != "" ? Theme.space-8 : 0px;
         alignment: center;
 
         VerticalLayout {

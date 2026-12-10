@@ -124,6 +124,7 @@ export component AppWindow inherits Window {
     in-out property <bool> auto-menu-open: false;
     in-out property <bool> more-menu-open: false;
     in-out property <bool> side-panel-open: false;
+    in-out property <bool> xml-panel-open: false;
     in-out property <bool> all-blocks-open: false;
     in-out property <int> selected-suggestion: -1;
     in-out property <int> expanded-mix-id: -1;
@@ -172,6 +173,7 @@ export component AppWindow inherits Window {
     in property <[SearchHit]> results: [];
     in property <string> result-label: "";
     in-out property <int> selected-index: 0;
+    in-out property <bool> search-preview-open: false;
     in property <string> index-summary: "";
     in property <bool> indexing: false;
     in property <float> index-progress: -1.0;
@@ -542,8 +544,12 @@ export component AppWindow inherits Window {
                         root.side-panel-open = false;
                         return accept;
                     }
+                    if (root.xml-panel-open) {
+                        root.xml-panel-open = false;
+                        return accept;
+                    }
                 }
-                if (!root.busy && !root.side-panel-open && root.rows.length > 0) {
+                if (!root.busy && !root.side-panel-open && !root.xml-panel-open && root.rows.length > 0) {
                     if (event.text == Key.UpArrow) {
                         root.selected-row = root.selected-row <= 0 ? 0 : root.selected-row - 1;
                         root.select-row(root.selected-row);
@@ -561,8 +567,21 @@ export component AppWindow inherits Window {
                             root.selected-row = 0;
                             root.select-row(0);
                         }
+                        root.xml-panel-open = false;
                         root.all-blocks-open = false;
                         root.side-panel-open = true;
+                        return accept;
+                    }
+                }
+            }
+            if (root.current-page == 1) {
+                if (event.text == Key.Escape) {
+                    if (root.skipped-open) {
+                        root.skipped-open = false;
+                        return accept;
+                    }
+                    if (root.search-preview-open) {
+                        root.search-preview-open = false;
                         return accept;
                     }
                 }
@@ -685,6 +704,7 @@ export component AppWindow inherits Window {
                     auto-menu-open <=> root.auto-menu-open;
                     more-menu-open <=> root.more-menu-open;
                     side-panel-open <=> root.side-panel-open;
+                    xml-panel-open <=> root.xml-panel-open;
                     all-blocks-open <=> root.all-blocks-open;
                     selected-suggestion <=> root.selected-suggestion;
                     expanded-mix-id <=> root.expanded-mix-id;
@@ -777,6 +797,7 @@ export component AppWindow inherits Window {
                     results: root.results;
                     result-label: root.result-label;
                     selected-index <=> root.selected-index;
+                    preview-open <=> root.search-preview-open;
                     index-summary: root.index-summary;
                     indexing: root.indexing;
                     index-progress: root.index-progress;
@@ -1008,10 +1029,14 @@ export component AppWindow inherits Window {
                     theme-index <=> root.theme-index;
                     rescan-minutes <=> root.rescan-minutes;
                     rescan-error: root.rescan-error;
+                    auto-resort <=> root.auto-resort;
+                    auto-schedule <=> root.auto-schedule;
                     auto-lead-minutes <=> root.auto-lead-minutes;
                     auto-lead-error: root.auto-lead-error;
                     auto-root-choices: root.auto-root-choices;
                     auto-root-index <=> root.auto-root-index;
+                    bulletin-notify-enabled <=> root.bulletin-notify-enabled;
+                    bulletin-notify-minutes <=> root.bulletin-notify-minutes;
                     dirty: root.settings-dirty;
                     status-text: root.settings-status-text;
                     status-danger: root.settings-status-danger;
@@ -1037,6 +1062,15 @@ export component AppWindow inherits Window {
                     }
                     template-edited => {
                         root.template-edited();
+                    }
+                    auto-resort-toggled(val) => {
+                        root.auto-resort-toggled(val);
+                    }
+                    auto-schedule-toggled(val) => {
+                        root.auto-schedule-toggled(val);
+                    }
+                    bulletin-notify-changed(enabled, minutes) => {
+                        root.bulletin-notify-changed(enabled, minutes);
                     }
                     save-settings => {
                         root.save-settings();

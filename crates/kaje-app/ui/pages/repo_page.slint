@@ -145,7 +145,7 @@ component BreadcrumbSegment inherits Rectangle {
 
     horizontal-stretch: root.is-current ? 1 : 0;
     min-width: 0px;
-    max-width: root.capped ? Theme.col-date-width : Theme.search-max-width;
+    max-width: root.capped ? Theme.col-date-width : Theme.default-window-width * 4;
     height: Theme.control-height;
     border-radius: Theme.radius-sm;
     background: root.hovered ? Theme.surface-hover : transparent;
@@ -411,7 +411,7 @@ export component RepoPage inherits Rectangle {
         root.preview-kind == "text" || root.preview-kind == "document" || root.preview-kind == "pdf"
     }
 
-    private property <length> workspace-w: min(root.width, Theme.workspace-max-width);
+    private property <length> workspace-w: root.width;
     private property <length> tree-w: clamp(
         root.workspace-w * 0.20,
         Theme.repo-tree-min-width,
@@ -421,7 +421,7 @@ export component RepoPage inherits Rectangle {
         ? clamp(root.workspace-w * 0.40, Theme.repo-preview-min-width, Theme.repo-preview-max-width)
         : clamp(root.workspace-w * 0.34, Theme.repo-preview-min-width, Theme.repo-preview-width);
     private property <bool> compact-list: (root.workspace-w - root.tree-w - root.preview-w) < Theme.breakpoint-narrow-pane;
-    private property <bool> compact-trash: (root.workspace-w - root.tree-w) < (Theme.list-max-width - Theme.col-files-width);
+    private property <bool> compact-trash: (root.workspace-w - root.tree-w) < Theme.breakpoint-toolbar-wrap;
 
     background: Theme.bg;
 
@@ -790,22 +790,6 @@ export component RepoPage inherits Rectangle {
                 Rectangle {
                     width: root.workspace-w;
                     background: Theme.bg;
-
-                    if root.width > Theme.workspace-max-width : Rectangle {
-                        x: 0px;
-                        y: 0px;
-                        width: Theme.border-width;
-                        height: parent.height;
-                        background: Theme.border;
-                    }
-
-                    if root.width > Theme.workspace-max-width : Rectangle {
-                        x: parent.width - Theme.border-width;
-                        y: 0px;
-                        width: Theme.border-width;
-                        height: parent.height;
-                        background: Theme.border;
-                    }
 
                     HorizontalLayout {
                         width: parent.width;
@@ -2176,21 +2160,18 @@ export component RepoPage inherits Rectangle {
                     }
 
                     // Salt okunur sayfa görünümü (okunabilir satır genişliği)
-                    if root.preview-lines.length > 0 : ScrollView {
+                    // ListView yalnız görünen satırları oluşturur: uzun belgede sayfa geçişi
+                    // her satırı yeniden kurmaz (034: sayfa geçişinde donma).
+                    if root.preview-lines.length > 0 : ListView {
                         vertical-stretch: 1;
-                        content-width: self.visible-width;
-
-                        VerticalLayout {
-                            padding-left: Theme.space-16;
-                            padding-right: Theme.space-16;
-                            padding-top: Theme.space-16;
-                            padding-bottom: Theme.space-24;
-                            spacing: Theme.space-8;
-                            alignment: start;
 
                             for line[lidx] in root.preview-lines : VerticalLayout {
                                 vertical-stretch: 0;
                                 spacing: 0px;
+                                padding-left: Theme.space-16;
+                                padding-right: Theme.space-16;
+                                padding-top: lidx == 0 ? Theme.space-16 : 0px;
+                                padding-bottom: lidx == root.preview-lines.length - 1 ? Theme.space-24 : Theme.space-8;
 
                                 if line.text == "" : Rectangle {
                                     height: Theme.space-8;
@@ -2241,7 +2222,6 @@ export component RepoPage inherits Rectangle {
                                     }
                                 }
                             }
-                        }
                     }
 
                     if root.preview-lines.length == 0 : EmptyState {

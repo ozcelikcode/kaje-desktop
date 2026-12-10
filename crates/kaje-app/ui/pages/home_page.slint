@@ -89,7 +89,7 @@ export component HomePage inherits Rectangle {
             height: Theme.header-height;
             HorizontalLayout {
                 x: (parent.width - self.width) / 2;
-                width: min(parent.width, Theme.list-max-width);
+                width: parent.width;
                 padding-left: Theme.space-24;
                 padding-right: Theme.space-24;
                 spacing: Theme.space-16;
@@ -117,7 +117,7 @@ export component HomePage inherits Rectangle {
             content-width: self.visible-width;
             VerticalLayout {
                 x: (parent.width - self.width) / 2;
-                width: min(parent.width, Theme.list-max-width);
+                width: parent.width;
                 alignment: start;
                 padding-left: Theme.space-24;
                 padding-right: Theme.space-24;

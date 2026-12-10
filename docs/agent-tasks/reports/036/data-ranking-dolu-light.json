@@ -1,0 +1,812 @@
+{
+  "current-page": 0,
+  "clock": "18:45",
+  "next-bulletin": "19:00 Ana Haber",
+  "ranking-file-name": "19 ANA HABER SIRALAMA.docx",
+  "ranking-status": "Uyumlu",
+  "banners": [
+    {
+      "kind": "warning",
+      "text": "DÜNYA HABERLERİ.docx içinde 1 blokta başlık ayracı eksik; en yakın eşleşme uygulandı."
+    }
+  ],
+  "mix-findings": [
+    {
+      "id": 1,
+      "block-index": 2,
+      "level": "suggest",
+      "title": "FAS'TA SEL FELAKETİ bloğunda ikinci haber olabilir",
+      "detail": "3. KJ satırından itibaren konu JAPONYA'DA KAR YAĞIŞI başlığına kayıyor.",
+      "reasons": [
+        "Yeni başlık biçimi satır içi geçiş içeriyor",
+        "Sıralamada 4. satırla yüksek kelime örtüşmesi var"
+      ]
+    }
+  ],
+  "blocks-with-mix": [
+    false,
+    false,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false
+  ],
+  "mix-suggestion-count": 1,
+  "news-files": [
+    {
+      "name": "04 ŞUBAT 2026.docx",
+      "detail": "14 blok, 38 KJ",
+      "warning": "",
+      "dsf": false
+    },
+    {
+      "name": "DÜNYA HABERLERİ.docx",
+      "detail": "6 blok, 15 KJ",
+      "warning": "",
+      "dsf": false
+    },
+    {
+      "name": "DSF.docx",
+      "detail": "3 blok, 9 KJ",
+      "warning": "",
+      "dsf": true
+    }
+  ],
+  "blocks": [
+    {
+      "headline": "EGE'DE GÖÇMEN FACİASI",
+      "kj-count": 3,
+      "lines": [
+        "EGE'DE GÖÇMEN BOTU BATTI / SAHİL GÜVENLİK 18 KİŞİYİ KURTARDI",
+        "ARAMA KURTARMA SÜRÜYOR / BÖLGEYE HELİKOPTER SEVK EDİLDİ",
+        "VALİLİKTEN AÇIKLAMA / SORUŞTURMA BAŞLATILDI"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "1"
+    },
+    {
+      "headline": "DOĞU AKDENİZ'DE SONDAJ GEMİSİ",
+      "kj-count": 2,
+      "lines": [
+        "DOĞU AKDENİZ'DE YENİ GÖREV / SONDAJ GEMİSİ ÇALIŞMAYA BAŞLADI",
+        "ENERJİ BAKANLIĞI DUYURDU / İLK VERİLER MART AYINDA"
+      ],
+      "source": "DSF",
+      "used-by": "2"
+    },
+    {
+      "headline": "FAS'TA SEL FELAKETİ",
+      "kj-count": 3,
+      "lines": [
+        "FAS'TA SEL FELAKETİ / ONLARCA KÖYDE ULAŞIM KESİLDİ",
+        "ACİL YARDIM EKİPLERİ BÖLGEDE / TAHLİYELER DEVAM EDİYOR",
+        "JAPONYA'DA YOĞUN KAR / HIZLI TREN SEFERLERİ DURDURULDU"
+      ],
+      "source": "DÜNYA HABERLERİ.docx",
+      "used-by": "3"
+    },
+    {
+      "headline": "MERKEZ BANKASI FAİZ KARARI",
+      "kj-count": 2,
+      "lines": [
+        "MERKEZ BANKASI KARARINI AÇIKLADI / POLİTİKA FAİZİ SABİT TUTULDU",
+        "ENFLASYONLA MÜCADELE VURGUSU / SIKI DURUŞ SÜRECEK"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "5"
+    },
+    {
+      "headline": "İSTANBUL'DA KAR UYARISI",
+      "kj-count": 2,
+      "lines": [
+        "METEOROLOJİDEN KRİTİK UYARI / AKŞAM SAATLERİNDE KAR BAŞLIYOR",
+        "ULAŞIMDA TEDBİRLER ARTIRILDI / TUZLAMA EKİPLERİ HAZIR"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "6"
+    },
+    {
+      "headline": "GAZZE'DE ATEŞKES GÖRÜŞMELERİ",
+      "kj-count": 2,
+      "lines": [
+        "KAHİRE'DE YENİ TUR / ATEŞKES TASLAĞI MASADA",
+        "İNSANİ YARDIM KORİDORU / BM'DEN ACİL ÇAĞRI"
+      ],
+      "source": "DÜNYA HABERLERİ.docx",
+      "used-by": "7"
+    },
+    {
+      "headline": "YERLİ UYDU YÖRÜNGEDE",
+      "kj-count": 2,
+      "lines": [
+        "TÜRKSAT TEST SİNYALİ ALINDI / YER İSTASYONU VERİ TOPLUYOR",
+        "MÜHENDİSLERDEN AÇIKLAMA / HİZMETE GİRİŞ TAKVİMİ NETLEŞTİ"
+      ],
+      "source": "DSF",
+      "used-by": "8"
+    },
+    {
+      "headline": "SAĞLIK BAKANLIĞINDAN AŞI TAKVİMİ",
+      "kj-count": 2,
+      "lines": [
+        "YENİ DÖNEM AŞI TAKVİMİ / AİLE SAĞLIĞI MERKEZLERİNDE BAŞLADI",
+        "UZMANLARDAN HATIRLATMA / RANDEVULAR E-NABIZ ÜZERİNDEN"
+      ],
+      "source": "04 ŞUBAT 2026.docx",
+      "used-by": "9"
+    }
+  ],
+  "rows": [
+    {
+      "order": "1",
+      "header": "EGE'DE GÖÇMEN FACİASI",
+      "tokens": [
+        {
+          "text": "EGE'DE",
+          "matched": true
+        },
+        {
+          "text": "GÖÇMEN",
+          "matched": true
+        },
+        {
+          "text": "FACİASI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 0,
+      "note": ""
+    },
+    {
+      "order": "2",
+      "header": "DOĞU AKDENİZ'DE SONDAJ GEMİSİ GÖREVDE",
+      "tokens": [
+        {
+          "text": "DOĞU",
+          "matched": true
+        },
+        {
+          "text": "AKDENİZ'DE",
+          "matched": true
+        },
+        {
+          "text": "SONDAJ",
+          "matched": true
+        },
+        {
+          "text": "GEMİSİ",
+          "matched": true
+        },
+        {
+          "text": "GÖREVDE",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 1,
+      "note": ""
+    },
+    {
+      "order": "3",
+      "header": "FAS'TA ŞİDDETLİ YAĞIŞ VE SEL UYARISI",
+      "tokens": [
+        {
+          "text": "FAS'TA",
+          "matched": true
+        },
+        {
+          "text": "ŞİDDETLİ",
+          "matched": false
+        },
+        {
+          "text": "YAĞIŞ",
+          "matched": false
+        },
+        {
+          "text": "VE",
+          "matched": false
+        },
+        {
+          "text": "SEL",
+          "matched": true
+        },
+        {
+          "text": "UYARISI",
+          "matched": false
+        }
+      ],
+      "quality": "review",
+      "block-index": 2,
+      "note": ""
+    },
+    {
+      "order": "4",
+      "header": "JAPONYA'DA YOĞUN KAR YAĞIŞI HAYATI DURDURDU",
+      "tokens": [
+        {
+          "text": "JAPONYA'DA",
+          "matched": false
+        },
+        {
+          "text": "YOĞUN",
+          "matched": false
+        },
+        {
+          "text": "KAR",
+          "matched": false
+        },
+        {
+          "text": "YAĞIŞI",
+          "matched": false
+        },
+        {
+          "text": "HAYATI",
+          "matched": false
+        },
+        {
+          "text": "DURDURDU",
+          "matched": false
+        }
+      ],
+      "quality": "missing",
+      "block-index": -1,
+      "note": ""
+    },
+    {
+      "order": "5",
+      "header": "MERKEZ BANKASI FAİZ KARARINI AÇIKLADI",
+      "tokens": [
+        {
+          "text": "MERKEZ",
+          "matched": true
+        },
+        {
+          "text": "BANKASI",
+          "matched": true
+        },
+        {
+          "text": "FAİZ",
+          "matched": true
+        },
+        {
+          "text": "KARARINI",
+          "matched": true
+        },
+        {
+          "text": "AÇIKLADI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 3,
+      "note": ""
+    },
+    {
+      "order": "6",
+      "header": "İSTANBUL'DA AKŞAM SAATLERİNDE KAR UYARISI",
+      "tokens": [
+        {
+          "text": "İSTANBUL'DA",
+          "matched": true
+        },
+        {
+          "text": "AKŞAM",
+          "matched": false
+        },
+        {
+          "text": "SAATLERİNDE",
+          "matched": false
+        },
+        {
+          "text": "KAR",
+          "matched": true
+        },
+        {
+          "text": "UYARISI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 4,
+      "note": ""
+    },
+    {
+      "order": "7",
+      "header": "GAZZE'DE ATEŞKES GÖRÜŞMELERİNDE YENİ TUR",
+      "tokens": [
+        {
+          "text": "GAZZE'DE",
+          "matched": true
+        },
+        {
+          "text": "ATEŞKES",
+          "matched": true
+        },
+        {
+          "text": "GÖRÜŞMELERİNDE",
+          "matched": true
+        },
+        {
+          "text": "YENİ",
+          "matched": false
+        },
+        {
+          "text": "TUR",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 5,
+      "note": ""
+    },
+    {
+      "order": "8",
+      "header": "YERLİ HABERLEŞME UYDUSU YÖRÜNGEDE",
+      "tokens": [
+        {
+          "text": "YERLİ",
+          "matched": true
+        },
+        {
+          "text": "HABERLEŞME",
+          "matched": false
+        },
+        {
+          "text": "UYDUSU",
+          "matched": true
+        },
+        {
+          "text": "YÖRÜNGEDE",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 6,
+      "note": ""
+    },
+    {
+      "order": "9",
+      "header": "SAĞLIK BAKANLIĞINDAN YENİ AŞI TAKVİMİ",
+      "tokens": [
+        {
+          "text": "SAĞLIK",
+          "matched": true
+        },
+        {
+          "text": "BAKANLIĞINDAN",
+          "matched": true
+        },
+        {
+          "text": "YENİ",
+          "matched": false
+        },
+        {
+          "text": "AŞI",
+          "matched": true
+        },
+        {
+          "text": "TAKVİMİ",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 7,
+      "note": ""
+    },
+    {
+      "order": "10",
+      "header": "ANKARA'DA ENERJİ ZİRVESİ BAŞLADI",
+      "tokens": [
+        {
+          "text": "ANKARA'DA",
+          "matched": true
+        },
+        {
+          "text": "ENERJİ",
+          "matched": true
+        },
+        {
+          "text": "ZİRVESİ",
+          "matched": true
+        },
+        {
+          "text": "BAŞLADI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 0,
+      "note": ""
+    },
+    {
+      "order": "11",
+      "header": "KARADENİZ'DE DOĞALGAZ ÜRETİMİ ARTTI",
+      "tokens": [
+        {
+          "text": "KARADENİZ'DE",
+          "matched": true
+        },
+        {
+          "text": "DOĞALGAZ",
+          "matched": true
+        },
+        {
+          "text": "ÜRETİMİ",
+          "matched": true
+        },
+        {
+          "text": "ARTTI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 1,
+      "note": ""
+    },
+    {
+      "order": "12",
+      "header": "AVRUPA BORSALARINDA HAFTANIN İLK GÜNÜ",
+      "tokens": [
+        {
+          "text": "AVRUPA",
+          "matched": true
+        },
+        {
+          "text": "BORSALARINDA",
+          "matched": true
+        },
+        {
+          "text": "HAFTANIN",
+          "matched": false
+        },
+        {
+          "text": "İLK",
+          "matched": false
+        },
+        {
+          "text": "GÜNÜ",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 3,
+      "note": ""
+    },
+    {
+      "order": "13",
+      "header": "MİLLİ EĞİTİMDE İKİNCİ DÖNEM HAZIRLIĞI",
+      "tokens": [
+        {
+          "text": "MİLLİ",
+          "matched": true
+        },
+        {
+          "text": "EĞİTİMDE",
+          "matched": true
+        },
+        {
+          "text": "İKİNCİ",
+          "matched": true
+        },
+        {
+          "text": "DÖNEM",
+          "matched": true
+        },
+        {
+          "text": "HAZIRLIĞI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 4,
+      "note": ""
+    },
+    {
+      "order": "14",
+      "header": "TARIMDA KURAKLIK DESTEK PAKETİ AÇIKLANDI",
+      "tokens": [
+        {
+          "text": "TARIMDA",
+          "matched": true
+        },
+        {
+          "text": "KURAKLIK",
+          "matched": true
+        },
+        {
+          "text": "DESTEK",
+          "matched": true
+        },
+        {
+          "text": "PAKETİ",
+          "matched": true
+        },
+        {
+          "text": "AÇIKLANDI",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 5,
+      "note": ""
+    },
+    {
+      "order": "15",
+      "header": "YÜKSEK HIZLI TREN HATLARINDA YENİ SEFERLER",
+      "tokens": [
+        {
+          "text": "YÜKSEK",
+          "matched": true
+        },
+        {
+          "text": "HIZLI",
+          "matched": true
+        },
+        {
+          "text": "TREN",
+          "matched": true
+        },
+        {
+          "text": "HATLARINDA",
+          "matched": true
+        },
+        {
+          "text": "YENİ",
+          "matched": false
+        },
+        {
+          "text": "SEFERLER",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 6,
+      "note": ""
+    },
+    {
+      "order": "16",
+      "header": "KÜLTÜR YOLU FESTİVALİ TAKVİMİ DUYURULDU",
+      "tokens": [
+        {
+          "text": "KÜLTÜR",
+          "matched": true
+        },
+        {
+          "text": "YOLU",
+          "matched": true
+        },
+        {
+          "text": "FESTİVALİ",
+          "matched": true
+        },
+        {
+          "text": "TAKVİMİ",
+          "matched": true
+        },
+        {
+          "text": "DUYURULDU",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 7,
+      "note": ""
+    },
+    {
+      "order": "17",
+      "header": "OTOMOTİV İHRACATINDA OCAK AYI REKORU",
+      "tokens": [
+        {
+          "text": "OTOMOTİV",
+          "matched": true
+        },
+        {
+          "text": "İHRACATINDA",
+          "matched": true
+        },
+        {
+          "text": "OCAK",
+          "matched": true
+        },
+        {
+          "text": "AYI",
+          "matched": false
+        },
+        {
+          "text": "REKORU",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 0,
+      "note": ""
+    },
+    {
+      "order": "18",
+      "header": "SAVUNMA SANAYİİNDE YENİ İHA TESTİ",
+      "tokens": [
+        {
+          "text": "SAVUNMA",
+          "matched": true
+        },
+        {
+          "text": "SANAYİİNDE",
+          "matched": true
+        },
+        {
+          "text": "YENİ",
+          "matched": false
+        },
+        {
+          "text": "İHA",
+          "matched": true
+        },
+        {
+          "text": "TESTİ",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 1,
+      "note": ""
+    },
+    {
+      "order": "19",
+      "header": "BM GÜVENLİK KONSEYİNDE ACİL OTURUM",
+      "tokens": [
+        {
+          "text": "BM",
+          "matched": true
+        },
+        {
+          "text": "GÜVENLİK",
+          "matched": true
+        },
+        {
+          "text": "KONSEYİNDE",
+          "matched": true
+        },
+        {
+          "text": "ACİL",
+          "matched": true
+        },
+        {
+          "text": "OTURUM",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 5,
+      "note": ""
+    },
+    {
+      "order": "20",
+      "header": "İZMİR LİMANINDA KONTEYNER TRAFİĞİ ARTTI",
+      "tokens": [
+        {
+          "text": "İZMİR",
+          "matched": true
+        },
+        {
+          "text": "LİMANINDA",
+          "matched": true
+        },
+        {
+          "text": "KONTEYNER",
+          "matched": true
+        },
+        {
+          "text": "TRAFİĞİ",
+          "matched": true
+        },
+        {
+          "text": "ARTTI",
+          "matched": false
+        }
+      ],
+      "quality": "exact",
+      "block-index": 6,
+      "note": ""
+    },
+    {
+      "order": "21",
+      "header": "ANTALYA'DA KIŞ TURİZMİ HAREKETLİLİĞİ",
+      "tokens": [
+        {
+          "text": "ANTALYA'DA",
+          "matched": true
+        },
+        {
+          "text": "KIŞ",
+          "matched": true
+        },
+        {
+          "text": "TURİZMİ",
+          "matched": true
+        },
+        {
+          "text": "HAREKETLİLİĞİ",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 7,
+      "note": ""
+    },
+    {
+      "order": "22",
+      "header": "SÜPER LİG'DE HAFTANIN HAKEMLERİ AÇIKLANDI",
+      "tokens": [
+        {
+          "text": "SÜPER",
+          "matched": true
+        },
+        {
+          "text": "LİG'DE",
+          "matched": true
+        },
+        {
+          "text": "HAFTANIN",
+          "matched": false
+        },
+        {
+          "text": "HAKEMLERİ",
+          "matched": true
+        },
+        {
+          "text": "AÇIKLANDI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 3,
+      "note": ""
+    },
+    {
+      "order": "23",
+      "header": "HAVA DURUMU VE GECE SICAKLIKLARI",
+      "tokens": [
+        {
+          "text": "HAVA",
+          "matched": true
+        },
+        {
+          "text": "DURUMU",
+          "matched": true
+        },
+        {
+          "text": "VE",
+          "matched": false
+        },
+        {
+          "text": "GECE",
+          "matched": true
+        },
+        {
+          "text": "SICAKLIKLARI",
+          "matched": true
+        }
+      ],
+      "quality": "exact",
+      "block-index": 4,
+      "note": ""
+    }
+  ],
+  "summary-title": "22/23 satır aktarıldı",
+  "missing-count": 1,
+  "review-count": 1,
+  "saved-label": "Kaydedildi 18:45",
+  "saved-path": "C:\\Kaje\\Cikti\\cikti.xml",
+  "xml-text": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<news>\n  <no>1</no>\n  <type>KJ</type>\n  <bulletin>19:00:00</bulletin>\n  <date>04.02.2026</date>\n  <ust>EGE'DE GÖÇMEN BOTU BATTI</ust>\n  <alt>SAHİL GÜVENLİK 18 KİŞİYİ KURTARDI</alt>\n</news>\n<news>\n  <no>2</no>\n  <type>KJ</type>\n  <bulletin>19:00:00</bulletin>\n  <date>04.02.2026</date>\n  <ust>DOĞU AKDENİZ'DE YENİ GÖREV</ust>\n  <alt>SONDAJ GEMİSİ ÇALIŞMAYA BAŞLADI</alt>\n</news>\n<news>\n  <no>3</no>\n  <type>KJ</type>\n  <bulletin>19:00:00</bulletin>\n  <date>04.02.2026</date>\n  <ust>FAS'TA SEL FELAKETİ</ust>\n  <alt>ONLARCA KÖYDE ULAŞIM KESİLDİ</alt>\n</news>\n<news>\n  <no>5</no>\n  <type>KJ</type>\n  <bulletin>19:00:00</bulletin>\n  <date>04.02.2026</date>\n  <ust>MERKEZ BANKASI KARARINI AÇIKLADI</ust>\n  <alt>POLİTİKA FAİZİ SABİT TUTULDU</alt>\n</news>",
+  "auto-resort": true,
+  "auto-schedule": true,
+  "auto-schedule-status": "Ana Haber için 18:45'te otomatik sıralandı (\\\\sunucu\\paylasim)",
+  "ranking-toast": "",
+  "dark": false,
+  "saved-theme-index": 1,
+  "side-panel-open": false,
+  "xml-panel-open": false
+}

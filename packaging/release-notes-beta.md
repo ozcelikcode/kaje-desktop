@@ -2,6 +2,14 @@ Windows x64 için taşınabilir beta. ZIP'i bir klasöre çıkarıp `kaje-deskto
 
 Bu sürüm imzasızdır ve **henüz gerçek Windows bilgisayarında tam test edilmedi**. Lütfen deneyin ve sorunları `kaje.log` ile birlikte bildirin.
 
+## Beta.3'te yenilikler
+- **Ana sayfa:** açılışta sıradaki bülten ve kalan süre, sıralamanın hazır olup olmadığı, bugünün bültenleri, KJ arşivi / son XML / otomatik sıralama / depo durumu.
+- **Bülten bildirimi:** bülten başlangıcından 15 dk (Ayarlar'dan değiştirilebilir) ve 5 dk önce uygulama içi ve Windows bildirimi.
+- **Sade Sıralama:** ekranda yalnız sıralama satırları; dosyalar üstte çip, satıra tıklayınca sağda KJ eşleşmesi ve öneriler, XML "XML'i göster" ile.
+- **KJ Arama önizlemesi:** tıklanan KJ'nin ÜST/ALT metni sağda; kopyalama düğmeleri orada.
+- **Sade Ayarlar**, ölçek yeniden %100 ve içerik pencerenin tamamını kullanır.
+- **Sayfa geçişinde donma:** KJ Arama her açılışta tam tarama yapmıyor, log yazımı arka planda, Depo önizlemesi yalnız görünen satırları çiziyor.
+
 ## Beta.2'de yenilikler
 - **Düzenli arayüz:** Sıralama ekranı sadeleşti (tek üst çubuk, uyarılar tek satırda toplanır, Otomatik ve ⋯ menüleri); tüm sayfalarda ortak düzen.
 - **Haberler kaybolmuyor:** adında bülten adı geçen haber dosyası (ör. SABAH.docx) artık sıralama dosyası sanılmıyor; yalnız adında "SIRALAMA" geçen dosya sıralamadır.

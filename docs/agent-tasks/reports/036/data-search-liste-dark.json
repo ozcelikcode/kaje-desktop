@@ -1,0 +1,110 @@
+{
+  "current-page": 1,
+  "query": "",
+  "results": [
+    {
+      "upper-spans": [
+        {
+          "text": "EGE'DE GÖÇMEN BOTU BATTI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "SAHİL GÜVENLİK 18 KİŞİYİ KURTARDI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "EGE'DE GÖÇMEN FACİASI",
+      "source-name": "04 ŞUBAT 2026.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/04",
+      "date-label": "04.02.2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "DOĞU AKDENİZ'DE YENİ GÖREV",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "SONDAJ GEMİSİ ÇALIŞMAYA BAŞLADI",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "DOĞU AKDENİZ'DE SONDAJ GEMİSİ",
+      "source-name": "DSF.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/04",
+      "date-label": "04.02.2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "MERKEZ BANKASI KARARINI AÇIKLADI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "POLİTİKA FAİZİ SABİT TUTULDU",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "MERKEZ BANKASI FAİZ KARARI",
+      "source-name": "04 ŞUBAT 2026.docx",
+      "source-folder": "Yerel Depo › 2026/ŞUBAT/04",
+      "date-label": "04.02.2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "FAS'TA SEL FELAKETİ",
+          "hit": false
+        }
+      ],
+      "lower-spans": [
+        {
+          "text": "ONLARCA KÖYDE ULAŞIM KESİLDİ",
+          "hit": false
+        }
+      ],
+      "has-lower": true,
+      "heading": "FAS'TA SEL FELAKETİ",
+      "source-name": "DÜNYA HABERLERİ.docx",
+      "source-folder": "Ağ deposu › 2026/ŞUBAT/04",
+      "date-label": "04.02.2026"
+    },
+    {
+      "upper-spans": [
+        {
+          "text": "İSTANBUL'DA KAR UYARISI",
+          "hit": false
+        }
+      ],
+      "lower-spans": [],
+      "has-lower": false,
+      "heading": "METEOROLOJİ UYARISI",
+      "source-name": "03 ŞUBAT 2026.docx",
+      "source-folder": "Yerel Depo › 2026/ŞUBAT/03",
+      "date-label": "03.02.2026"
+    }
+  ],
+  "result-label": "Tüm KJ'ler (12.480)",
+  "selected-index": 0,
+  "index-summary": "12.480 KJ, 1.312 dosya. Son güncelleme 14:32",
+  "source-summary": "Kaynak: Yerel Depo (C:\\Kaje\\Depo), Ağ deposu (\\\\sunucu\\paylasim)",
+  "indexing": false,
+  "index-progress": -1.0,
+  "index-progress-label": "",
+  "index-warning": "",
+  "index-empty": false,
+  "scan-detail": "",
+  "toast": "",
+  "dark": true,
+  "saved-theme-index": 2,
+  "search-preview-open": false
+}

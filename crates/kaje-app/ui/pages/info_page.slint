@@ -196,14 +196,14 @@ export component InfoPage inherits Rectangle {
 
                     HorizontalLayout {
                         width: max(info-scroll.visible-width, Theme.space-48);
-                        alignment: center;
+                        alignment: start;
                         padding-left: Theme.space-24;
                         padding-right: Theme.space-24;
                         padding-top: Theme.space-24;
                         padding-bottom: Theme.space-32;
 
                         VerticalLayout {
-                            width: min(info-scroll.visible-width - Theme.space-48, Theme.form-max-width);
+                            width: min(info-scroll.visible-width - Theme.space-48, Theme.settings-col-width);
                             spacing: Theme.space-24;
                             alignment: start;
 
