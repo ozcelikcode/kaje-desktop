@@ -1,6 +1,6 @@
 # Active Context
 
-> 2026-12-10: Faz 0–8 kodu TAMAM. Beta `v0.1.0-beta.1` GitHub prerelease olarak yayınlanıyor (kullanıcı kararı: "Beta diye paylaş, daha tam test etmedik"). Sıradaki: kullanıcının Windows'ta beta denemesi ve geri bildirim.
+> 2026-12-10: Faz 0–8 kodu TAMAM. Beta `v0.1.0-beta.1` GitHub prerelease olarak YAYINLANDI (2026-12-10) (kullanıcı kararı: "Beta diye paylaş, daha tam test etmedik"). Sıradaki: kullanıcının Windows'ta beta denemesi ve geri bildirim.
 
 ## Beta sonrası açık işler (2026-12-10)
 - Windows elle test listesi: `packaging/windows/BENIOKU.txt` "Bilinen eksikler" + aşağıdaki Faz 4–5 listesi.
