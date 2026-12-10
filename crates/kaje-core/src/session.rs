@@ -21,7 +21,7 @@ use thiserror::Error;
 
 use crate::{
     docx::Document,
-    extract::extract_many,
+    extract::{extract_many, is_dsf_name},
     mixing::{MixFinding, MixFindingId, MixLevel, apply_splits, detect_mixing},
     pipeline::{BulletinOutput, assemble_bulletin, match_candidates, ranking_rows},
     ranking::{Match, MatchQuality, resolve_matches_with_duplicates, score_headline_item},
@@ -76,6 +76,20 @@ pub struct NewsId(u64);
 impl fmt::Display for NewsId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "haber-{}", self.0)
+    }
+}
+
+/// Oturumdaki bir haber dosyası. DSF dosyası da haber dosyasıdır; [`NewsFile::is_dsf`]
+/// yalnız gösterim (vurgulama) içindir, eşleştirmeyi etkilemez.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewsFile {
+    pub id: NewsId,
+    pub name: String,
+}
+
+impl NewsFile {
+    pub fn is_dsf(&self) -> bool {
+        is_dsf_name(&self.name)
     }
 }
 
@@ -351,6 +365,18 @@ impl RankingSession {
     /// `news_names` ile aynı sırada oturum kimlikleri.
     pub fn news_ids(&self) -> &[NewsId] {
         &self.news_ids
+    }
+
+    /// Seçim sırasıyla haber dosyaları (kimlik, ad, DSF mi).
+    pub fn news_files(&self) -> Vec<NewsFile> {
+        self.news
+            .iter()
+            .zip(&self.news_ids)
+            .map(|((name, _), id)| NewsFile {
+                id: *id,
+                name: name.clone(),
+            })
+            .collect()
     }
 
     /// Sıralama dosyasını yükler; asla reddetmez, uyarıları döndürür.
@@ -901,14 +927,7 @@ fn compute(
             row_match.matched = None;
         } else if let Some(&block) = picks.get(&row) {
             let score = score_headline_item(&headers[row], &candidates[block]);
-            let key = normalize_headline_key(&headers[row]);
-            let exact_match = !key.is_empty()
-                && [
-                    &candidates[block].headline,
-                    &candidates[block].match_headline,
-                ]
-                .into_iter()
-                .any(|title| normalize_headline_key(title) == key);
+            let exact_match = candidates[block].is_exact(&headers[row]);
             row_match.matched = Some(Match {
                 item_index: block,
                 score,

@@ -18,7 +18,8 @@ use super::{
 };
 use crate::repo::{FileKind, RepoRoot, is_link_or_hidden, is_skipped_name};
 
-const CACHE_VERSION: u32 = 1;
+/// 2 (029): DOCX satır içi satır sonu ve genişletilmiş KJ öneki; eski kayıtlar yeniden okunur.
+const CACHE_VERSION: u32 = 2;
 const MAX_DEPTH: usize = 32;
 
 /// `.doc` dosyasını `.docx`'e çevirir (ör. platform katmanında Word otomasyonu).
@@ -44,6 +45,10 @@ pub struct ScanReport {
     /// İndekste kaydı olan dosya sayısı (önbellekten gelenler dahil).
     pub files: usize,
     pub entries: usize,
+    /// Bu taramada erişilebilir köklerde bulunan aranabilir dosya (`.docx`, `.txt`, `.doc`) sayısı.
+    pub found_files: usize,
+    /// İndekste olup içinde hiç KJ bulunamayan dosya sayısı.
+    pub files_without_kj: usize,
     /// Bu taramada yeniden okunan (önbellekte güncel olmayan) dosya sayısı.
     pub parsed: usize,
     pub skipped: Vec<(PathBuf, String)>,
@@ -194,6 +199,7 @@ pub fn scan(
 
     let mut fresh: BTreeMap<PathBuf, CachedFile> = BTreeMap::new();
     let total = candidates.len();
+    report.found_files = total;
     if !report.cancelled {
         for (done, candidate) in candidates.into_values().enumerate() {
             if cancel.load(Ordering::Relaxed) {
@@ -248,6 +254,11 @@ pub fn scan(
     }
     report.files = cache.files.len();
     report.entries = cache.files.values().map(|file| file.entries.len()).sum();
+    report.files_without_kj = cache
+        .files
+        .values()
+        .filter(|file| file.entries.is_empty())
+        .count();
     report
 }
 

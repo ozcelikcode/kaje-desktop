@@ -404,11 +404,30 @@ pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
     let source = incoming.path().join("Haber.txt");
     fs::write(&source, "\u{feff}BÜLTEN\r\nKJ: İlk").unwrap();
     window.set_dark(false);
-    let _binding = bind_repository(window, move || repo(vec![offline, local])).unwrap();
+    let settings = kaje_platform::Settings {
+        repo_roots: vec![kaje_platform::RepoRootSetting {
+            label: local.label.clone(),
+            path: local.path.clone(),
+        }],
+        search_rescan_minutes: 0,
+        ..kaje_platform::Settings::default()
+    };
+    let search = crate::search::bind_without_cache(window, &settings, |_, _| {}).unwrap();
+    let binding = bind_repository(window, move || repo(vec![offline, local])).unwrap();
+    let changes = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counter = changes.clone();
+    let rescan = search.rescan_requester();
+    binding.on_files_changed(move || {
+        counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        rescan();
+    });
+    let changed = || changes.load(std::sync::atomic::Ordering::SeqCst);
     window.set_current_page(2);
     update_timers_and_animations();
     let idle = || wait_for_view(events, || !window.get_repo_busy());
     idle();
+    wait_for_view(events, || !window.get_indexing());
+    assert!(window.get_index_empty());
     assert_eq!(window.get_current_root(), "yerel");
     assert!(!window.get_roots().row_data(0).unwrap().reachable);
 
@@ -421,6 +440,17 @@ pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
     assert_eq!(window.get_entries().row_count(), 1);
     let file = dir.path().join("Haber.txt");
     assert!(file.exists());
+    // 029: Depo'ya eklenen dosya Arama'ya yeniden tarama isteği gönderir; otomatik
+    // tarama kapalıyken (0 dk) de KJ aranabilir olur.
+    assert_eq!(changed(), 1);
+    wait_for_view(events, || {
+        !window.get_indexing() && window.get_results().row_count() == 1
+    });
+    assert_eq!(
+        window.get_results().row_data(0).unwrap().source_name,
+        "Haber.txt"
+    );
+    assert!(!window.get_index_empty());
 
     window.set_rename_text("CON.txt".into());
     window.invoke_rename_entry(0, "CON.txt".into());
@@ -432,6 +462,7 @@ pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
     window.invoke_rename_entry(0, "Bülten.txt".into());
     idle();
     assert_eq!(window.get_rename_index(), -1);
+    assert_eq!(changed(), 2, "yalnız başarılı yeniden adlandırma");
     let file = dir.path().join("Bülten.txt");
     assert!(file.exists());
 
@@ -455,8 +486,10 @@ pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
         window.get_edit_lines().row_data(1).unwrap().text,
         "KJ: İkinci"
     );
+    let before_save = changed();
     window.invoke_save_edits();
     idle();
+    assert_eq!(changed(), before_save + 1);
     assert_eq!(
         fs::read_to_string(&file).unwrap(),
         "\u{feff}BÜLTEN\r\nKJ: İkinci"
@@ -466,6 +499,7 @@ pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
     window.invoke_delete_entry(0);
     idle();
     assert!(!file.exists());
+    assert_eq!(changed(), before_save + 2);
     assert_eq!(window.get_trash().row_count(), 2);
     window.set_trash_open(true);
     update_timers_and_animations();
@@ -475,6 +509,11 @@ pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
     idle();
     window.set_trash_open(false);
     assert!(file.exists());
+    assert_eq!(changed(), before_save + 3);
+    // Seçim, önizleme ve çöp kutusu listesi tarama istemez.
+    window.invoke_select_entry(0);
+    idle();
+    assert_eq!(changed(), before_save + 3);
 
     for number in 0..205 {
         fs::write(dir.path().join(format!("dosya-{number}.psd")), b"").unwrap();
@@ -675,4 +714,131 @@ fn restoring_a_partially_purged_item_warns_but_keeps_the_files() {
         "kalan"
     );
     assert!(repo.trash.is_empty());
+}
+
+/// 029: dosya/klasör ekleme yalnız o an açık klasöre (`current`) yazar.
+fn names(dir: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .unwrap()
+        .map(|item| item.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn additions_go_only_to_the_open_folder_even_when_tree_selection_differs() {
+    let dir = tempfile::tempdir().unwrap();
+    let incoming = tempfile::tempdir().unwrap();
+    let source = incoming.path().join("Haber.docx");
+    fs::write(
+        &source,
+        sample_docx("<w:p><w:r><w:t>KJ: A - B</w:t></w:r></w:p>"),
+    )
+    .unwrap();
+    let source_folder = incoming.path().join("kj");
+    fs::create_dir(&source_folder).unwrap();
+    fs::write(source_folder.join("İç.txt"), "KJ: İÇ - DIŞ").unwrap();
+    let root_path = dir.path().to_owned();
+    let open = root_path.join("Açık");
+    let other = root_path.join("Diğer");
+    fs::create_dir_all(other.join("Alt")).unwrap();
+    fs::create_dir(&open).unwrap();
+    let mut repo = repo(vec![root(&root_path, false)]);
+
+    // Ağaçta "Diğer" genişletilir (seçili düğüm), listede "Açık" açıktır.
+    repo.run(Command::OpenFolder(open.to_string_lossy().into()))
+        .unwrap();
+    repo.run(Command::Toggle(other.to_string_lossy().into()))
+        .unwrap();
+    assert_eq!(repo.current.as_deref(), Some(open.as_path()));
+
+    repo.run(Command::NewFolder("Yeni".into())).unwrap();
+    repo.run(Command::Add(vec![source.clone(), source_folder.clone()]))
+        .unwrap();
+    assert_eq!(names(&open), ["Haber.docx", "Yeni", "kj"]);
+    assert_eq!(names(&open.join("kj")), ["İç.txt"]);
+    assert_eq!(names(&root_path), ["Açık", "Diğer"]);
+    assert_eq!(names(&other), ["Alt"]);
+
+    // Ağaçtaki bir klasöre geçince ekleme oraya gider.
+    let nested = other.join("Alt");
+    repo.run(Command::OpenFolder(nested.to_string_lossy().into()))
+        .unwrap();
+    repo.run(Command::NewFolder("Bülten".into())).unwrap();
+    assert_eq!(names(&nested), ["Bülten"]);
+    assert_eq!(names(&open), ["Haber.docx", "Yeni", "kj"]);
+}
+
+#[test]
+fn switching_roots_moves_the_target_and_unreachable_root_writes_nothing() {
+    let first = tempfile::tempdir().unwrap();
+    let second = tempfile::tempdir().unwrap();
+    let missing = second.path().join("ağ-yok");
+    let incoming = tempfile::tempdir().unwrap();
+    let source = incoming.path().join("not.txt");
+    fs::write(&source, "KJ: X - Y").unwrap();
+    let make = |id: &str, path: &Path, kind| RepoRoot {
+        id: id.into(),
+        label: id.into(),
+        path: path.to_owned(),
+        kind,
+    };
+    let mut repo = repo(vec![
+        make("bir", first.path(), RepoRootKind::Local),
+        make("iki", second.path(), RepoRootKind::Local),
+        make("ağ", &missing, RepoRootKind::Network),
+    ]);
+    let sub = first.path().join("Alt");
+    fs::create_dir(&sub).unwrap();
+    repo.run(Command::Refresh).unwrap();
+    repo.run(Command::OpenFolder(sub.to_string_lossy().into()))
+        .unwrap();
+
+    repo.run(Command::SelectRoot("iki".into())).unwrap();
+    assert_eq!(repo.current.as_deref(), Some(second.path()));
+    repo.run(Command::Add(vec![source.clone()])).unwrap();
+    repo.run(Command::NewFolder("Yeni".into())).unwrap();
+    assert_eq!(names(second.path()), ["Yeni", "not.txt"]);
+    assert!(names(&sub).is_empty());
+
+    // Erişilemeyen ağ kökü: ekleme reddedilir, başka hiçbir yere yazılmaz.
+    repo.run(Command::SelectRoot("ağ".into())).unwrap();
+    assert!(repo.run(Command::Add(vec![source.clone()])).is_err());
+    assert!(repo.run(Command::NewFolder("Kaçak".into())).is_err());
+    assert!(!missing.exists());
+    assert_eq!(names(second.path()), ["Yeni", "not.txt"]);
+    assert_eq!(names(first.path()), ["Alt"]);
+}
+
+#[test]
+fn writes_outside_the_root_are_rejected() {
+    let dir = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    let root_path = dir.path().join("Depo");
+    let open = root_path.join("Açık");
+    fs::create_dir_all(&open).unwrap();
+    let mut repo = repo(vec![root(&root_path, false)]);
+    repo.run(Command::OpenFolder(open.to_string_lossy().into()))
+        .unwrap();
+
+    for name in ["../Kaçak", "..", "a/b", "a\\b", "C:Kaçak"] {
+        assert!(repo.run(Command::NewFolder(name.into())).is_err(), "{name}");
+    }
+    assert!(
+        repo.run(Command::OpenFolder(outside.path().to_string_lossy().into()))
+            .is_err()
+    );
+    assert!(
+        repo.run(Command::OpenFolder(dir.path().to_string_lossy().into()))
+            .is_err()
+    );
+    assert_eq!(repo.current.as_deref(), Some(open.as_path()));
+
+    // Açık klasör dışarıdan silinirse ekleme köke düşmez, hata verir.
+    fs::remove_dir(&open).unwrap();
+    assert!(repo.run(Command::NewFolder("Yeni".into())).is_err());
+    assert_eq!(names(&root_path), Vec::<String>::new());
+    assert!(names(outside.path()).is_empty());
+    assert_eq!(names(dir.path()), ["Depo"]);
 }

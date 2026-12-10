@@ -12,8 +12,9 @@ use unicode_normalization::UnicodeNormalization;
 
 use super::{SearchError, index::fold};
 use crate::{
-    docx::read_docx,
-    extract::{is_ignored_metadata_line, kj_prefix_rest},
+    docx::read_docx_with_line_breaks,
+    error::CoreError,
+    extract::is_ignored_metadata_line,
     repo::FileKind,
     text::{is_js_whitespace, js_trim, split_pipe},
 };
@@ -87,7 +88,8 @@ impl Parser {
             self.kj_since_heading = false;
             return;
         }
-        if let Some((label, value)) = label_value(text) {
+        let body = strip_list_marker(text);
+        if let Some((label, value)) = label_value(body) {
             match label {
                 Label::Upper => {
                     self.flush_pending();
@@ -111,7 +113,7 @@ impl Parser {
             }
             return;
         }
-        if let Some(rest) = kj_prefix_rest(text) {
+        if let Some(rest) = kj_rest(body) {
             self.flush_pending();
             let (upper, lower) = if rest.contains('|') {
                 split_pipe(rest)
@@ -138,25 +140,66 @@ impl Parser {
 /// - `ÜST_KJ: X` + bir veya daha çok `ALT_KJ: Y`;
 /// - `BAŞLIK: X` + `ALT_KJ: Y`.
 ///
-/// Aynı (üst, alt) çifti bir kez alınır.
+/// Aynı (üst, alt) çifti bir kez alınır. `KJ` öneki ve etiketlerin önündeki elle yazılmış
+/// liste işareti (`1.`, `2)`, `•`, `-`) yok sayılır; `KJ`'den sonra `:`, `-`, `–`, `—`,
+/// `.` ya da boşluk gelebilir.
 pub fn parse_paragraphs(paras: &[&str]) -> Vec<KjEntry> {
-    let lines: Vec<String> = paras.iter().map(|p| p.nfc().collect()).collect();
+    parse_lines(paras.iter().copied().enumerate())
+}
+
+/// Her satır kendi paragraf sırasıyla gelir; bir paragraf birden çok satır olabilir.
+fn parse_lines<'a>(lines: impl Iterator<Item = (usize, &'a str)>) -> Vec<KjEntry> {
+    let lines: Vec<(usize, String)> = lines
+        .map(|(paragraph, line)| (paragraph, line.nfc().collect()))
+        .collect();
     let mut parser = Parser {
         entries: Vec::new(),
         seen: BTreeSet::new(),
         heading: None,
         kj_since_heading: false,
-        uses_separators: lines.iter().any(|line| line.contains("***")),
+        uses_separators: lines.iter().any(|(_, line)| line.contains("***")),
         pending: None,
     };
-    for (paragraph, line) in lines.iter().enumerate() {
+    for (paragraph, line) in &lines {
         let text = js_trim(line);
         if !text.is_empty() {
-            parser.line(paragraph, text);
+            parser.line(*paragraph, text);
         }
     }
     parser.flush_pending();
     parser.entries
+}
+
+/// `KJ` öneki: `k`, boşluk, `j`, sonra boşluk ya da tek ayraç (`:` `-` `–` `—` `.`).
+/// Önekten sonra metin yoksa ya da satır sonu içeriyorsa `None`.
+fn kj_rest(text: &str) -> Option<&str> {
+    let rest = text.strip_prefix(['k', 'K'])?;
+    let rest = rest.trim_start_matches(is_js_whitespace);
+    let after_j = rest.strip_prefix(['j', 'J'])?;
+    let spaced = after_j.trim_start_matches(is_js_whitespace);
+    let rest = match spaced.strip_prefix([':', '-', '–', '—', '.']) {
+        Some(after) => after.trim_start_matches(is_js_whitespace),
+        None if spaced.len() < after_j.len() => spaced,
+        None => return None,
+    };
+    (!rest.is_empty() && !rest.contains(['\n', '\r', '\u{2028}', '\u{2029}'])).then_some(rest)
+}
+
+/// Elle yazılmış liste işareti: en çok üç rakam + `.`/`)`, ya da `•`, `·`, `▪`, `-`,
+/// `–`, `—`, `*`; ardından en az bir boşluk.
+fn strip_list_marker(text: &str) -> &str {
+    let digits = text.len() - text.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    let rest = if (1..=3).contains(&digits) {
+        text[digits..].strip_prefix(['.', ')'])
+    } else {
+        text.strip_prefix(['•', '·', '▪', '-', '–', '—', '*'])
+    };
+    match rest {
+        Some(rest) if rest.starts_with(is_js_whitespace) => {
+            rest.trim_start_matches(is_js_whitespace)
+        }
+        _ => text,
+    }
 }
 
 /// Aramaya özgü ÜST/ALT ayrımı: tire (`-`, `–`, `—`) yalnız en az bir yanında boşluk
@@ -287,24 +330,29 @@ pub fn parse_file(path: &Path, kind: FileKind) -> Result<Vec<KjEntry>, SearchErr
     }
     let bytes = read_capped(path)?;
     match kind {
-        FileKind::Docx => {
-            let document = read_docx(&bytes).map_err(|source| SearchError::Docx {
-                path: path.to_owned(),
-                source,
-            })?;
-            let paras: Vec<&str> = document
-                .paragraphs
-                .iter()
-                .map(|p| p.text.as_str())
-                .collect();
-            Ok(parse_paragraphs(&paras))
-        }
+        FileKind::Docx => parse_docx_bytes(&bytes).map_err(|source| SearchError::Docx {
+            path: path.to_owned(),
+            source,
+        }),
         _ => {
             let text = decode_txt(&bytes);
             let lines: Vec<&str> = text.lines().collect();
             Ok(parse_paragraphs(&lines))
         }
     }
+}
+
+/// Bellekteki DOCX verisinin KJ kayıtları. Satır içi satır sonu (Shift+Enter) ile
+/// ayrılmış parçalar ayrı satır olarak okunur.
+pub fn parse_docx_bytes(bytes: &[u8]) -> Result<Vec<KjEntry>, CoreError> {
+    let document = read_docx_with_line_breaks(bytes)?;
+    Ok(parse_lines(
+        document
+            .paragraphs
+            .iter()
+            .enumerate()
+            .flat_map(|(paragraph, p)| p.text.split('\n').map(move |line| (paragraph, line))),
+    ))
 }
 
 fn read_capped(path: &Path) -> Result<Vec<u8>, SearchError> {

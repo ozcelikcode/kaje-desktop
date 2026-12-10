@@ -2,7 +2,7 @@ use std::{
     io,
     path::PathBuf,
     sync::{
-        Arc,
+        Arc, Mutex, PoisonError,
         atomic::{AtomicI32, AtomicUsize, Ordering},
         mpsc,
     },
@@ -31,10 +31,26 @@ enum Job {
 #[derive(Clone)]
 struct Sender(mpsc::Sender<Job>, Arc<Pending>);
 
+type Listener = Box<dyn Fn() + Send>;
+
 #[derive(Default)]
 struct Pending {
     selection: AtomicI32,
     reloads: AtomicUsize,
+    files_changed: Mutex<Option<Listener>>,
+}
+
+impl Pending {
+    fn notify_files_changed(&self) {
+        if let Some(listener) = self
+            .files_changed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+        {
+            listener();
+        }
+    }
 }
 
 // Slint aynı çift tıklamada hem select-entry hem open-entry gönderebilir.
@@ -85,6 +101,17 @@ pub(crate) struct Binding {
 }
 
 impl Binding {
+    /// Depo dosyaları değiştiğinde (ekleme, yeniden adlandırma, silme, geri yükleme,
+    /// dönüştürme, kaydetme, yenileme) depo işçisinden çağrılır.
+    pub(crate) fn on_files_changed(&self, listener: impl Fn() + Send + 'static) {
+        *self
+            .sender
+            .1
+            .files_changed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(Box::new(listener));
+    }
+
     /// Arama sayfasının "Dosyaya git" girişi: Depo sayfasına geçer, dosyanın
     /// klasörünü açar ve dosyayı seçer. Depo meşgulse iş sıraya alınır.
     pub(crate) fn revealer(&self) -> impl Fn(&AppWindow, PathBuf) + 'static {
@@ -247,7 +274,13 @@ fn run(
         .map(|(entry, _)| entry.path.clone());
 
     let reload = matches!(command, Command::ReloadSettings(_));
+    let changes_files = command.changes_files();
+    // Başarısız çoklu kopyalamada önceki kopyalar depoda kalır.
+    let partial_copy = matches!(command, Command::Add(_));
     let result = repo.run(command);
+    if changes_files && (result.is_ok() || partial_copy) {
+        pending.notify_files_changed();
+    }
     let error = result.err().map_or_else(
         || {
             if reload {

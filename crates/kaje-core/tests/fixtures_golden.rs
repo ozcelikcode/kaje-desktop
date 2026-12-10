@@ -16,6 +16,7 @@ use kaje_core::{
         Match, MatchCandidate, MatchQuality, RowMatch, build_display_rows, extract_lines,
         resolve_matches_with_duplicates, score_headline_item,
     },
+    text::split_kj,
 };
 use serde_json::{Value, json};
 
@@ -176,6 +177,13 @@ fn candidates(extract: &ExtractResult) -> Vec<MatchCandidate> {
         .map(|block| MatchCandidate {
             headline: block.headline.clone(),
             match_headline: block.match_headline.clone(),
+            // D23: bütün ÜST KJ'ler de tam eşleşme adayıdır; golden sonuçları değişmez.
+            kj_uppers: block
+                .kj_lines
+                .iter()
+                .map(|line| split_kj(line).0)
+                .filter(|upper| !upper.is_empty())
+                .collect(),
         })
         .collect()
 }

@@ -26,7 +26,7 @@ pub struct NewsBlock {
 impl NewsBlock {
     /// Kaynak adında "DSF" geçiyor mu (port-notes §3.4; eşleştirmeyi etkilemez).
     pub fn is_dsf(&self) -> bool {
-        self.source.to_uppercase().contains("DSF")
+        is_dsf_name(&self.source)
     }
 
     /// Kartta gösterilecek kaynak etiketi: DSF dosyası için "DSF", diğerlerinde
@@ -44,6 +44,13 @@ impl NewsBlock {
             name.to_owned()
         }
     }
+}
+
+/// Dosya adı DSF (VTR'siz haber) dosyası mı: adda büyük/küçük harf gözetmeksizin "DSF"
+/// geçer (legacy `toUpperCase().includes('DSF')`, port-notes §3.4). DSF dosyası haber
+/// dosyasıdır; bu bilgi yalnız gösterim içindir.
+pub fn is_dsf_name(name: &str) -> bool {
+    name.to_uppercase().contains("DSF")
 }
 
 /// Tireyle biten ve bloğa eklenmeyen KJ satırı (legacy "Boş KJ tespit edildi" uyarısı).

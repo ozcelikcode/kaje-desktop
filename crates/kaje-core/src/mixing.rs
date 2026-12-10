@@ -497,6 +497,7 @@ fn detect_block(
         &MatchCandidate {
             headline: block.headline.clone(),
             match_headline: match_headline(remaining.first(), &block.headline),
+            kj_uppers: Vec::new(),
         },
     );
 
@@ -602,6 +603,7 @@ fn detect_block(
                     &MatchCandidate {
                         headline: new_headline.clone(),
                         match_headline: match_headline(moved_lines.first(), &new_headline),
+                        kj_uppers: Vec::new(),
                     },
                 );
                 match (new_row, remaining_row) {

@@ -125,17 +125,25 @@ fn cache_round_trip_and_bad_cache_files() {
         b"",
         b"\xFF\xFE",
         b"[]",
-        br#"{"version":1,"files":[{"path":3}]}"#,
+        br#"{"version":2,"files":[{"path":3}]}"#,
     ] {
         fs::write(&cache_path, bad).unwrap();
         let (cache, warning) = IndexCache::load(&cache_path);
         assert!(cache.is_empty());
         assert!(warning.unwrap().contains("bozuk"));
     }
-    fs::write(&cache_path, br#"{"version":999,"files":[]}"#).unwrap();
-    let (cache, warning) = IndexCache::load(&cache_path);
-    assert!(cache.is_empty());
-    assert!(warning.unwrap().contains("eski sürüm"));
+    // 029: ayrıştırıcı değişti (satır içi satır sonu, KJ öneki); 1. sürüm önbellekte
+    // "KJ yok" diye saklanan dosyalar yeniden okunmalı.
+    for version in [1, 999] {
+        fs::write(
+            &cache_path,
+            format!(r#"{{"version":{version},"files":[]}}"#),
+        )
+        .unwrap();
+        let (cache, warning) = IndexCache::load(&cache_path);
+        assert!(cache.is_empty());
+        assert!(warning.unwrap().contains("eski sürüm"), "{version}");
+    }
 
     let (cache, warning) = IndexCache::load(temp.path());
     assert!(cache.is_empty());
@@ -325,4 +333,42 @@ fn symlinks_are_not_followed() {
     let mut cache = IndexCache::default();
     let report = run(&[root(&dir, "Ortak")], &mut cache, &ScanOptions::default());
     assert_eq!(report.files, 1);
+}
+
+/// 029: indeks boşken arayüz kaç dosyanın tarandığını ve kaçında KJ bulunmadığını gösterebilmeli.
+#[test]
+fn report_counts_found_files_and_files_without_kj() {
+    let temp = tempfile::tempdir().unwrap();
+    let dir = temp.path();
+    write(&dir.join("kj/haber.txt"), "BAŞLIK\nKJ: ŞEHİT - ANILDI\n");
+    write(&dir.join("kj/notlar.txt"), "Sadece düz metin.\n");
+    write(&dir.join("kj/boş.txt"), "");
+    write(&dir.join("resim.png"), "KJ: X - Y");
+    let roots = [root(dir, "Yerel")];
+    let mut cache = IndexCache::default();
+
+    let first = run(&roots, &mut cache, &ScanOptions::default());
+    assert_eq!(
+        (
+            first.found_files,
+            first.files,
+            first.files_without_kj,
+            first.entries
+        ),
+        (3, 3, 2, 1)
+    );
+    // Önbellekten gelen dosyalar da sayılır.
+    let second = run(&roots, &mut cache, &ScanOptions::default());
+    assert_eq!(
+        (second.found_files, second.parsed, second.files_without_kj),
+        (3, 0, 2)
+    );
+
+    let empty = tempfile::tempdir().unwrap();
+    let report = run(
+        &[root(empty.path(), "Boş")],
+        &mut IndexCache::default(),
+        &ScanOptions::default(),
+    );
+    assert_eq!((report.found_files, report.files_without_kj), (0, 0));
 }

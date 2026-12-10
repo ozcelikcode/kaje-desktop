@@ -170,6 +170,17 @@ impl Binding {
         }
     }
 
+    /// Başka bir iş parçacığından (ör. Depo işçisi) tarama ister. Tarama önbellekle
+    /// artımlıdır; kuyruktaki ardışık istekler tek taramada birleşir.
+    pub(crate) fn rescan_requester(&self) -> impl Fn() + Send + 'static {
+        let jobs = self.jobs.clone();
+        move || {
+            if jobs.send(ScanJob::Scan).is_err() {
+                log_failure("Arama tarama işçisi kapalı; Depo değişikliği taranamadı.");
+            }
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn rescan_interval(&self) -> Option<Duration> {
         self.rescan.running().then(|| self.rescan.interval())

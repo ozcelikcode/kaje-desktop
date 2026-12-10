@@ -51,8 +51,19 @@ pub struct Run {
     pub highlight: Option<String>,
 }
 
-/// Bellekteki DOCX verisini okur.
+/// Bellekteki DOCX verisini okur. `w:br` legacy paritesi için hiçbir karakter üretmez
+/// (port-notes §1, D7).
 pub fn read_docx(bytes: &[u8]) -> Result<Document, CoreError> {
+    read_document(bytes, false)
+}
+
+/// [`read_docx`] gibi; ancak satır içi satır sonu (`w:br`, `w:cr`) paragraf metninde
+/// `\n` olur. Sıralama yolu değil, yalnız KJ araması kullanır.
+pub fn read_docx_with_line_breaks(bytes: &[u8]) -> Result<Document, CoreError> {
+    read_document(bytes, true)
+}
+
+fn read_document(bytes: &[u8], line_breaks: bool) -> Result<Document, CoreError> {
     if bytes.len() as u64 > MAX_BYTES {
         return Err(size_error("DOCX arşivi"));
     }
@@ -75,7 +86,7 @@ pub fn read_docx(bytes: &[u8]) -> Result<Document, CoreError> {
         .as_ref()
         .map(|xml| Styles::read(xml.root_element()))
         .unwrap_or_default();
-    Ok(read_paragraphs(body, &styles))
+    Ok(read_paragraphs(body, &styles, line_breaks))
 }
 
 /// Dosya yolundaki DOCX verisini okur.
@@ -245,14 +256,14 @@ impl<'a> StyleGroup<'a> {
     }
 }
 
-fn read_paragraphs(body: Node<'_, '_>, styles: &Styles<'_>) -> Document {
+fn read_paragraphs(body: Node<'_, '_>, styles: &Styles<'_>, line_breaks: bool) -> Document {
     let mut paragraphs = Vec::new();
     let mut pending = vec![(body, false)];
     while let Some((node, in_cell)) = pending.pop() {
         let name = word_name(node);
         let in_cell = in_cell || name == Some("tc");
         if name == Some("p")
-            && let Some(paragraph) = read_paragraph(node, in_cell, styles)
+            && let Some(paragraph) = read_paragraph(node, in_cell, styles, line_breaks)
         {
             paragraphs.push(paragraph);
         }
@@ -314,13 +325,18 @@ fn inline_elements<'a, 'input: 'a>(
     })
 }
 
-fn read_paragraph(node: Node<'_, '_>, in_cell: bool, styles: &Styles<'_>) -> Option<Paragraph> {
+fn read_paragraph(
+    node: Node<'_, '_>,
+    in_cell: bool,
+    styles: &Styles<'_>,
+    line_breaks: bool,
+) -> Option<Paragraph> {
     let properties = word_child(node, "pPr");
     let style_id = properties.and_then(|props| child_value(props, "pStyle"));
     let paragraph_bold = styles.paragraph.bold(style_id);
     let runs: Vec<_> = inline_elements(node)
         .filter(|run| word_name(*run) == Some("r"))
-        .filter_map(|run| read_run(run, paragraph_bold, &styles.character))
+        .filter_map(|run| read_run(run, paragraph_bold, &styles.character, line_breaks))
         .collect();
     let text: String = runs.iter().map(|run| run.text.as_str()).collect();
     if js_trim(&text).is_empty() {
@@ -375,6 +391,7 @@ fn read_run(
     run: Node<'_, '_>,
     paragraph_bold: Option<bool>,
     styles: &StyleGroup<'_>,
+    line_breaks: bool,
 ) -> Option<Run> {
     let mut text = String::new();
     let mut line_break = false;
@@ -390,6 +407,13 @@ fn read_run(
             Some("noBreakHyphen") => text.push('\u{2011}'),
             Some("br") if matches!(word_attr(child, "type"), None | Some("textWrapping")) => {
                 line_break = true;
+                if line_breaks {
+                    text.push('\n');
+                }
+            }
+            Some("cr") if line_breaks => {
+                line_break = true;
+                text.push('\n');
             }
             _ => {}
         }

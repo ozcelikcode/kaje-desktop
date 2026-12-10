@@ -6,7 +6,7 @@ use kaje_core::{
         MatchCandidate, MatchQuality, build_display_rows, extract_lines, resolve_matches,
         resolve_matches_with_duplicates,
     },
-    text::js_trim,
+    text::{js_trim, split_kj},
 };
 use serde_json::{Value, json};
 
@@ -50,6 +50,14 @@ fn subat_siralamasi_legacy_golden_ile_ayni() {
         .map(|block| MatchCandidate {
             headline: block["headline"].as_str().unwrap().to_owned(),
             match_headline: block["matchHeadline"].as_str().unwrap().to_owned(),
+            // D23: bütün ÜST KJ'ler de tam eşleşme adayıdır; golden sonucu değişmez.
+            kj_uppers: block["kjBlock"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|line| split_kj(line.as_str().unwrap()).0)
+                .filter(|upper| !upper.is_empty())
+                .collect(),
         })
         .collect();
     let matches = resolve_matches(&headers, &candidates);

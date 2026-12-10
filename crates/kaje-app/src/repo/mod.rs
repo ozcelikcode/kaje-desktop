@@ -132,6 +132,24 @@ enum Command {
     ReloadSettings(Settings),
 }
 
+impl Command {
+    /// KJ aramasının yeniden taranmasını gerektiren işlem. Boş klasör, çöp kutusu
+    /// (aramada atlanır) ve gezinme dosya içeriğini değiştirmez.
+    fn changes_files(&self) -> bool {
+        matches!(
+            self,
+            Self::Add(_)
+                | Self::Rename(..)
+                | Self::Delete(_)
+                | Self::Restore(_)
+                | Self::Convert(_)
+                | Self::Save
+                | Self::Refresh
+                | Self::Retry
+        )
+    }
+}
+
 struct RootState {
     root: RepoRoot,
     problem: Option<String>,

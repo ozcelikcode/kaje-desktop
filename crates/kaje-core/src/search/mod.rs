@@ -15,7 +15,9 @@ use thiserror::Error;
 use crate::error::CoreError;
 
 pub use index::{KjIndex, SearchHit, SourceFile, fold};
-pub use parse::{KjEntry, MAX_FILE_BYTES, decode_txt, parse_file, parse_paragraphs};
+pub use parse::{
+    KjEntry, MAX_FILE_BYTES, decode_txt, parse_docx_bytes, parse_file, parse_paragraphs,
+};
 pub use scan::{CachedFile, DocConverter, IndexCache, ScanOptions, ScanProgress, ScanReport, scan};
 
 #[derive(Debug, Error)]

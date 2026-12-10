@@ -78,6 +78,8 @@ fn bind_configuration_views(
     repository: Rc<repo::Binding>,
     search: Rc<search::Binding>,
 ) {
+    // Depo'daki dosya değişiklikleri KJ Arama indeksini yeniler (029).
+    repository.on_files_changed(search.rescan_requester());
     let settings_ranking = ranking.clone();
     let preview_schedule = ranking.clone();
     settings::bind(

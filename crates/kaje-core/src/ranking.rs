@@ -30,11 +30,33 @@ impl DisplayRow {
 pub struct MatchCandidate {
     pub headline: String,
     pub match_headline: String,
+    /// D23: bloğun bütün ÜST KJ'leri (`split_kj` üst kısmı, boşlar hariç). Yalnız tam
+    /// eşleşmede, başlık adaylarından sonra denenir; bulanık skoru etkilemez.
+    pub kj_uppers: Vec<String>,
 }
 
 impl MatchCandidate {
     fn titles(&self) -> [&str; 2] {
         [js_trim(&self.headline), js_trim(&self.match_headline)]
+    }
+
+    fn upper_keys(&self) -> impl Iterator<Item = String> + '_ {
+        self.kj_uppers
+            .iter()
+            .map(|upper| normalize_headline_key(upper))
+            .filter(|key| !key.is_empty())
+    }
+
+    /// Sıralama satırı bu bloğun başlığıyla, eşleştirme başlığıyla ya da ÜST KJ'lerinden
+    /// biriyle normalize edilmiş haliyle aynı mı (DSF/VTR işaretleri yok sayılır).
+    pub fn is_exact(&self, header: &str) -> bool {
+        let key = normalize_headline_key(match_text(header));
+        !key.is_empty()
+            && (self
+                .titles()
+                .into_iter()
+                .any(|title| normalize_headline_key(title) == key)
+                || self.upper_keys().any(|upper| upper == key))
     }
 
     fn fuzzy_score(&self, header: &str) -> f64 {
@@ -145,17 +167,73 @@ pub fn build_display_rows(raw: &[String]) -> Vec<DisplayRow> {
 /// Tam eşleşmede 1, diğer adaylarda en yüksek Jaccard skorunu döndürür.
 /// Adayın iki başlığı da boşsa skor -1'dir.
 pub fn score_headline_item(header: &str, cand: &MatchCandidate) -> f64 {
-    let key = normalize_headline_key(header);
-    if !key.is_empty()
-        && cand
-            .titles()
-            .into_iter()
-            .any(|title| normalize_headline_key(title) == key)
-    {
+    if cand.is_exact(header) {
         1.0
     } else {
-        cand.fuzzy_score(header)
+        cand.fuzzy_score(match_text(header))
     }
+}
+
+/// Sıralamada haberin türünü gösteren işaret sözcükleri (D23).
+const MARKERS: [&str; 2] = ["DSF", "VTR"];
+const MARKER_SEPARATORS: [char; 8] = [':', '-', '–', '—', '/', '|', ',', '.'];
+
+fn is_marker_gap(c: char) -> bool {
+    is_js_whitespace(c) || MARKER_SEPARATORS.contains(&c)
+}
+
+fn is_marker(word: &str) -> bool {
+    MARKERS
+        .iter()
+        .any(|marker| word.eq_ignore_ascii_case(marker))
+}
+
+/// Eşleştirmede kullanılan satır metni (D23): baştaki ya da sondaki `DSF`/`VTR` işareti
+/// (`(DSF)`, `[VTR]`, `DSF:`, `- dsf` gibi) atılır. İşaret satırın tamamıysa ya da bir
+/// sözcüğün parçasıysa (`DSFX`) metin değişmez. Görüntülenen satır ve XML değişmez.
+pub fn match_text(header: &str) -> &str {
+    let mut text = js_trim(header);
+    while let Some(rest) = strip_leading_marker(text).or_else(|| strip_trailing_marker(text)) {
+        if rest.is_empty() {
+            break;
+        }
+        text = rest;
+    }
+    text
+}
+
+fn strip_leading_marker(text: &str) -> Option<&str> {
+    let core = text.trim_start_matches(is_marker_gap);
+    let rest = if let Some(inner) = core.strip_prefix('(').or_else(|| core.strip_prefix('[')) {
+        let close = inner.find([')', ']'])?;
+        is_marker(inner[..close].trim_matches(is_js_whitespace)).then(|| &inner[close + 1..])?
+    } else {
+        let word = core
+            .find(|c: char| !c.is_ascii_alphabetic())
+            .unwrap_or(core.len());
+        let rest = &core[word..];
+        (is_marker(&core[..word]) && (rest.is_empty() || rest.starts_with(is_marker_gap)))
+            .then_some(rest)?
+    };
+    Some(rest.trim_start_matches(is_marker_gap))
+}
+
+fn strip_trailing_marker(text: &str) -> Option<&str> {
+    let core = text.trim_end_matches(is_marker_gap);
+    let rest = if let Some(inner) = core.strip_suffix(')').or_else(|| core.strip_suffix(']')) {
+        let open = inner.rfind(['(', '['])?;
+        is_marker(inner[open + 1..].trim_matches(is_js_whitespace)).then(|| &inner[..open])?
+    } else {
+        let word = core
+            .rfind(|c: char| !c.is_ascii_alphabetic())
+            .map_or(0, |index| {
+                index + core[index..].chars().next().map_or(1, char::len_utf8)
+            });
+        let rest = &core[..word];
+        (is_marker(&core[word..]) && (rest.is_empty() || rest.ends_with(is_marker_gap)))
+            .then_some(rest)?
+    };
+    Some(rest.trim_end_matches(is_marker_gap))
 }
 
 /// Her haber satırı için en fazla bir blok döndürür.
@@ -178,6 +256,8 @@ pub fn resolve_matches_with_duplicates(
         .iter()
         .map(|candidate| candidate.titles().map(normalize_headline_key))
         .collect();
+    let headers: Vec<&str> = headers.iter().map(|header| match_text(header)).collect();
+    let mut row_keys: Vec<Option<String>> = vec![None; headers.len()];
 
     // Tam eşleşmeler, bulanık eşleşme için hiçbir blok ayrılmadan önce çözülür.
     for (row_index, header) in headers.iter().enumerate() {
@@ -203,6 +283,8 @@ pub fn resolve_matches_with_duplicates(
                 score: 1.0,
                 exact_match: true,
             });
+        } else {
+            row_keys[row_index] = Some(first_key.key().clone());
         }
     }
 
@@ -210,7 +292,7 @@ pub fn resolve_matches_with_duplicates(
         available
             .iter()
             .filter_map(|&item_index| {
-                let score = cands[item_index].fuzzy_score(&headers[row_index]);
+                let score = cands[item_index].fuzzy_score(headers[row_index]);
                 (score >= MIN_HEADLINE_MATCH_SCORE).then_some(FuzzyMatch {
                     row_index,
                     item_index,
@@ -242,6 +324,35 @@ pub fn resolve_matches_with_duplicates(
             });
         } else if let Some(next) = best_for_row(row_index, &available) {
             fuzzy_matches.push(next);
+        }
+    }
+    // D23: legacy tam ve bulanık eşleşmeden sonra ÜST KJ'ler denenir; legacy atamalarından
+    // hiçbiri başka bloğa geçmez. Bulanık eşleşen satırın başlığı bloğun bir ÜST KJ'siyse
+    // eşleşme tam sayılır; bloksuz satır boşta kalan bir bloğun ÜST KJ'siyle tam eşleşebilir
+    // (ör. kısa başlıklı DSF haberinde başlık bulunamaz, ilk KJ alıntıdır).
+    for (row_index, key) in row_keys.iter().enumerate() {
+        let Some(key) = key else { continue };
+        if let Some(matched) = &mut rows[row_index].matched {
+            if cands[matched.item_index]
+                .upper_keys()
+                .any(|upper| &upper == key)
+            {
+                matched.score = 1.0;
+                matched.exact_match = true;
+            }
+            continue;
+        }
+        if let Some(item_index) = available
+            .iter()
+            .copied()
+            .find(|&item_index| cands[item_index].upper_keys().any(|upper| &upper == key))
+        {
+            available.remove(&item_index);
+            rows[row_index].matched = Some(Match {
+                item_index,
+                score: 1.0,
+                exact_match: true,
+            });
         }
     }
     rows
@@ -285,11 +396,82 @@ mod tests {
         MatchCandidate {
             headline: headline.into(),
             match_headline: match_headline.into(),
+            kj_uppers: Vec::new(),
         }
     }
 
     fn headers(lines: &[&str]) -> Vec<String> {
         lines.iter().map(|&line| line.into()).collect()
+    }
+
+    #[test]
+    #[allow(non_snake_case)]
+    fn degisiklik_D23_dsf_vtr_isaretleri_eslestirmede_yok_sayilir() {
+        for (line, expected) in [
+            ("DSÖ'DEN KANSER RAPORU (DSF)", "DSÖ'DEN KANSER RAPORU"),
+            ("(dsf) İĞNE", "İĞNE"),
+            ("[VTR] ŞEHİR", "ŞEHİR"),
+            ("DSF: ÇIĞ DÜŞTÜ", "ÇIĞ DÜŞTÜ"),
+            ("DSF - ÇIĞ DÜŞTÜ", "ÇIĞ DÜŞTÜ"),
+            ("ÇIĞ DÜŞTÜ - dsf.", "ÇIĞ DÜŞTÜ"),
+            ("ÇIĞ DÜŞTÜ / VTR / DSF", "ÇIĞ DÜŞTÜ"),
+            ("ÇIĞ DÜŞTÜ\u{00A0}DSF", "ÇIĞ DÜŞTÜ"),
+            ("DSF", "DSF"),
+            ("(DSF)", "(DSF)"),
+            ("DSFX RAPORU", "DSFX RAPORU"),
+            ("RAPOR VTRS", "RAPOR VTRS"),
+            ("DSF'DEN AÇIKLAMA", "DSF'DEN AÇIKLAMA"),
+            ("BAŞLIK (DSF", "BAŞLIK (DSF"),
+            ("", ""),
+        ] {
+            assert_eq!(match_text(line), expected, "{line}");
+        }
+        let long = format!("{} DSF", "Ş".repeat(10_000));
+        assert_eq!(match_text(&long).chars().count(), 10_000);
+        let nfd = "C\u{327}IG\u{306} (DSF)";
+        assert_eq!(match_text(nfd), "C\u{327}IG\u{306}");
+
+        let lines = headers(&["ÇIĞ DÜŞTÜ (DSF)", "çığ düştü", "AYRI HABER"]);
+        let rows = resolve_matches_with_duplicates(&lines, &[candidate("ÇIĞ DÜŞTÜ", "")]);
+        assert!(rows[0].matched.as_ref().unwrap().exact_match);
+        assert_eq!(rows[1].duplicate_of, Some(0));
+        assert_eq!(rows[2].matched, None);
+    }
+
+    #[test]
+    #[allow(non_snake_case)]
+    fn degisiklik_D23_ust_kj_tam_eslesmesi_legacy_atamayi_degistirmez() {
+        let with_uppers = |headline: &str, first: &str, uppers: &[&str]| MatchCandidate {
+            headline: headline.into(),
+            match_headline: first.into(),
+            kj_uppers: uppers.iter().map(|upper| (*upper).into()).collect(),
+        };
+        // Blok 0 iki haberin KJ'sini taşıyor (karışma); bulanık eşleşen satır bloğunu korur.
+        let lines = headers(&["SEL FELAKETİ YARATTI", "KAR YAĞIŞI REKOR", "KISA HABER"]);
+        let candidates = [
+            with_uppers(
+                "SEL FELAKETİ",
+                "SEL FELAKETİ",
+                &["SEL FELAKETİ", "KAR YAĞIŞI REKOR"],
+            ),
+            with_uppers(
+                "UZUN SPOT CÜMLESİ",
+                "\"ALINTI\"",
+                &["\"ALINTI\"", "KISA HABER"],
+            ),
+        ];
+        let rows = resolve_matches_with_duplicates(&lines, &candidates);
+        let row0 = rows[0].matched.as_ref().unwrap();
+        assert_eq!((row0.item_index, row0.exact_match), (0, false));
+        assert_eq!(rows[1].matched, None);
+        let row2 = rows[2].matched.as_ref().unwrap();
+        assert_eq!(
+            (row2.item_index, row2.exact_match, row2.score),
+            (1, true, 1.0)
+        );
+        assert!(candidates[1].is_exact("KISA HABER (DSF)"));
+        assert_eq!(score_headline_item("KISA HABER", &candidates[1]), 1.0);
+        assert!(!candidates[1].is_exact(""));
     }
 
     #[test]

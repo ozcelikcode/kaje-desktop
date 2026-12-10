@@ -10,6 +10,7 @@ use crate::{
         Match, MatchCandidate, MatchQuality, RowMatch, build_display_rows, extract_lines,
         resolve_matches_with_duplicates,
     },
+    text::split_kj,
     xml::{BulletinXml, RowOutput, XmlHeader, XmlItem},
 };
 
@@ -68,6 +69,12 @@ pub(crate) fn match_candidates(extract: &ExtractResult) -> Vec<MatchCandidate> {
         .map(|block| MatchCandidate {
             headline: block.headline.clone(),
             match_headline: block.match_headline.clone(),
+            kj_uppers: block
+                .kj_lines
+                .iter()
+                .map(|line| split_kj(line).0)
+                .filter(|upper| !upper.is_empty())
+                .collect(),
         })
         .collect()
 }
