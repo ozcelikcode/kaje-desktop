@@ -502,6 +502,13 @@ fn bind_loading(window: &AppWindow, actions: &Actions) {
             window.set_banners(model(banners));
         }
     });
+    let reset_weak = window.as_weak();
+    let reset = actions.clone();
+    window.on_reset_ranking(move || {
+        if let Some(window) = reset_weak.upgrade() {
+            reset.request(&window, Some(Change::Reset));
+        }
+    });
     window.on_resort_now(move || {
         if let Some(window) = weak.upgrade() {
             sender.request(&window, Some(Change::Resort));

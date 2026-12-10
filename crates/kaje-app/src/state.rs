@@ -94,6 +94,7 @@ pub enum LoadKind {
 pub enum Change {
     Load(LoadKind, Vec<PathBuf>),
     Resort,
+    Reset,
     AutoResort(Vec<Stamp>),
     RetryAutoXml,
     Scheduled(BulletinSlot, AutoFiles, bool),
@@ -197,6 +198,25 @@ impl State {
         let mut outcome = match change {
             Change::Load(kind, paths) => self.load(kind, &paths),
             Change::Resort => self.resort(None)?,
+            Change::Reset => {
+                // Oturum temizlenir; XML çıktı dosyasına dokunulmaz (sıralama dosyası
+                // olmadığı için aşağıdaki kayıt adımı da çalışmaz): yayındaki grafik sistemi
+                // boş bülten okumasın.
+                let settings = self.session.settings().clone();
+                self.session = RankingSession::new(settings, Box::new(self.clock.clone()));
+                self.sources = Sources::default();
+                self.tracker.active = None;
+                self.retry_xml = false;
+                self.notices.push(Notice::info(
+                    "Sıralama sıfırlandı. XML çıktı dosyası değiştirilmedi; yeni dosyalar yüklenince yeniden yazılır.",
+                ));
+                ChangeOutcome {
+                    changed: true,
+                    replaced_ranking: true,
+                    xml: Some(self.session.xml_text()),
+                    ..ChangeOutcome::default()
+                }
+            }
             Change::AutoResort(stamps) => self.resort(Some(&stamps))?,
             Change::RetryAutoXml => ChangeOutcome::default(),
             Change::Scheduled(slot, files, replacing) => {

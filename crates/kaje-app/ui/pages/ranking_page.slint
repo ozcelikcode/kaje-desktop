@@ -96,6 +96,7 @@ export component RankingPage inherits Rectangle {
     callback files-dropped(string, data-transfer);
     callback dismiss-banner(string);
     callback resort-now();
+    callback reset-ranking();
     callback auto-resort-toggled(bool);
     callback auto-schedule-toggled(bool);
 
@@ -593,6 +594,20 @@ export component RankingPage inherits Rectangle {
                                 accessible-name: "Yeniden sırala (F5)";
                                 clicked => {
                                     root.resort-now();
+                                }
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            Button {
+                                text: "Sıfırla";
+                                icon: "x";
+                                variant: "ghost";
+                                enabled: !root.busy;
+                                accessible-name: "Sıralamayı sıfırla (haber ve sıralama dosyalarını kaldırır)";
+                                clicked => {
+                                    root.reset-ranking();
                                 }
                             }
                         }

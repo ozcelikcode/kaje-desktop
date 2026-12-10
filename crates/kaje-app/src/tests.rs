@@ -1230,3 +1230,18 @@ fn bulten_adli_haber_dosyasi_birakilinca_siralama_sayilmaz() {
     assert_eq!(state.session.news_ids().len(), 1);
     assert_eq!(state.session.ranking_name(), Some("SABAH SIRALAMA.docx"));
 }
+
+#[test]
+fn sifirla_oturumu_temizler_xml_dosyasina_dokunmaz() {
+    let (dir, mut state, news, ranking) = fixture("13 SIRALAMA.docx");
+    state
+        .change(Change::Load(LoadKind::Dropped, vec![news, ranking]))
+        .unwrap();
+    let output = dir.path().join("çıktı.xml");
+    let before = fs::read(&output).unwrap();
+    let outcome = state.change(Change::Reset).unwrap();
+    assert!(outcome.changed);
+    assert!(state.session.news_ids().is_empty());
+    assert_eq!(state.session.ranking_name(), None);
+    assert_eq!(fs::read(&output).unwrap(), before);
+}

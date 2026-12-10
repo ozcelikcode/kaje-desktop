@@ -120,6 +120,7 @@ export component AppWindow inherits Window {
 
     // Sıralama geri çağrıları
     callback resort-now();
+    callback reset-ranking();
     callback auto-resort-toggled(bool);
     callback auto-schedule-toggled(bool);
     callback add-news-files();
@@ -676,6 +677,9 @@ export component AppWindow inherits Window {
                     }
                     resort-now => {
                         root.resort-now();
+                    }
+                    reset-ranking => {
+                        root.reset-ranking();
                     }
                     auto-resort-toggled(val) => {
                         root.auto-resort-toggled(val);
