@@ -39,6 +39,8 @@ struct UiState {
     automation: Option<Arc<Snapshot>>,
     toast_revision: u64,
     pending_result: ChangeOutcome,
+    /// Kullanıcının X ile kapattığı uyarılar (metne göre); yeni dosya yüklenince sıfırlanır.
+    dismissed: std::collections::HashSet<String>,
 }
 
 type Ui = Arc<Mutex<UiState>>;
@@ -125,6 +127,9 @@ impl Actions {
     fn queue(&self, window: &AppWindow, change: Option<Change>) {
         let mut ui = ui_state(&self.ui);
         ui.revision = ui.revision.wrapping_add(1);
+        if matches!(change, Some(Change::Load(..) | Change::Scheduled(..))) {
+            ui.dismissed.clear();
+        }
         let busy = change.is_some();
         let job = Job {
             revision: ui.revision,
@@ -276,6 +281,7 @@ fn apply_view(window: &AppWindow, ui: &Ui, revision: u64, filter: Filter, result
     ui.filter = filter;
     let displayed_row =
         selected.and_then(|selected| ui.rows.iter().position(|&row| row == selected));
+    let dismissed = ui.dismissed.clone();
     drop(ui);
 
     if outcome.changed {
@@ -325,7 +331,12 @@ fn apply_view(window: &AppWindow, ui: &Ui, revision: u64, filter: Filter, result
     window.set_saved_label(saved_label.into());
     window.set_saved_path(saved_path.into());
     window.set_banners(model(
-        notices.iter().chain(&view.banners).map(banner).collect(),
+        notices
+            .iter()
+            .chain(&view.banners)
+            .filter(|notice| !dismissed.contains(&notice.text))
+            .map(banner)
+            .collect(),
     ));
     if let Some(status) = outcome.auto_status {
         window.set_auto_schedule_status(status.into());
@@ -478,6 +489,19 @@ fn bind_with_schedule(
 fn bind_loading(window: &AppWindow, actions: &Actions) {
     let weak = window.as_weak();
     let sender = actions.clone();
+    let dismiss = actions.clone();
+    let dismiss_weak = window.as_weak();
+    window.on_dismiss_banner(move |text| {
+        ui_state(&dismiss.ui).dismissed.insert(text.to_string());
+        if let Some(window) = dismiss_weak.upgrade() {
+            let banners: Vec<_> = window
+                .get_banners()
+                .iter()
+                .filter(|item| item.text != text)
+                .collect();
+            window.set_banners(model(banners));
+        }
+    });
     window.on_resort_now(move || {
         if let Some(window) = weak.upgrade() {
             sender.request(&window, Some(Change::Resort));

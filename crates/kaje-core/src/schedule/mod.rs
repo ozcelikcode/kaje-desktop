@@ -12,7 +12,7 @@ pub mod automation;
 pub mod filename;
 pub mod recognize;
 
-pub use filename::{NormalizedName, Token, normalize_filename};
+pub use filename::{NormalizedName, Token, is_ranking_name, normalize_filename};
 pub use recognize::{FileKind, recognize_bulletin, recognize_date};
 
 /// Kalıcı bülten kimliği (ör. "gunun-icinden"). Ad değişse de sabit kalır.

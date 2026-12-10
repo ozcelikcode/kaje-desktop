@@ -29,6 +29,18 @@ pub struct NormalizedName {
 }
 
 /// Dosya adını normalize eder (uzantı atılır).
+/// Dosya adı bir sıralama dosyasını mı gösteriyor? Yalnız adında `SIRALAMA` /
+/// `SIRALAMASI` sözcüğü geçen ve DSF olmayan dosyalar sıralama sayılır. Adında bülten adı
+/// geçmesi yetmez: haber dosyaları da sıklıkla bülten adıyla adlandırılır ("SABAH.docx").
+pub fn is_ranking_name(name: &str) -> bool {
+    if name.to_uppercase().contains("DSF") {
+        return false;
+    }
+    normalize_filename(name).tokens.iter().any(
+        |token| matches!(token, Token::Word(word) if matches!(word.as_str(), "SIRALAMA" | "SIRALAMASI")),
+    )
+}
+
 pub fn normalize_filename(name: &str) -> NormalizedName {
     normalize_phrase(strip_extension(name))
 }
@@ -254,6 +266,18 @@ mod tests {
     fn saat_tek_token() {
         assert_eq!(folded("15.00 sıralama"), "1500 SIRALAMA");
         assert_eq!(folded("15:00 SIRALAMA"), "1500 SIRALAMA");
+    }
+
+    #[test]
+    fn ranking_name_requires_siralama_word() {
+        assert!(is_ranking_name("SABAH SIRALAMA.docx"));
+        assert!(is_ranking_name("13.00 sıralama.docx"));
+        assert!(is_ranking_name("04-SUBAT-SIRALAMA.docx"));
+        assert!(is_ranking_name("15SIRALAMA.docx"));
+        assert!(!is_ranking_name("SABAH.docx"));
+        assert!(!is_ranking_name("ANA HABER HABERLERİ.docx"));
+        assert!(!is_ranking_name("DSF SIRALAMA.docx"));
+        assert!(!is_ranking_name("04 ŞUBAT 2026.docx"));
         assert_eq!(
             normalize_filename("15.00").tokens,
             vec![Token::Number("1500".into())]

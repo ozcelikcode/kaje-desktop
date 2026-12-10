@@ -138,6 +138,7 @@ export component AppWindow inherits Window {
     callback undo-split(int);
     callback can-drop-files(data-transfer) -> bool;
     callback files-dropped(string, data-transfer);
+    callback dismiss-banner(string);
 
     // ── KJ Arama sayfası veri sözleşmesi (Faz 6 / görev 026 & --load-data) ─
     in-out property <string> query: "";
@@ -669,6 +670,9 @@ export component AppWindow inherits Window {
                     }
                     files-dropped(target, data) => {
                         root.files-dropped(target, data);
+                    }
+                    dismiss-banner(text) => {
+                        root.dismiss-banner(text);
                     }
                     resort-now => {
                         root.resort-now();

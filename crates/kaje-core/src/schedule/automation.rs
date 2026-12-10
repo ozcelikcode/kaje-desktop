@@ -10,10 +10,7 @@ use chrono::{NaiveDateTime, Timelike};
 use thiserror::Error;
 use unicode_normalization::UnicodeNormalization;
 
-use super::{
-    BulletinRecognition, BulletinSlot, ScheduleConfig, Token, day_bulletins, model::minute_of_day,
-    normalize_filename, recognize_bulletin,
-};
+use super::{BulletinSlot, ScheduleConfig, day_bulletins, model::minute_of_day};
 use crate::repo::{
     FileKind, FolderKind, FolderTemplate, RepoError, is_link_or_hidden, is_skipped_name, render,
 };
@@ -174,14 +171,6 @@ fn scan_error(path: &Path, error: std::io::Error) -> RepoError {
     RepoError::io("bülten klasörü tarama", path, error)
 }
 
-fn is_ranking(name: &str, slot: &BulletinSlot) -> bool {
-    if name.to_uppercase().contains("DSF") {
-        return false;
-    }
-    normalize_filename(name).tokens.iter().any(
-        |token| matches!(token, Token::Word(word) if matches!(word.as_str(), "SIRALAMA" | "SIRALAMASI")),
-    ) || matches!(
-        recognize_bulletin(name, std::slice::from_ref(&slot.bulletin)),
-        BulletinRecognition::Recognized(_)
-    )
+fn is_ranking(name: &str, _slot: &BulletinSlot) -> bool {
+    super::is_ranking_name(name)
 }

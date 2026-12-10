@@ -94,6 +94,7 @@ export component RankingPage inherits Rectangle {
     callback undo-split(int);
     callback can-drop-files(data-transfer) -> bool;
     callback files-dropped(string, data-transfer);
+    callback dismiss-banner(string);
     callback resort-now();
     callback auto-resort-toggled(bool);
     callback auto-schedule-toggled(bool);
@@ -672,6 +673,10 @@ export component RankingPage inherits Rectangle {
                     for item in root.banners : AlertBanner {
                         variant: item.kind != "" ? item.kind : "warning";
                         message: item.text;
+                        dismissible: true;
+                        dismissed => {
+                            root.dismiss-banner(item.text);
+                        }
                     }
 
                     if root.mix-findings.length > 0 : AlertBanner {

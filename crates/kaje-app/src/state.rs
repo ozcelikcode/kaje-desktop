@@ -13,7 +13,7 @@ use kaje_core::{
     schedule::{
         BulletinRecognition, BulletinSlot, Clock, ScheduleConfig,
         automation::{AutoFiles, in_window},
-        day_bulletins, recognize_bulletin,
+        day_bulletins, is_ranking_name, recognize_bulletin,
     },
     session::{RankingSession, SessionError, SessionSettings},
     xml::{TagCase, new_template_id},
@@ -518,16 +518,20 @@ impl State {
                 LoadKind::News => false,
                 LoadKind::Ranking => true,
                 LoadKind::Dropped => {
-                    let recognized = matches!(
-                        recognize_bulletin(&name, &bulletins),
-                        BulletinRecognition::Recognized(_)
-                    );
-                    if !recognized {
+                    // Yalnız adında "SIRALAMA" geçen dosya sıralamadır; bülten adı geçmesi
+                    // yetmez (haber dosyaları da "SABAH.docx" gibi adlandırılır).
+                    let ranking = is_ranking_name(&name);
+                    if ranking
+                        && !matches!(
+                            recognize_bulletin(&name, &bulletins),
+                            BulletinRecognition::Recognized(_)
+                        )
+                    {
                         self.notices.push(Notice::info(format!(
-                            "«{name}» dosyasının adı bir bülteni göstermiyor. Haber dosyası olarak eklendi."
+                            "«{name}» sıralama dosyası olarak eklendi; adı bir bülteni göstermiyor."
                         )));
                     }
-                    recognized
+                    ranking
                 }
             };
             if is_ranking {

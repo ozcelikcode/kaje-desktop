@@ -129,12 +129,8 @@ fn yanlis_bulten_banneri_var_ve_xml_yazilir() {
             && item.text.contains("13:00 Günün İçinden")
             && item.text.contains("16:00 Dünya Bülteni")
     }));
-    assert!(
-        state
-            .notices
-            .iter()
-            .any(|item| item.kind == "info" && item.text.contains("Haber dosyası"))
-    );
+    // Haber dosyası adında "SIRALAMA" olmadığı için bildirim gerekmeden haber sayılır.
+    assert_eq!(state.session.news_ids().len(), 1);
     assert!(
         fs::read_to_string(dir.path().join("çıktı.xml"))
             .unwrap()
@@ -1221,4 +1217,16 @@ fn beta2_capture() {
     update_timers_and_animations();
     eprintln!("bilgi: {}", window.get_version_label());
     snap("032-info-1280x720.png");
+}
+
+#[test]
+fn bulten_adli_haber_dosyasi_birakilinca_siralama_sayilmaz() {
+    let (dir, mut state, news, ranking) = fixture("SABAH SIRALAMA.docx");
+    let named_news = dir.path().join("SABAH.docx");
+    fs::copy(&news, &named_news).unwrap();
+    state
+        .change(Change::Load(LoadKind::Dropped, vec![named_news, ranking]))
+        .unwrap();
+    assert_eq!(state.session.news_ids().len(), 1);
+    assert_eq!(state.session.ranking_name(), Some("SABAH SIRALAMA.docx"));
 }
