@@ -158,8 +158,13 @@ impl KjIndex {
     /// token'lar kelime öneki > alt dize; eşitlikte ÜST'te eşleşen, daha yeni dosya,
     /// yol ve paragraf. Boş sorgu en yeni dosyaların kayıtlarını döndürür.
     pub fn search(&self, query: &str, limit: usize) -> Vec<SearchHit> {
+        self.search_counted(query, limit).0
+    }
+
+    /// [`Self::search`] ve sınırdan önceki toplam eşleşme sayısı.
+    pub fn search_counted(&self, query: &str, limit: usize) -> (Vec<SearchHit>, usize) {
         if limit == 0 {
-            return Vec::new();
+            return (Vec::new(), 0);
         }
         let phrase = fold(query);
         let tokens: Vec<&str> = phrase.split(' ').filter(|t| !t.is_empty()).collect();
@@ -204,11 +209,13 @@ impl KjIndex {
                 .then(ea.entry.paragraph.cmp(&eb.entry.paragraph))
                 .then(a.2.cmp(&b.2))
         });
-        matches
+        let total = matches.len();
+        let hits = matches
             .into_iter()
             .take(limit)
             .map(|(_, _, index)| self.hit(index, &tokens))
-            .collect()
+            .collect();
+        (hits, total)
     }
 
     fn hit(&self, index: usize, tokens: &[&str]) -> SearchHit {

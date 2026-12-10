@@ -167,7 +167,12 @@ impl View {
     pub fn blocks_model(&self, filtered: bool) -> ModelRc<KjBlock> {
         let to_block = |block: &BlockView| KjBlock {
             headline: block.headline.as_str().into(),
-            source: block.source.as_str().into(),
+            // Arayüz DSF bloğunu `source == "DSF"` ile vurgular (port-notes §3.4).
+            source: if kaje_core::extract::is_dsf_name(&block.source) {
+                "DSF".into()
+            } else {
+                block.source.as_str().into()
+            },
             kj_count: slint_index(block.kj_lines.len()),
             lines: model(block.kj_lines.iter().map(Into::into).collect()),
             used_by: self.used_by(block.used_by),

@@ -13,7 +13,7 @@ use super::{
     preview::Preview,
 };
 use crate::{
-    AppWindow, EditLine, RepoEntry, RepoRootItem, TrashItem, TreeNode,
+    AppWindow, EditLine, PreviewLine, RepoEntry, RepoRootItem, TrashItem, TreeNode,
     ranking_view::{model, slint_index},
 };
 
@@ -269,6 +269,18 @@ impl View {
         window.set_entries(model(self.entries));
         window.set_selected_entry(self.selected_entry);
         window.set_trash(model(self.trash));
+        let lines = match (&self.preview, self.edit_file_name.is_empty()) {
+            (Preview::Document(lines), true) => lines
+                .iter()
+                .map(|line| PreviewLine {
+                    text: line.text.as_str().into(),
+                    is_kj: line.is_kj,
+                    is_heading: line.is_heading,
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        window.set_preview_lines(model(lines));
         let (kind, image, page, count) = match self.preview {
             _ if !self.edit_file_name.is_empty() => ("text", Image::default(), 1, 0),
             Preview::None => ("none", Image::default(), 1, 0),
@@ -279,6 +291,7 @@ impl View {
                 page,
                 count,
             } => ("pdf", Image::from_rgba8(pixels), page, count),
+            Preview::Document(_) => ("document", Image::default(), 1, 0),
         };
         window.set_preview_kind(kind.into());
         window.set_preview_image(image);

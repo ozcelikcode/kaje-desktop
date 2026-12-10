@@ -444,10 +444,12 @@ impl Repository {
                 }
                 let released = self.finish_editor();
                 self.refresh_after(released)?;
+                self.preview_selected_document();
                 self.apply_pending_roots()
             }
             Command::Discard => {
                 self.finish_editor()?;
+                self.preview_selected_document();
                 self.apply_pending_roots()
             }
             Command::PdfStep(direction) => {
@@ -621,6 +623,9 @@ impl Repository {
                     self.update_lock(false);
                 }
             }
+            FileKind::Docx | FileKind::Txt if !same || matches!(self.preview, Preview::None) => {
+                self.apply_preview(preview::document(&entry.path, entry.kind));
+            }
             FileKind::Pdf if !same || open => {
                 let result = self.pdf.render(&entry.path, 1);
                 self.apply_preview(result);
@@ -630,6 +635,25 @@ impl Repository {
             _ => {}
         }
         Ok(())
+    }
+
+    /// Düzenleyici kapandıktan sonra seçili `.docx` / `.txt` içeriğini yeniden okur.
+    fn preview_selected_document(&mut self) {
+        if self.draft.is_some() {
+            return;
+        }
+        let selected = self.selected.as_ref().and_then(|path| {
+            self.entries
+                .iter()
+                .map(|(entry, _)| entry)
+                .find(|entry| {
+                    &entry.path == path && matches!(entry.kind, FileKind::Docx | FileKind::Txt)
+                })
+                .map(|entry| (entry.path.clone(), entry.kind))
+        });
+        if let Some((path, kind)) = selected {
+            self.apply_preview(preview::document(&path, kind));
+        }
     }
 
     fn apply_preview(&mut self, result: Result<Preview, Error>) {

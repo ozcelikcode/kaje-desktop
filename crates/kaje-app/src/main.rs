@@ -10,6 +10,7 @@ slint::include_modules!();
 
 mod actions;
 mod automation;
+mod info;
 mod ranking_view;
 mod repo;
 mod schedule_view;
@@ -25,6 +26,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .backend_name("winit".into())
         .select()?;
     let window = AppWindow::new()?;
+    info::bind(&window);
     let (store, loaded_settings, loaded_plan) = match ConfigStore::open_default() {
         Ok(store) => {
             let settings = store.load_settings();

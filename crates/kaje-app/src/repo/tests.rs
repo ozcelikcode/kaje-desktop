@@ -451,6 +451,34 @@ pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
         "Haber.txt"
     );
     assert!(!window.get_index_empty());
+    // 032: köşedeki kaynak satırı, tüm KJ listesi ve sayfa açılışında artımlı tarama.
+    assert_eq!(
+        window.get_source_summary().as_str(),
+        format!("Kaynak: Yerel Depo ({})", dir.path().display())
+    );
+    assert_eq!(window.get_scan_detail(), "");
+    assert_eq!(window.get_result_label(), "Tüm KJ'ler (1)");
+    let copied = dir.path().join("Explorer'dan.txt");
+    fs::write(&copied, "KJ: KOPYALANAN DOSYA - ARAMADA GÖRÜNÜR\n").unwrap();
+    window.set_current_page(1);
+    update_timers_and_animations();
+    // İlk tarama değil; ince ilerleme çubuğu yine açılır.
+    wait_for_view(events, || window.get_indexing());
+    wait_for_view(events, || {
+        !window.get_indexing() && window.get_results().row_count() == 2
+    });
+    assert_eq!(window.get_result_label(), "Tüm KJ'ler (2)");
+    fs::remove_file(&copied).unwrap();
+    window.set_current_page(2);
+    update_timers_and_animations();
+    window.set_current_page(1);
+    update_timers_and_animations();
+    wait_for_view(events, || {
+        !window.get_indexing() && window.get_results().row_count() == 1
+    });
+    window.set_current_page(2);
+    update_timers_and_animations();
+    idle();
 
     window.set_rename_text("CON.txt".into());
     window.invoke_rename_entry(0, "CON.txt".into());
@@ -514,6 +542,13 @@ pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
     window.invoke_select_entry(0);
     idle();
     assert_eq!(changed(), before_save + 3);
+    // 032: .txt seçimi salt okunur içerik önizlemesi gösterir.
+    assert_eq!(window.get_preview_kind(), "document");
+    let lines = window.get_preview_lines();
+    assert_eq!(lines.row_count(), 2);
+    assert_eq!(lines.row_data(0).unwrap().text, "BÜLTEN");
+    assert!(lines.row_data(1).unwrap().is_kj);
+    assert_eq!(lines.row_data(1).unwrap().text, "KJ: İkinci");
 
     for number in 0..205 {
         fs::write(dir.path().join(format!("dosya-{number}.psd")), b"").unwrap();
@@ -841,4 +876,129 @@ fn writes_outside_the_root_are_rejected() {
     assert_eq!(names(&root_path), Vec::<String>::new());
     assert!(names(outside.path()).is_empty());
     assert_eq!(names(dir.path()), ["Depo"]);
+}
+
+fn document_lines(repo: &Repository) -> Vec<(String, bool, bool)> {
+    match &repo.preview {
+        super::preview::Preview::Document(lines) => lines
+            .iter()
+            .map(|line| (line.text.clone(), line.is_kj, line.is_heading))
+            .collect(),
+        _ => panic!("belge önizlemesi bekleniyordu"),
+    }
+}
+
+#[test]
+fn selecting_docx_and_txt_shows_marked_content_and_refreshes_after_editing() {
+    let dir = tempfile::tempdir().unwrap();
+    let local = root(dir.path(), false);
+    fs::write(
+        dir.path().join("a-İş.docx"),
+        sample_docx(concat!(
+            r#"<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>ŞEHİT AİLELERİ ZİYARET EDİLDİ</w:t></w:r></w:p>"#,
+            r#"<w:p><w:r><w:t>KJ: ŞEHİT - ANILDI</w:t></w:r></w:p>"#,
+            r#"<w:p><w:r><w:t>Muhabir: Ayşe</w:t></w:r></w:p>"#,
+        )),
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("b-kısa.txt"),
+        "\u{feff}BÜLTEN\r\nKJ: İlk\r\n",
+    )
+    .unwrap();
+    let long: String = (0..2_100).map(|index| format!("satır {index}\n")).collect();
+    fs::write(dir.path().join("c-uzun.txt"), long).unwrap();
+    fs::write(dir.path().join("d-bozuk.docx"), b"zip degil").unwrap();
+    let mut repo = repo(vec![local]);
+    let index = |repo: &Repository, prefix: &str| {
+        repo.entries
+            .iter()
+            .position(|(entry, _)| entry.name.starts_with(prefix))
+            .unwrap() as i32
+    };
+
+    repo.run(Command::SelectEntry(index(&repo, "a-"))).unwrap();
+    assert_eq!(
+        document_lines(&repo),
+        vec![
+            ("ŞEHİT AİLELERİ ZİYARET EDİLDİ".to_owned(), false, true),
+            ("KJ: ŞEHİT - ANILDI".to_owned(), true, false),
+            ("Muhabir: Ayşe".to_owned(), false, false),
+        ]
+    );
+
+    let short = index(&repo, "b-");
+    repo.run(Command::SelectEntry(short)).unwrap();
+    assert_eq!(
+        document_lines(&repo)[1],
+        ("KJ: İlk".to_owned(), true, false)
+    );
+    // Düzenle: mevcut düzenleyiciye geçer; kaydettikten sonra önizleme yenilenir.
+    repo.run(Command::OpenEntry(short)).unwrap();
+    assert!(repo.draft.is_some());
+    assert!(matches!(repo.preview, super::preview::Preview::None));
+    repo.run(Command::Edit(1, "KJ: İkinci - ALT".into()))
+        .unwrap();
+    repo.run(Command::Save).unwrap();
+    assert!(repo.draft.is_none());
+    assert_eq!(
+        document_lines(&repo)[1],
+        ("KJ: İkinci - ALT".to_owned(), true, false)
+    );
+    repo.run(Command::OpenEntry(short)).unwrap();
+    repo.run(Command::Discard).unwrap();
+    assert_eq!(document_lines(&repo).len(), 2);
+
+    repo.run(Command::SelectEntry(index(&repo, "c-"))).unwrap();
+    let lines = document_lines(&repo);
+    assert_eq!(lines.len(), 2_002);
+    assert_eq!(lines[1_999].0, "satır 1999");
+    assert_eq!(lines[2_000].0, "");
+    assert_eq!(lines[2_001].0, "Devamı için dosyayı uygulamada açın.");
+
+    repo.run(Command::SelectEntry(index(&repo, "d-"))).unwrap();
+    assert!(matches!(
+        repo.preview,
+        super::preview::Preview::Unsupported(ref error) if !error.is_empty()
+    ));
+}
+
+#[test]
+fn truncated_docx_points_to_word_and_pdf_size_follows_the_window() {
+    use super::preview::{document_lines, render_size};
+    use kaje_core::{
+        repo::FileKind,
+        search::{DocumentPreview, PreviewLine},
+    };
+
+    let preview = DocumentPreview {
+        lines: vec![PreviewLine {
+            text: "KJ: A - B".into(),
+            is_kj: true,
+            is_heading: false,
+        }],
+        truncated: true,
+    };
+    let lines = document_lines(preview.clone(), FileKind::Docx);
+    assert_eq!(lines.last().unwrap().text, "Devamı için Word'de açın.");
+    assert_eq!(
+        document_lines(
+            DocumentPreview {
+                truncated: false,
+                ..preview
+            },
+            FileKind::Docx
+        )
+        .len(),
+        1
+    );
+
+    // A4 dikey (595×842 pt).
+    assert_eq!(render_size(595.0, 842.0, (0, 0)), (989, 1400));
+    // 1280×720 @1x: kutu 640×720 → alt sınır 1000 px.
+    assert_eq!(render_size(595.0, 842.0, (1280, 720)).1, 1000);
+    // 1920×1080 @%150 (2880×1620 fiziksel): sayfa yüksekliği 1620 px.
+    assert_eq!(render_size(595.0, 842.0, (2880, 1620)), (1145, 1620));
+    // Çok büyük ekranda üst sınır.
+    assert_eq!(render_size(842.0, 595.0, (10_000, 10_000)).0, 3200);
 }

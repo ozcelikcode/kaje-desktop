@@ -1,6 +1,26 @@
-use std::{fs, path::Path};
+use std::{ffi::OsStr, fs, path::Path};
 
 use crate::PlatformError;
+
+/// Yalnız `https://` ve `mailto:` adreslerini varsayılan tarayıcı / e-posta
+/// uygulamasıyla açar. Boşluk ve denetim karakteri içeren adres reddedilir.
+pub fn open_url(url: &str) -> Result<(), PlatformError> {
+    if !is_openable_url(url) {
+        return Err(PlatformError::InvalidInput {
+            reason: "Yalnız https ve e-posta bağlantıları açılabilir.",
+        });
+    }
+    launch(OsStr::new(url))
+}
+
+pub(crate) fn is_openable_url(url: &str) -> bool {
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("mailto:"));
+    rest.is_some_and(|rest| {
+        !rest.is_empty() && !url.chars().any(|c| c.is_whitespace() || c.is_control())
+    })
+}
 
 pub fn open_with_default(path: &Path) -> Result<(), PlatformError> {
     let absolute = fs::canonicalize(path).map_err(|source| PlatformError::Io {
@@ -38,6 +58,11 @@ pub(crate) fn application_path(path: &Path) -> std::path::PathBuf {
 
 #[cfg(windows)]
 fn open(path: &Path) -> Result<(), PlatformError> {
+    launch(application_path(path).as_os_str())
+}
+
+#[cfg(windows)]
+fn launch(target: &OsStr) -> Result<(), PlatformError> {
     use std::{os::windows::ffi::OsStrExt, ptr::null};
     use windows_sys::Win32::{
         System::Com::{
@@ -46,8 +71,8 @@ fn open(path: &Path) -> Result<(), PlatformError> {
         UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
     };
 
-    let normal = application_path(path);
-    let file: Vec<_> = normal.as_os_str().encode_wide().chain([0]).collect();
+    let normal = std::path::PathBuf::from(target);
+    let file: Vec<_> = target.encode_wide().chain([0]).collect();
     // Shell uzantıları COM kullanabilir. Başarılı her başlatmaya bir kapatma eşlik eder.
     let hr = unsafe {
         CoInitializeEx(
@@ -85,6 +110,12 @@ fn open(path: &Path) -> Result<(), PlatformError> {
 
 #[cfg(not(windows))]
 fn open(path: &Path) -> Result<(), PlatformError> {
+    launch(path.as_os_str())
+}
+
+#[cfg(not(windows))]
+fn launch(target: &OsStr) -> Result<(), PlatformError> {
+    let path = Path::new(target);
     let opener = if cfg!(target_os = "macos") {
         "/usr/bin/open"
     } else {
@@ -134,6 +165,41 @@ mod tests {
             ),
         ] {
             assert_eq!(application_path(Path::new(extended)), Path::new(expected));
+        }
+    }
+}
+
+#[cfg(test)]
+mod url_tests {
+    use super::{is_openable_url, open_url};
+    use crate::PlatformError;
+
+    #[test]
+    fn only_https_and_mailto_without_spaces_are_openable() {
+        for url in [
+            "https://ozcelikstudio.com",
+            "mailto:support@ozcelikstudio.com",
+            "https://slint.dev",
+        ] {
+            assert!(is_openable_url(url), "{url}");
+        }
+        for url in [
+            "",
+            "https://",
+            "mailto:",
+            "http://ozcelikstudio.com",
+            "file:///etc/passwd",
+            "-a Terminal",
+            "C:\\Windows\\System32\\cmd.exe",
+            "https://ozcelikstudio.com /etc",
+            "https://ozcelikstudio.com\n",
+            "javascript:alert(1)",
+        ] {
+            assert!(!is_openable_url(url), "{url:?}");
+            assert!(matches!(
+                open_url(url),
+                Err(PlatformError::InvalidInput { .. })
+            ));
         }
     }
 }

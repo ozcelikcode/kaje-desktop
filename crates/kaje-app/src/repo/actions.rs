@@ -3,7 +3,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc, Mutex, PoisonError,
-        atomic::{AtomicI32, AtomicUsize, Ordering},
+        atomic::{AtomicI32, AtomicU64, AtomicUsize, Ordering},
         mpsc,
     },
     thread,
@@ -37,6 +37,8 @@ type Listener = Box<dyn Fn() + Send>;
 struct Pending {
     selection: AtomicI32,
     reloads: AtomicUsize,
+    /// Pencerenin fiziksel boyutu (genişlik << 32 | yükseklik); PDF çözünürlüğü için.
+    viewport: AtomicU64,
     files_changed: Mutex<Option<Listener>>,
 }
 
@@ -75,6 +77,11 @@ impl Sender {
         if let Command::SelectEntry(index) = command {
             self.1.selection.store(index, Ordering::Relaxed);
         }
+        let size = window.window().size();
+        self.1.viewport.store(
+            (u64::from(size.width) << 32) | u64::from(size.height),
+            Ordering::Relaxed,
+        );
         if !matches!(command, Command::Edit(..)) {
             window.set_repo_busy(true);
             window.set_busy_label(
@@ -277,6 +284,9 @@ fn run(
     let changes_files = command.changes_files();
     // Başarısız çoklu kopyalamada önceki kopyalar depoda kalır.
     let partial_copy = matches!(command, Command::Add(_));
+    let viewport = pending.viewport.load(Ordering::Relaxed);
+    repo.pdf
+        .set_viewport((viewport >> 32) as u32, viewport as u32);
     let result = repo.run(command);
     if changes_files && (result.is_ok() || partial_copy) {
         pending.notify_files_changed();

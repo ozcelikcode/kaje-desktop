@@ -8,7 +8,7 @@ pub mod word;
 use std::{io, path::PathBuf};
 
 pub use config::{ConfigError, ConfigStore, Loaded};
-pub use open::open_with_default;
+pub use open::{open_url, open_with_default};
 pub use settings::{
     CURRENT_SETTINGS_VERSION, RepoRootSetting, Settings, SettingsError, TagCaseSetting,
     ThemeSetting, cache_dir, config_dir, default_output_path, is_unc, write_atomic,

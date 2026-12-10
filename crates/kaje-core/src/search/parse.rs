@@ -37,7 +37,7 @@ pub struct KjEntry {
 }
 
 #[derive(Clone, Copy)]
-enum Label {
+pub(super) enum Label {
     Upper,
     Lower,
 }
@@ -172,7 +172,7 @@ fn parse_lines<'a>(lines: impl Iterator<Item = (usize, &'a str)>) -> Vec<KjEntry
 
 /// `KJ` öneki: `k`, boşluk, `j`, sonra boşluk ya da tek ayraç (`:` `-` `–` `—` `.`).
 /// Önekten sonra metin yoksa ya da satır sonu içeriyorsa `None`.
-fn kj_rest(text: &str) -> Option<&str> {
+pub(super) fn kj_rest(text: &str) -> Option<&str> {
     let rest = text.strip_prefix(['k', 'K'])?;
     let rest = rest.trim_start_matches(is_js_whitespace);
     let after_j = rest.strip_prefix(['j', 'J'])?;
@@ -187,7 +187,7 @@ fn kj_rest(text: &str) -> Option<&str> {
 
 /// Elle yazılmış liste işareti: en çok üç rakam + `.`/`)`, ya da `•`, `·`, `▪`, `-`,
 /// `–`, `—`, `*`; ardından en az bir boşluk.
-fn strip_list_marker(text: &str) -> &str {
+pub(super) fn strip_list_marker(text: &str) -> &str {
     let digits = text.len() - text.trim_start_matches(|c: char| c.is_ascii_digit()).len();
     let rest = if (1..=3).contains(&digits) {
         text[digits..].strip_prefix(['.', ')'])
@@ -241,7 +241,7 @@ fn collapse(s: &str) -> String {
 
 /// `ÜST_KJ:`, `UST KJ:`, `ALT_KJ:`, `BAŞLIK:` gibi etiketler; büyük/küçük harf ve
 /// Türkçe/ASCII farkı gözetilmez. `KJ:` burada değil, legacy kuralıyla tanınır.
-fn label_value(text: &str) -> Option<(Label, &str)> {
+pub(super) fn label_value(text: &str) -> Option<(Label, &str)> {
     let colon = text.find(':')?;
     let head = &text[..colon];
     if head.chars().count() > MAX_LABEL_CHARS {

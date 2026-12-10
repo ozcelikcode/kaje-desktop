@@ -165,6 +165,8 @@ export component AppWindow inherits Window {
     callback open-source(int);
     callback refresh-index();
     callback show-skipped();
+    // Arama sayfası açıldığında artımlı yeniden tarama (032)
+    callback search-page-opened();
 
     // ── Depo sayfası veri sözleşmesi (Faz 5 / görev 020 & --load-data) ───
     in property <[RepoRootItem]> roots: [];
@@ -236,6 +238,7 @@ export component AppWindow inherits Window {
     callback repo-trash-changed(bool);
     changed current-page => {
         root.repo-page-changed(root.current-page == 2);
+        if (root.current-page == 1) { root.search-page-opened(); }
         if (root.current-page == 4) { root.settings-page-opened(); }
     }
     changed trash-open => { root.repo-trash-changed(root.trash-open); }
@@ -338,6 +341,7 @@ export component AppWindow inherits Window {
     callback save-settings();
     callback discard-settings();
     callback open-config-folder();
+    in property <string> info-error: "";
     callback open-url(string);
     callback open-licenses();
 
@@ -960,6 +964,7 @@ export component AppWindow inherits Window {
                     width: parent.width;
                     height: parent.height;
                     version-label: root.version-label;
+                    info-error: root.info-error;
 
                     open-url(url) => {
                         root.open-url(url);

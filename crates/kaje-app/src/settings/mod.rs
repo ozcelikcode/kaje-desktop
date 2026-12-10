@@ -1,6 +1,6 @@
 use std::{
     cell::RefCell,
-    env, fs, io,
+    fs, io,
     path::{Path, PathBuf},
     rc::Rc,
 };
@@ -103,8 +103,6 @@ impl Draft {
 enum Error {
     #[error("Yapılandırma klasörü bulunamadı.")]
     ConfigDirectory,
-    #[error("Uygulamanın yanında üçüncü taraf lisansları dosyası bulunamadı.")]
-    MissingLicenses,
     #[error("Dosya işlemi tamamlanamadı: {0}")]
     Io(#[from] io::Error),
     #[error(transparent)]
@@ -364,17 +362,6 @@ fn show_error(window: &AppWindow, error: Error) {
     window.set_settings_status_text(error.to_string().into());
 }
 
-fn open_licenses() -> Result<(), Error> {
-    let exe = env::current_exe()?;
-    let path = exe.with_file_name("THIRD_PARTY_LICENSES.html");
-    match fs::metadata(&path) {
-        Ok(metadata) if metadata.is_file() => Ok(open_with_default(&path)?),
-        Ok(_) => Err(Error::MissingLicenses),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Err(Error::MissingLicenses),
-        Err(error) => Err(error.into()),
-    }
-}
-
 pub(crate) fn bind(
     window: &AppWindow,
     store: Option<Rc<ConfigStore>>,
@@ -394,7 +381,6 @@ pub(crate) fn bind(
         schedule,
     });
     window.set_config_warning(warning.unwrap_or_default().into());
-    window.set_version_label(concat!("Kaje Desktop ", env!("CARGO_PKG_VERSION")).into());
     window.set_saved_theme_index(theme_index(editor.saved.borrow().theme));
     window.set_dark(window.get_effective_dark());
     editor.restore(window);
@@ -533,14 +519,6 @@ pub(crate) fn bind(
             Ok(open_with_default(path)?)
         };
         if let Err(error) = open() {
-            show_error(&window, error);
-        }
-    });
-    let weak = window.as_weak();
-    window.on_open_licenses(move || {
-        if let Some(window) = weak.upgrade()
-            && let Err(error) = open_licenses()
-        {
             show_error(&window, error);
         }
     });

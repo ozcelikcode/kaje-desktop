@@ -2,6 +2,15 @@ Windows x64 için taşınabilir beta. ZIP'i bir klasöre çıkarıp `kaje-deskto
 
 Bu sürüm imzasızdır ve **henüz gerçek Windows bilgisayarında tam test edilmedi**. Lütfen deneyin ve sorunları `kaje.log` ile birlikte bildirin.
 
+## Beta.2'de yenilikler
+- **Yeniden sırala:** elle (F5) ve dosya değişince otomatik; her otomatik sıralamada bilgi bildirimi.
+- **Saate göre otomatik sıralama:** bülten başlamadan 15 dk önce (ayarlanabilir) ortak alandaki bülten klasöründen sıralama ve haber dosyalarını alır, XML'i yazar.
+- **KJ Arama:** Depo'ya eklenen dosyalar artık aranıyor; tüm KJ listesi, kaynak bilgisi ve tarama çubuğu; Shift+Enter ile ayrılmış ÜST/ALT KJ ve farklı "KJ" yazımları tanınıyor.
+- **DSF:** DSF dosyaları vurgulanıyor; sıralamada `(DSF)`/`DSF:` işaretli satırlar ve kısa başlıklı DSF haberleri "Benzer" yerine tam eşleşiyor.
+- **Depo:** .docx, .txt ve PDF dosyalarında içerik önizlemesi.
+- **Görünüm:** küçük ve ölçeklenmiş ekranlara sığan pencere, daha büyük yazı, geniş ekranda ortalanmış içerik.
+- **Bilgi sayfası:** yapımcı ve ekip bilgileri.
+
 ## İçindekiler
 - **Sıralama:** haber ve sıralama dosyalarını eşleştirme, öneriler, elle KJ girişi, karışan haber tespiti, XML'i otomatik yazma ve kopyalama. Bülten saati yalnız uyarır, hiçbir zaman engellemez.
 - **KJ Arama:** depodaki `.docx`, `.txt` ve `.doc` dosyalarındaki KJ'lerde yazdıkça arama, ÜST, ALT veya ikisini birden kopyalama.

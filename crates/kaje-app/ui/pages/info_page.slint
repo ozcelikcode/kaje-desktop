@@ -152,6 +152,8 @@ component TeamRow inherits Rectangle {
 export component InfoPage inherits Rectangle {
     // ── Veri sözleşmesi (Beta.2 / 031) ───────────────────────────────────
     in property <string> version-label: "";
+    // Bağlantı / lisans açılamadığında kısa Türkçe hata (032)
+    in property <string> info-error: "";
     callback open-url(string);
     callback open-licenses();
 
@@ -402,6 +404,13 @@ export component InfoPage inherits Rectangle {
                                             root.open-licenses();
                                         }
                                     }
+                                }
+
+                                if root.info-error != "" : Text {
+                                    text: root.info-error;
+                                    color: Theme.danger;
+                                    font-size: Theme.font-caption;
+                                    wrap: word-wrap;
                                 }
                             }
 

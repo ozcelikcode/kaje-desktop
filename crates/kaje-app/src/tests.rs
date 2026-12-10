@@ -381,6 +381,55 @@ fn slint_siralama_ve_depo_geri_cagri_akislari() {
     );
     slint_settings_and_plan_refresh_live_workers(&events);
     slint_automation_waits_then_replaces_files_and_writes_xml_once(&events, &elapsed);
+    slint_info_page_opens_only_allowed_links();
+}
+
+fn slint_info_page_opens_only_allowed_links() {
+    use std::{cell::RefCell, rc::Rc};
+
+    let window = crate::AppWindow::new().unwrap();
+    let opened: Rc<RefCell<Vec<String>>> = Rc::default();
+    let files: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
+    let (seen, seen_files) = (opened.clone(), files.clone());
+    crate::info::bind_with(
+        &window,
+        move |url| {
+            seen.borrow_mut().push(url.to_owned());
+            Ok(())
+        },
+        move |path| {
+            seen_files.borrow_mut().push(path.to_owned());
+            Ok(())
+        },
+    );
+    assert_eq!(
+        window.get_version_label().as_str(),
+        concat!("Kaje Desktop ", env!("CARGO_PKG_VERSION"))
+    );
+    for url in crate::info::ALLOWED_URLS {
+        window.invoke_open_url(url.into());
+        assert_eq!(window.get_info_error(), "");
+    }
+    for url in [
+        "https://ozcelikstudio.com.kotu.example",
+        "https://ozcelikstudio.com/../x",
+        "http://ozcelikstudio.com",
+        "file:///etc/passwd",
+        "mailto:baska@ornek.com",
+        "",
+        "HTTPS://SLINT.DEV",
+    ] {
+        window.invoke_open_url(url.into());
+        assert_eq!(
+            window.get_info_error(),
+            "Bu bağlantı uygulama içinden açılamaz."
+        );
+    }
+    assert_eq!(*opened.borrow(), crate::info::ALLOWED_URLS.to_vec());
+    // Test ikilisinin yanında lisans dosyası yoktur: açıcı çağrılmaz, hata görünür.
+    window.invoke_open_licenses();
+    assert!(files.borrow().is_empty());
+    assert!(window.get_info_error().contains("lisans"));
 }
 
 #[test]
@@ -1036,4 +1085,140 @@ fn scheduling_the_already_loaded_files_keeps_manual_kj_and_starts_watching() {
     assert!(state.session.manual_pairs(0).is_some());
     assert!(state.automation_snapshot().watches(at_load()));
     assert!(!state.change(scheduled()).unwrap().changed);
+}
+
+/// 032 ekran görüntüleri: gerçek Arama, Depo ve Bilgi bağlamaları, `samples/word`
+/// kopyası kök olarak, yazılım çizicisinde 1280×720. Ayrı çalıştırılır:
+/// `KAJE_032_CAPTURE_DIR=… cargo test -p kaje-app beta2_capture -- --ignored --nocapture`
+#[test]
+#[ignore = "ekran görüntüsü için; KAJE_032_CAPTURE_DIR ile ayrı çalıştırın"]
+fn beta2_capture() {
+    use slint::{ComponentHandle, PhysicalSize, platform::update_timers_and_animations};
+    use std::time::Instant;
+
+    let out = PathBuf::from(std::env::var_os("KAJE_032_CAPTURE_DIR").unwrap());
+    // Kısa yol: köşedeki kaynak satırı Windows'taki "C:\…" uzunluğuna yakın olsun.
+    let temp = tempfile::Builder::new()
+        .prefix("kaje")
+        .tempdir_in("/tmp")
+        .unwrap();
+    let depo = temp.path().join("Haber Deposu");
+    fs::create_dir_all(&depo).unwrap();
+    for item in fs::read_dir(samples()).unwrap() {
+        let path = item.unwrap().path();
+        fs::copy(&path, depo.join(path.file_name().unwrap())).unwrap();
+    }
+    let long: String = (0..2_400)
+        .map(|index| {
+            if index % 6 == 0 {
+                format!("KJ: UZUN BELGE {index} - ALT SATIR\n")
+            } else {
+                format!("Satır {index}: haber metni devam ediyor.\n")
+            }
+        })
+        .collect();
+    let settings = Settings {
+        repo_roots: vec![
+            kaje_platform::RepoRootSetting {
+                label: "Yerel Depo".into(),
+                path: depo.clone(),
+            },
+            kaje_platform::RepoRootSetting {
+                label: "Ağ deposu".into(),
+                path: PathBuf::from(r"\\sunucu\paylasim"),
+            },
+        ],
+        search_rescan_minutes: 0,
+        ..Settings::default()
+    };
+
+    let (event_sender, events) = std::sync::mpsc::channel();
+    let elapsed = Arc::new(AtomicU64::new(0));
+    slint::platform::set_platform(Box::new(Headless {
+        events: event_sender,
+        elapsed: elapsed.clone(),
+    }))
+    .unwrap();
+    let window = crate::AppWindow::new().unwrap();
+    window.set_dark(false);
+    crate::info::bind_with(&window, |_| Ok(()), |_| Ok(()));
+    let repository = crate::repo::bind(&window, settings.clone()).unwrap();
+    let _search =
+        crate::search::bind_without_cache(&window, &settings, repository.revealer()).unwrap();
+    window.show().unwrap();
+    window.window().set_size(PhysicalSize::new(1280, 720));
+    let pump = |ready: &dyn Fn() -> bool| {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while !ready() {
+            assert!(Instant::now() < deadline, "zaman aşımı");
+            elapsed.fetch_add(20, Ordering::Relaxed);
+            update_timers_and_animations();
+            if let Ok(event) = events.recv_timeout(Duration::from_millis(20)) {
+                event();
+            }
+        }
+    };
+    let snap = |name: &str| {
+        update_timers_and_animations();
+        let started = Instant::now();
+        let frame = window.window().take_snapshot().unwrap();
+        let took = started.elapsed();
+        let mut image = image::RgbImage::new(frame.width(), frame.height());
+        for (pixel, source) in image.pixels_mut().zip(frame.as_slice()) {
+            *pixel = image::Rgb([source.r, source.g, source.b]);
+        }
+        image.save(out.join(name)).unwrap();
+        took
+    };
+
+    window.set_current_page(1);
+    update_timers_and_animations();
+    pump(&|| !window.get_indexing() && window.get_results().row_count() > 0);
+    eprintln!(
+        "arama: {} | {} | {} | {}",
+        window.get_result_label(),
+        window.get_source_summary(),
+        window.get_index_summary(),
+        window.get_index_warning()
+    );
+    eprintln!("arama çizimi: {:?}", snap("032-search-all-1280x720.png"));
+
+    // Kesme örneği yalnız Depo'da: Explorer'dan kopyalanmış gibi sonradan eklenir.
+    fs::write(depo.join("zz-uzun.txt"), long).unwrap();
+    window.set_current_page(2);
+    update_timers_and_animations();
+    pump(&|| !window.get_repo_busy());
+    window.invoke_refresh();
+    pump(&|| !window.get_repo_busy() && window.get_entries().row_count() > 0);
+    let entries = window.get_entries();
+    let docx = entries
+        .iter()
+        .position(|entry| entry.name.starts_with("04 ") && entry.kind == "docx")
+        .unwrap() as i32;
+    window.invoke_select_entry(docx);
+    pump(&|| !window.get_repo_busy());
+    assert_eq!(window.get_preview_kind(), "document");
+    eprintln!(
+        "depo docx: {} satır; çizim {:?}",
+        window.get_preview_lines().row_count(),
+        snap("032-repo-docx-preview-1280x720.png")
+    );
+    let long = entries
+        .iter()
+        .position(|entry| entry.name == "zz-uzun.txt")
+        .unwrap() as i32;
+    let started = Instant::now();
+    window.invoke_select_entry(long);
+    pump(&|| !window.get_repo_busy());
+    let read = started.elapsed();
+    let draw = snap("032-repo-long-txt-1280x720.png");
+    eprintln!(
+        "depo uzun txt: {} satır; okuma+model {read:?}; ilk çizim {draw:?}",
+        window.get_preview_lines().row_count()
+    );
+
+    window.set_current_page(5);
+    update_timers_and_animations();
+    eprintln!("bilgi: {}", window.get_version_label());
+    snap("032-info-1280x720.png");
 }

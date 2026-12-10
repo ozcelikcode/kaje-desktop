@@ -2,6 +2,12 @@
 
 > 2026-12-10: Faz 0–8 kodu TAMAM. Beta `v0.1.0-beta.1` GitHub prerelease olarak YAYINLANDI (2026-12-10) (kullanıcı kararı: "Beta diye paylaş, daha tam test etmedik"). Sıradaki: kullanıcının Windows'ta beta denemesi ve geri bildirim.
 
+## Beta.2 sonrası açık işler (2026-12-10)
+- Kullanıcıya sorulacak: "klasör eklemesi sadece ilgili klasörde olmalı" — yeniden üretilemedi; hangi işlemle olduğu öğrenilmeli.
+- DSF düzeltmesi sentetik örnekle; gerçek DSF + sıralama dosyası gelince doğrulanmalı.
+- Arama sayfası her açılışta artımlı tarama yapıyor; yavaş ağ paylaşımında maliyeti ölçülmeli.
+- Kullanıcı tercihi: commit'ler bölüm başına tek, her işlem için değil.
+
 ## Beta sonrası açık işler (2026-12-10)
 - Windows elle test listesi: `packaging/windows/BENIOKU.txt` "Bilinen eksikler" + aşağıdaki Faz 4–5 listesi.
 - `kaje-app/src/search/engine.rs` `remove_stale`: ilk başarısız silme tüm temizliği durdurur (028 raporu) — ayrı küçük görev.

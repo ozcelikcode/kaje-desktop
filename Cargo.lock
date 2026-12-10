@@ -2397,7 +2397,7 @@ dependencies = [
 
 [[package]]
 name = "kaje-app"
-version = "0.1.0-beta.1"
+version = "0.1.0-beta.2"
 dependencies = [
  "arboard",
  "chrono",
@@ -2418,7 +2418,7 @@ dependencies = [
 
 [[package]]
 name = "kaje-core"
-version = "0.1.0-beta.1"
+version = "0.1.0-beta.2"
 dependencies = [
  "chrono",
  "roxmltree",
@@ -2435,7 +2435,7 @@ dependencies = [
 
 [[package]]
 name = "kaje-platform"
-version = "0.1.0-beta.1"
+version = "0.1.0-beta.2"
 dependencies = [
  "chrono",
  "kaje-core",

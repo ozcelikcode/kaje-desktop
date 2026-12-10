@@ -37,7 +37,7 @@ use crate::{
     repo::configured_roots,
 };
 use engine::Engine;
-use view::{CopyKind, HitRow, RECENT_LIMIT, RESULT_LIMIT};
+use view::{CopyKind, HitModel, HitRow, RESULT_LIMIT};
 
 const DEBOUNCE: Duration = Duration::from_millis(100);
 const TOAST_DURATION: Duration = Duration::from_secs(2);
@@ -65,7 +65,7 @@ struct Snapshot {
 }
 
 type SharedIndex = Arc<RwLock<Snapshot>>;
-type Rows = Arc<Mutex<Vec<HitRow>>>;
+type Rows = Arc<Mutex<Arc<Vec<HitRow>>>>;
 
 struct Query {
     version: u64,
@@ -92,26 +92,27 @@ impl Searcher {
     }
 }
 
-/// İndeksi arar ve sonuç satırlarını üretir. Sürümü eskimiş sorgu `None` döner.
+/// İndeksi arar ve sonuç satırlarını üretir. Boş sorgu tüm KJ'leri (yeni→eski)
+/// döndürür; sorguda en çok [`RESULT_LIMIT`] sonuç. Sürümü eskimiş sorgu `None` döner.
 fn run_query(
     index: &KjIndex,
     roots: &[RepoRoot],
     clock: &QueryClock,
     query: &str,
     version: u64,
-) -> Option<(Vec<HitRow>, String)> {
+) -> Option<(Arc<Vec<HitRow>>, String)> {
     if !clock.is_current(version) {
         return None;
     }
-    let recent = fold(query).trim().is_empty();
-    let limit = if recent { RECENT_LIMIT } else { RESULT_LIMIT };
-    let rows: Vec<HitRow> = index
-        .search(query, limit)
+    let all = fold(query).trim().is_empty();
+    let limit = if all { usize::MAX } else { RESULT_LIMIT };
+    let (hits, total) = index.search_counted(query, limit);
+    let rows: Vec<HitRow> = hits
         .into_iter()
         .map(|hit| HitRow::new(hit, roots))
         .collect();
-    let label = view::result_label(recent, rows.len());
-    Some((rows, label))
+    let label = view::result_label(all, rows.len(), total);
+    Some((Arc::new(rows), label))
 }
 
 /// Sonucu yalnız hâlâ güncel sürümse uygular.
@@ -120,13 +121,14 @@ fn apply_results(
     rows_store: &Rows,
     clock: &QueryClock,
     version: u64,
-    rows: Vec<HitRow>,
+    rows: Arc<Vec<HitRow>>,
     label: String,
 ) -> bool {
     if !clock.is_current(version) {
         return false;
     }
-    window.set_results(model(rows.iter().map(HitRow::item).collect()));
+    // Tembel model: satır yalnız ListView görünür satırı istediğinde oluşturulur.
+    window.set_results(slint::ModelRc::new(HitModel::new(rows.clone())));
     window.set_result_label(label.into());
     window.set_selected_index(0);
     *rows_store.lock().unwrap_or_else(PoisonError::into_inner) = rows;
@@ -243,16 +245,14 @@ pub(crate) fn reload_settings(binding: &Binding, window: &AppWindow, settings: &
         snapshot.index = Arc::default();
         snapshot.roots = Arc::new(roots);
         binding.searcher.clock.next();
-        binding
-            .rows
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clear();
+        *binding.rows.lock().unwrap_or_else(PoisonError::into_inner) = Arc::default();
         window.set_results(Default::default());
         window.set_result_label("".into());
         window.set_index_summary("".into());
         window.set_index_warning("".into());
+        window.set_scan_detail("".into());
         window.set_skipped_files(Default::default());
+        window.set_source_summary(view::source_summary(&snapshot.roots, &[]).into());
         ScanJob::Reload {
             revision: snapshot.revision,
             roots: snapshot.roots.clone(),
@@ -287,6 +287,8 @@ fn bind_engine(
     }));
     let rows: Rows = Arc::default();
     let clock = QueryClock::default();
+    window.set_source_summary(view::source_summary(&engine.roots, &[]).into());
+    window.set_scan_detail("".into());
     let (queries, query_rx) = mpsc::channel::<Query>();
     let searcher = Searcher {
         clock: clock.clone(),
@@ -401,6 +403,17 @@ fn bind_engine(
             }
         });
     }
+    {
+        // Sayfa her açıldığında artımlı tarama: Explorer'dan kopyalanan dosyalar
+        // görünür; değişmeyen dosyalar önbellekten gelir, istekler kuyrukta birleşir.
+        let jobs = jobs.clone();
+        let weak = window.as_weak();
+        window.on_search_page_opened(move || {
+            if let Some(window) = weak.upgrade() {
+                request_scan(&window, &jobs, ScanJob::Scan);
+            }
+        });
+    }
     let binding = Binding {
         jobs,
         cancel,
@@ -487,6 +500,9 @@ fn run_scan(
     );
     let (warning, skipped) = view::scan_warning(&engine.roots, &scanned.report, &scanned.warnings);
     let empty = scanned.index.is_empty();
+    let unreachable = view::unreachable_roots(&engine.roots, &scanned.report);
+    let source = view::source_summary(&engine.roots, &unreachable);
+    let detail = view::scan_detail(&engine.roots, &scanned.report, empty);
     if !publish_index(index, revision, scanned.index) {
         return true;
     }
@@ -499,6 +515,8 @@ fn run_scan(
         window.set_index_warning(warning.into());
         window.set_skipped_files(model(skipped.into_iter().map(Into::into).collect()));
         window.set_index_empty(empty);
+        window.set_source_summary(source.into());
+        window.set_scan_detail(detail.into());
         searcher.rerun(window);
     })
 }

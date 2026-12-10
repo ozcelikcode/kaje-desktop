@@ -115,10 +115,18 @@ fn turkish_number_date_and_labels() {
         view::progress_label(412, 1_312),
         "Taranıyor: 412 / 1.312 dosya"
     );
-    assert_eq!(view::result_label(false, 38), "38 sonuç");
-    assert_eq!(view::result_label(false, 200), "İlk 200 sonuç gösteriliyor");
-    assert_eq!(view::result_label(true, 10), "");
-    assert_eq!(view::result_label(false, 0), "");
+    assert_eq!(view::result_label(false, 38, 38), "38 sonuç");
+    assert_eq!(view::result_label(false, 200, 200), "200 sonuç");
+    assert_eq!(
+        view::result_label(false, 200, 1_234),
+        "1.234 sonuç, ilk 200 gösteriliyor"
+    );
+    assert_eq!(
+        view::result_label(true, 12_480, 12_480),
+        "Tüm KJ'ler (12.480)"
+    );
+    assert_eq!(view::result_label(true, 0, 0), "");
+    assert_eq!(view::result_label(false, 0, 0), "");
     let at = date(2, 4).and_hms_opt(14, 32, 0).unwrap();
     assert_eq!(
         view::summary(12_480, 1_312, at, date(2, 4)),
@@ -324,9 +332,9 @@ fn scan_then_search_builds_result_model_and_cache_is_used_on_next_start() {
     );
 
     let version = clock.next();
-    let (recent, label) = run_query(&scanned.index, &roots, &clock, "  ", version).unwrap();
-    assert_eq!(recent.len(), 3);
-    assert_eq!(label, "");
+    let (all, label) = run_query(&scanned.index, &roots, &clock, "  ", version).unwrap();
+    assert_eq!(all.len(), 3);
+    assert_eq!(label, "Tüm KJ'ler (3)");
 
     // Yeni açılış: tarama yapılmadan önbellekten aranabilir.
     let mut next = Engine::new(roots.clone(), Some(cache));
@@ -469,4 +477,192 @@ fn search_page_capture() {
     snap("search-toast.png");
     window.invoke_open_source(0);
     eprintln!("reveal: {:?}", revealed.borrow());
+}
+
+#[test]
+fn source_summary_and_scan_detail_texts() {
+    let local = root(Path::new("/depo"), "Yerel Depo", RepoRootKind::Local);
+    let share = root(
+        Path::new("/sunucu/paylasim"),
+        "Ağ deposu",
+        RepoRootKind::Network,
+    );
+    let roots = [local.clone(), share.clone()];
+    assert_eq!(
+        view::source_summary(&roots, &[]),
+        "Kaynak: Yerel Depo (/depo), Ağ deposu (/sunucu/paylasim)"
+    );
+    let report = ScanReport {
+        unreachable: vec!["Ağ deposu (/sunucu/paylasim): bulunamadı".into()],
+        found_files: 12,
+        files_without_kj: 12,
+        ..ScanReport::default()
+    };
+    let unreachable = view::unreachable_roots(&roots, &report);
+    assert_eq!(
+        view::source_summary(&roots, &unreachable),
+        "Kaynak: Yerel Depo (/depo), Ağ deposu (/sunucu/paylasim) (erişilemedi)"
+    );
+    assert_eq!(
+        view::source_summary(&[], &[]),
+        "Kaynak: depo kökü tanımlı değil"
+    );
+
+    assert_eq!(
+        view::scan_detail(&roots, &report, true),
+        "12 dosya tarandı, hiçbirinde KJ bulunamadı."
+    );
+    assert_eq!(view::scan_detail(&roots, &report, false), "");
+    let none = ScanReport::default();
+    assert_eq!(
+        view::scan_detail(&roots, &none, true),
+        "Depo köklerinde .docx, .txt veya .doc dosyası bulunamadı."
+    );
+    let lost = ScanReport {
+        unreachable: vec![
+            "Yerel Depo (/depo): yok".into(),
+            "Ağ deposu (/sunucu/paylasim): yok".into(),
+        ],
+        ..ScanReport::default()
+    };
+    assert_eq!(
+        view::scan_detail(&roots, &lost, true),
+        "Depo köklerine erişilemedi; dosya taranamadı."
+    );
+    let thousands_report = ScanReport {
+        found_files: 1_312,
+        ..ScanReport::default()
+    };
+    assert_eq!(
+        view::scan_detail(&[local], &thousands_report, true),
+        "1.312 dosya tarandı, hiçbirinde KJ bulunamadı."
+    );
+}
+
+/// Eşit zamanlı olmayan `count` dosyalı indeks; her dosyada `per_file` KJ.
+fn big_index(count: usize, per_file: usize) -> KjIndex {
+    use kaje_core::search::{KjEntry, SourceFile};
+    let mut index = KjIndex::new();
+    let start = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    for file in 0..count {
+        index.add_file(
+            SourceFile {
+                path: PathBuf::from(format!("/depo/{file:05}.docx")),
+                modified: start + Duration::from_secs(file as u64 * 60),
+                size: 1,
+                root_label: "Yerel Depo".into(),
+            },
+            (0..per_file).map(|paragraph| KjEntry {
+                upper: format!("ŞEHİT {file} İĞDIR {paragraph}"),
+                lower: format!("ALT {paragraph}"),
+                heading: None,
+                paragraph,
+            }),
+        );
+    }
+    index
+}
+
+#[test]
+fn empty_query_lists_every_kj_newest_first_through_a_lazy_model() {
+    let index = big_index(1_248, 10);
+    let roots = [root(Path::new("/depo"), "Yerel Depo", RepoRootKind::Local)];
+    let clock = QueryClock::default();
+    let (rows, label) = run_query(&index, &roots, &clock, "", clock.next()).unwrap();
+    assert_eq!(rows.len(), 12_480);
+    assert_eq!(label, "Tüm KJ'ler (12.480)");
+    // Yeni → eski; aynı dosyada paragraf sırası.
+    assert_eq!(rows[0].source_name, "01247.docx");
+    assert_eq!(rows[0].upper, "ŞEHİT 1247 İĞDIR 0");
+    assert_eq!(rows[9].upper, "ŞEHİT 1247 İĞDIR 9");
+    assert_eq!(rows[12_479].source_name, "00000.docx");
+
+    let model = view::HitModel::new(rows.clone());
+    assert_eq!(model.row_count(), 12_480);
+    let last = model.row_data(12_479).unwrap();
+    assert_eq!(last.source_name, "00000.docx");
+    assert!(model.row_data(12_480).is_none());
+
+    let (rows, label) = run_query(&index, &roots, &clock, "ığdır", clock.next()).unwrap();
+    assert_eq!(rows.len(), super::RESULT_LIMIT);
+    assert_eq!(label, "12.480 sonuç, ilk 200 gösteriliyor");
+    let (rows, label) = run_query(&index, &roots, &clock, "şehit 1247 ", clock.next()).unwrap();
+    assert_eq!(rows.len(), 10);
+    assert_eq!(label, "10 sonuç");
+}
+
+/// Tüm KJ listesinin hazırlanma süresi (release'te ölçmek için):
+/// `cargo test --release -p kaje-app full_list_timing -- --ignored --nocapture`
+#[test]
+#[ignore = "performans ölçümü"]
+fn full_list_timing() {
+    use std::time::Instant;
+
+    let roots = [root(Path::new("/depo"), "Yerel Depo", RepoRootKind::Local)];
+    for (files, per_file) in [(1_248, 10), (5_000, 10)] {
+        let index = big_index(files, per_file);
+        let clock = QueryClock::default();
+        let started = Instant::now();
+        let (rows, _) = run_query(&index, &roots, &clock, "", clock.next()).unwrap();
+        let query = started.elapsed();
+        let started = Instant::now();
+        let model = view::HitModel::new(rows.clone());
+        let visible: Vec<_> = (0..30).filter_map(|row| model.row_data(row)).collect();
+        let model_time = started.elapsed();
+        let started = Instant::now();
+        let eager: Vec<_> = rows.iter().map(view::HitRow::item).collect();
+        let eager_time = started.elapsed();
+        eprintln!(
+            "{} KJ: arka plan sorgusu {query:?}; tembel model + 30 görünür satır {model_time:?} ({}); tüm satırları baştan kurmak {eager_time:?} ({})",
+            rows.len(),
+            visible.len(),
+            eager.len()
+        );
+    }
+}
+
+/// Gerçek pencerede 12.480 satırlık tüm KJ listesinin uygulanma, ilk çizim ve
+/// kaydırma süresi. Ayrı çalıştırılır:
+/// `cargo test --release -p kaje-app full_list_ui_timing -- --ignored --nocapture`
+#[test]
+#[ignore = "performans ölçümü; ayrı süreçte çalıştırın"]
+fn full_list_ui_timing() {
+    use slint::{ComponentHandle, PhysicalSize};
+    use std::time::Instant;
+
+    let (sender, _events) = std::sync::mpsc::channel::<Box<dyn FnOnce() + Send>>();
+    slint::platform::set_platform(Box::new(Headless(sender))).unwrap();
+    let window = crate::AppWindow::new().unwrap();
+    window.set_current_page(1);
+    window.show().unwrap();
+    window.window().set_size(PhysicalSize::new(1280, 720));
+    window.window().take_snapshot().unwrap();
+
+    let roots = [root(Path::new("/depo"), "Yerel Depo", RepoRootKind::Local)];
+    let index = big_index(1_248, 10);
+    let clock = QueryClock::default();
+    let version = clock.next();
+    let started = Instant::now();
+    let (rows, label) = run_query(&index, &roots, &clock, "", version).unwrap();
+    let query = started.elapsed();
+    let store = super::Rows::default();
+    let started = Instant::now();
+    assert!(super::apply_results(
+        &window, &store, &clock, version, rows, label
+    ));
+    let apply = started.elapsed();
+    let started = Instant::now();
+    window.window().take_snapshot().unwrap();
+    let first = started.elapsed();
+    assert_eq!(window.get_result_label(), "Tüm KJ'ler (12.480)");
+    let mut scroll = Duration::ZERO;
+    for row in [100, 2_000, 6_000, 12_470] {
+        window.set_selected_index(row);
+        let started = Instant::now();
+        window.window().take_snapshot().unwrap();
+        scroll += started.elapsed();
+    }
+    eprintln!(
+        "12.480 KJ arayüz: arka plan sorgusu {query:?}; modeli uygulama (UI iş parçacığı) {apply:?}; ilk çizim {first:?}; 4 seçim değişikliği + çizim toplam {scroll:?}"
+    );
 }

@@ -2,15 +2,23 @@ use std::{
     env,
     io::{self, Cursor},
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 use image::{ImageReader, Limits, RgbaImage};
+use kaje_core::{
+    repo::FileKind,
+    search::{self, PreviewLine},
+};
 use pdfium_render::prelude::{PdfRenderConfig, Pdfium, PdfiumError};
 use slint::{Rgba8Pixel, SharedPixelBuffer};
 
 use super::{Error, read_limited};
 
 const PREVIEW_EDGE: u32 = 1400;
+/// PDF sayfasının uzun kenarı için piksel sınırları (pencere boyutuna göre seçilir).
+const PDF_MIN_EDGE: f32 = 1000.0;
+const PDF_MAX_EDGE: f32 = 3200.0;
 const MAX_FILE_BYTES: u64 = 128 * 1024 * 1024;
 
 #[derive(Clone, Default)]
@@ -24,6 +32,8 @@ pub(super) enum Preview {
         page: i32,
         count: i32,
     },
+    /// `.docx` / `.txt` salt okunur içerik satırları.
+    Document(Arc<Vec<PreviewLine>>),
 }
 
 impl Preview {
@@ -50,6 +60,8 @@ pub(super) enum PreviewError {
 pub(super) struct PdfPreview {
     candidates: Vec<PathBuf>,
     pdfium: Option<Pdfium>,
+    /// Pencerenin fiziksel piksel boyutu; 0 ise bilinmiyor.
+    viewport: (u32, u32),
 }
 
 impl PdfPreview {
@@ -76,7 +88,12 @@ impl PdfPreview {
         Self {
             candidates,
             pdfium: None,
+            viewport: (0, 0),
         }
+    }
+
+    pub fn set_viewport(&mut self, width: u32, height: u32) {
+        self.viewport = (width, height);
     }
 
     fn bind(&mut self) -> Result<&Pdfium, PreviewError> {
@@ -98,6 +115,7 @@ impl PdfPreview {
     }
 
     pub fn render(&mut self, path: &Path, requested: i32) -> Result<Preview, Error> {
+        let viewport = self.viewport;
         let pdfium = self.bind()?;
         let bytes = read_limited(path, MAX_FILE_BYTES)?;
         let document = pdfium
@@ -114,9 +132,8 @@ impl PdfPreview {
         if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
             return Err(PreviewError::InvalidPage.into());
         }
-        let edge = width.max(height);
-        let pixels = |side| ((side / edge * PREVIEW_EDGE as f32) as i32).max(1);
-        let config = PdfRenderConfig::new().set_fixed_size(pixels(width), pixels(height));
+        let (pixel_width, pixel_height) = render_size(width, height, viewport);
+        let config = PdfRenderConfig::new().set_fixed_size(pixel_width, pixel_height);
         let bitmap = source
             .render_with_config(&config)
             .map_err(PreviewError::from)?;
@@ -127,6 +144,51 @@ impl PdfPreview {
             count,
         })
     }
+}
+
+/// Sayfanın çizim boyutu. Önizleme alanı pencerenin en çok yarı genişliği ve tam
+/// yüksekliğidir; sayfa bu kutuya sığacak çözünürlükte çizilir, böylece yüksek DPI'da
+/// bulanık kalmaz. Uzun kenar [`PDF_MIN_EDGE`]–[`PDF_MAX_EDGE`] arasındadır.
+pub(super) fn render_size(width: f32, height: f32, viewport: (u32, u32)) -> (i32, i32) {
+    let (view_width, view_height) = viewport;
+    let edge = width.max(height);
+    let target = if view_width == 0 || view_height == 0 {
+        PREVIEW_EDGE as f32
+    } else {
+        let scale = (view_width as f32 / 2.0 / width).min(view_height as f32 / height);
+        (edge * scale).clamp(PDF_MIN_EDGE, PDF_MAX_EDGE)
+    };
+    let pixels = |side: f32| ((side / edge * target).round() as i32).max(1);
+    (pixels(width), pixels(height))
+}
+
+/// `.docx` / `.txt` içeriği. Sınırı aşan belgenin sonuna devam notu eklenir.
+pub(super) fn document(path: &Path, kind: FileKind) -> Result<Preview, Error> {
+    let bytes = read_limited(path, search::MAX_FILE_BYTES)?;
+    let preview = match kind {
+        FileKind::Docx => search::preview_docx_bytes(&bytes)?,
+        _ => search::preview_txt_bytes(&bytes),
+    };
+    Ok(Preview::Document(Arc::new(document_lines(preview, kind))))
+}
+
+pub(super) fn document_lines(preview: search::DocumentPreview, kind: FileKind) -> Vec<PreviewLine> {
+    let mut lines = preview.lines;
+    if preview.truncated {
+        let note = if kind == FileKind::Docx {
+            "Devamı için Word'de açın."
+        } else {
+            "Devamı için dosyayı uygulamada açın."
+        };
+        for text in ["", note] {
+            lines.push(PreviewLine {
+                text: text.to_owned(),
+                is_kj: false,
+                is_heading: false,
+            });
+        }
+    }
+    lines
 }
 
 pub(super) fn image(path: &Path) -> Result<Preview, Error> {

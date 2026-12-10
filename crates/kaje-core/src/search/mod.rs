@@ -6,6 +6,7 @@
 
 pub mod index;
 pub mod parse;
+pub mod preview;
 pub mod scan;
 
 use std::{io, path::PathBuf};
@@ -17,6 +18,10 @@ use crate::error::CoreError;
 pub use index::{KjIndex, SearchHit, SourceFile, fold};
 pub use parse::{
     KjEntry, MAX_FILE_BYTES, decode_txt, parse_docx_bytes, parse_file, parse_paragraphs,
+};
+pub use preview::{
+    DocumentPreview, PREVIEW_LINE_CHARS, PREVIEW_LINE_LIMIT, PreviewLine, preview_docx_bytes,
+    preview_txt_bytes,
 };
 pub use scan::{CachedFile, DocConverter, IndexCache, ScanOptions, ScanProgress, ScanReport, scan};
 

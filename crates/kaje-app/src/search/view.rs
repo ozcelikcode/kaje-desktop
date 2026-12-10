@@ -3,6 +3,7 @@
 use std::{
     ops::Range,
     path::{Component, Path, PathBuf},
+    sync::Arc,
     time::SystemTime,
 };
 
@@ -14,8 +15,8 @@ use kaje_core::{
 
 use crate::{SearchHit, TextSpan, ranking_view::model};
 
+/// Sorgu varken gösterilen en çok sonuç; boş sorgu tüm KJ listesini gösterir.
 pub(super) const RESULT_LIMIT: usize = 200;
-pub(super) const RECENT_LIMIT: usize = 10;
 
 const MONTHS: [&str; 12] = [
     "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
@@ -69,6 +70,34 @@ impl HitRow {
     }
 }
 
+/// Sonuç listesinin salt okunur, tembel modeli. 10.000+ satırda bütün `SearchHit`
+/// nesnelerini baştan oluşturmak yerine ListView'un istediği satırı o an üretir.
+pub(super) struct HitModel {
+    rows: Arc<Vec<HitRow>>,
+}
+
+impl HitModel {
+    pub fn new(rows: Arc<Vec<HitRow>>) -> Self {
+        Self { rows }
+    }
+}
+
+impl slint::Model for HitModel {
+    type Data = SearchHit;
+
+    fn row_count(&self) -> usize {
+        self.rows.len()
+    }
+
+    fn row_data(&self, row: usize) -> Option<SearchHit> {
+        self.rows.get(row).map(HitRow::item)
+    }
+
+    fn model_tracker(&self) -> &dyn slint::ModelTracker {
+        &()
+    }
+}
+
 /// Metni vurgulu / vurgusuz parçalara böler. Aralıklar karakter indeksidir;
 /// örtüşen ve bitişik aralıklar birleşir, boş ve taşan aralıklar yok sayılır.
 pub(super) fn spans(text: &str, ranges: &[Range<usize>]) -> Vec<TextSpan> {
@@ -119,14 +148,74 @@ pub(super) fn date_label(date: NaiveDate) -> String {
     )
 }
 
-pub(super) fn result_label(recent: bool, count: usize) -> String {
-    if recent || count == 0 {
+/// Boş sorguda "Tüm KJ'ler (12.480)"; sorguda "38 sonuç" ya da sınır aşıldıysa
+/// "1.234 sonuç, ilk 200 gösteriliyor". Sonuç yoksa boş.
+pub(super) fn result_label(all: bool, shown: usize, total: usize) -> String {
+    if total == 0 {
         String::new()
-    } else if count >= RESULT_LIMIT {
-        format!("İlk {RESULT_LIMIT} sonuç gösteriliyor")
+    } else if all {
+        format!("Tüm KJ'ler ({})", thousands(total))
+    } else if total > shown {
+        format!(
+            "{} sonuç, ilk {} gösteriliyor",
+            thousands(total),
+            thousands(shown)
+        )
     } else {
-        format!("{} sonuç", thousands(count))
+        format!("{} sonuç", thousands(total))
     }
+}
+
+/// Köşedeki kaynak satırı: "Kaynak: Yerel Depo (C:\Kaje), Ağ deposu (\\sunucu\paylasim) (erişilemedi)".
+pub(super) fn source_summary(roots: &[RepoRoot], unreachable: &[&RepoRoot]) -> String {
+    if roots.is_empty() {
+        return "Kaynak: depo kökü tanımlı değil".to_owned();
+    }
+    let parts: Vec<String> = roots
+        .iter()
+        .map(|root| {
+            let mut part = format!("{} ({})", root.label, root.path.display());
+            if unreachable.iter().any(|item| item.path == root.path) {
+                part.push_str(" (erişilemedi)");
+            }
+            part
+        })
+        .collect();
+    format!("Kaynak: {}", parts.join(", "))
+}
+
+/// Boş indeksin nedeni (029 tarama raporundan). İndeks doluysa boş.
+pub(super) fn scan_detail(roots: &[RepoRoot], report: &ScanReport, index_empty: bool) -> String {
+    if !index_empty {
+        return String::new();
+    }
+    if !roots.is_empty() && unreachable_roots(roots, report).len() == roots.len() {
+        return "Depo köklerine erişilemedi; dosya taranamadı.".to_owned();
+    }
+    if report.found_files == 0 {
+        return "Depo köklerinde .docx, .txt veya .doc dosyası bulunamadı.".to_owned();
+    }
+    format!(
+        "{} dosya tarandı, hiçbirinde KJ bulunamadı.",
+        thousands(report.found_files)
+    )
+}
+
+/// Taramada erişilemeyen kökler (rapordaki "<etiket> (<yol>):" önekiyle).
+pub(super) fn unreachable_roots<'a>(
+    roots: &'a [RepoRoot],
+    report: &ScanReport,
+) -> Vec<&'a RepoRoot> {
+    roots
+        .iter()
+        .filter(|root| {
+            let prefix = format!("{} ({}):", root.label, root.path.display());
+            report
+                .unreachable
+                .iter()
+                .any(|item| item.starts_with(&prefix))
+        })
+        .collect()
 }
 
 pub(super) fn progress_label(done: usize, total: usize) -> String {
@@ -213,16 +302,7 @@ pub(super) fn scan_warning(
     report: &ScanReport,
     extra: &[String],
 ) -> (String, Vec<String>) {
-    let unreachable: Vec<&RepoRoot> = roots
-        .iter()
-        .filter(|root| {
-            let prefix = format!("{} ({}):", root.label, root.path.display());
-            report
-                .unreachable
-                .iter()
-                .any(|item| item.starts_with(&prefix))
-        })
-        .collect();
+    let unreachable = unreachable_roots(roots, report);
     let mut parts: Vec<String> = Vec::new();
     if !unreachable.is_empty() {
         let names: Vec<String> = unreachable
