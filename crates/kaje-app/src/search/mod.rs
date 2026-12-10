@@ -14,7 +14,7 @@ use std::{
     rc::Rc,
     sync::{
         Arc, Mutex, PoisonError, RwLock,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
         mpsc,
     },
     thread,
@@ -42,6 +42,9 @@ use view::{CopyKind, HitModel, HitRow, RESULT_LIMIT};
 const DEBOUNCE: Duration = Duration::from_millis(100);
 const TOAST_DURATION: Duration = Duration::from_secs(2);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
+/// Sayfa açılışındaki artımlı taramanın en kısa aralığı (034): son tarama bundan
+/// yeniyse ya da bir tarama sürüyor/kuyruktaysa sayfa açılışı tarama istemez.
+pub(crate) const PAGE_OPEN_MIN_INTERVAL: Duration = Duration::from_secs(30);
 
 /// Her sorgu düzenlemesinde artan sürüm; geç gelen eski sonuç atılır.
 #[derive(Clone, Default)]
@@ -144,8 +147,130 @@ enum ScanJob {
     Stop,
 }
 
-pub(crate) struct Binding {
+/// Sayfa açılışında tarama isteğinin sonucu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PageScan {
+    /// Yeni artımlı tarama kuyruğa girdi.
+    Queued,
+    /// Bir tarama zaten kuyrukta veya sürüyor; yeni iş eklenmedi.
+    Pending,
+    /// Son tarama [`PAGE_OPEN_MIN_INTERVAL`]'dan yeni; tarama yapılmadı.
+    Recent,
+    /// Tarama işçisi kapalı.
+    Closed,
+}
+
+/// Tarama kuyruğunun kilitsiz durumu: arayüz iş parçacığı yalnız atomik okur/yazar,
+/// hiçbir kilit veya kanal alımı beklemez (034).
+struct ScanState {
+    epoch: Instant,
+    /// Gönderilmiş ama taraması bitmemiş istek sayısı (kuyruktaki + süren).
+    in_flight: AtomicUsize,
+    /// Son biten taramanın `epoch`'tan beri milisaniyesi; `u64::MAX` = hiç.
+    last_done_ms: AtomicU64,
+    page_interval_ms: AtomicU64,
+}
+
+/// Tarama isteklerini işçiye gönderir. Ardışık istekler işçide tek taramada
+/// birleşir; sayfa açılışı ise sürmekte olan ya da yeni biten taramayı tekrarlamaz.
+#[derive(Clone)]
+pub(crate) struct ScanRequests {
     jobs: mpsc::Sender<ScanJob>,
+    state: Arc<ScanState>,
+}
+
+impl ScanRequests {
+    fn new(jobs: mpsc::Sender<ScanJob>) -> Self {
+        Self {
+            jobs,
+            state: Arc::new(ScanState {
+                epoch: Instant::now(),
+                in_flight: AtomicUsize::new(0),
+                last_done_ms: AtomicU64::new(u64::MAX),
+                page_interval_ms: AtomicU64::new(millis(PAGE_OPEN_MIN_INTERVAL)),
+            }),
+        }
+    }
+
+    /// Koşulsuz tarama isteği (yenile düğmesi, zamanlayıcı, Depo değişikliği, ayar).
+    fn send(&self, job: ScanJob) -> bool {
+        self.state.in_flight.fetch_add(1, Ordering::SeqCst);
+        if self.jobs.send(job).is_ok() {
+            return true;
+        }
+        self.state.in_flight.fetch_sub(1, Ordering::SeqCst);
+        false
+    }
+
+    /// KJ Arama sayfası açıldı. Engelleyen çağrı yok: yalnız atomikler ve
+    /// sınırsız kanala gönderim.
+    pub(crate) fn page_opened(&self) -> PageScan {
+        if self.state.in_flight.load(Ordering::SeqCst) > 0 {
+            return PageScan::Pending;
+        }
+        let last = self.state.last_done_ms.load(Ordering::SeqCst);
+        let interval = self.state.page_interval_ms.load(Ordering::SeqCst);
+        if last != u64::MAX && self.now_ms().saturating_sub(last) < interval {
+            return PageScan::Recent;
+        }
+        if self.send(ScanJob::Scan) {
+            PageScan::Queued
+        } else {
+            PageScan::Closed
+        }
+    }
+
+    /// İşçi `count` isteği tek taramada bitirdi (iptal dahil).
+    fn finished(&self, count: usize) {
+        self.state
+            .last_done_ms
+            .store(self.now_ms(), Ordering::SeqCst);
+        self.state.in_flight.fetch_sub(count, Ordering::SeqCst);
+    }
+
+    fn now_ms(&self) -> u64 {
+        millis(self.state.epoch.elapsed())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_page_open_interval(&self, interval: Duration) {
+        self.state
+            .page_interval_ms
+            .store(millis(interval), Ordering::SeqCst);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn in_flight(&self) -> usize {
+        self.state.in_flight.load(Ordering::SeqCst)
+    }
+}
+
+/// Kuyruktaki ilk işi bekler ve arkasından birikmiş olanları tek işte birleştirir:
+/// `Reload` sonraki `Scan`'leri kapsar, `Stop` her şeyi keser. Dönen sayı birleşen
+/// (sayılmış) istek sayısıdır; kanal kapandıysa `None`.
+fn next_batch(jobs: &mpsc::Receiver<ScanJob>) -> Option<(ScanJob, usize)> {
+    let mut job = jobs.recv().ok()?;
+    let mut merged = usize::from(!matches!(job, ScanJob::Stop));
+    while !matches!(job, ScanJob::Stop) {
+        match jobs.try_recv() {
+            Ok(ScanJob::Scan) => merged += 1,
+            Ok(ScanJob::Stop) => job = ScanJob::Stop,
+            Ok(newer) => {
+                merged += 1;
+                job = newer;
+            }
+            Err(_) => break,
+        }
+    }
+    Some((job, merged))
+}
+
+fn millis(duration: Duration) -> u64 {
+    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX - 1)
+}
+
+pub(crate) struct Binding {
+    jobs: ScanRequests,
     cancel: Arc<AtomicBool>,
     stopped: mpsc::Receiver<()>,
     rescan: Timer,
@@ -177,10 +302,15 @@ impl Binding {
     pub(crate) fn rescan_requester(&self) -> impl Fn() + Send + 'static {
         let jobs = self.jobs.clone();
         move || {
-            if jobs.send(ScanJob::Scan).is_err() {
+            if !jobs.send(ScanJob::Scan) {
                 log_failure("Arama tarama işçisi kapalı; Depo değişikliği taranamadı.");
             }
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn scan_requests(&self) -> ScanRequests {
+        self.jobs.clone()
     }
 
     #[cfg(test)]
@@ -192,7 +322,7 @@ impl Binding {
 impl Drop for Binding {
     fn drop(&mut self) {
         self.cancel.store(true, Ordering::Relaxed);
-        if self.jobs.send(ScanJob::Stop).is_ok()
+        if self.jobs.jobs.send(ScanJob::Stop).is_ok()
             && let Err(error) = self.stopped.recv_timeout(Duration::from_secs(3))
         {
             eprintln!("Arama tarama işçisi kapanırken: {error}");
@@ -238,11 +368,12 @@ pub(crate) fn reload_settings(binding: &Binding, window: &AppWindow, settings: &
         .index
         .write()
         .unwrap_or_else(PoisonError::into_inner);
+    let mut stale = None;
     let job = if *snapshot.roots == roots {
         ScanJob::Scan
     } else {
         snapshot.revision = snapshot.revision.wrapping_add(1);
-        snapshot.index = Arc::default();
+        stale = Some(std::mem::take(&mut snapshot.index));
         snapshot.roots = Arc::new(roots);
         binding.searcher.clock.next();
         *binding.rows.lock().unwrap_or_else(PoisonError::into_inner) = Arc::default();
@@ -259,6 +390,7 @@ pub(crate) fn reload_settings(binding: &Binding, window: &AppWindow, settings: &
         }
     };
     drop(snapshot);
+    drop_in_background(stale);
     window.set_indexing(true);
     window.set_index_empty(false);
     window.set_index_progress(-1.0);
@@ -266,8 +398,8 @@ pub(crate) fn reload_settings(binding: &Binding, window: &AppWindow, settings: &
     request_scan(window, &binding.jobs, job);
 }
 
-fn request_scan(window: &AppWindow, jobs: &mpsc::Sender<ScanJob>, job: ScanJob) {
-    if jobs.send(job).is_err() {
+fn request_scan(window: &AppWindow, jobs: &ScanRequests, job: ScanJob) {
+    if !jobs.send(job) {
         let message = "Arama taraması başlatılamadı.";
         log_failure(message);
         window.set_indexing(false);
@@ -329,7 +461,8 @@ fn bind_engine(
             })?;
     }
 
-    let (jobs, job_rx) = mpsc::channel::<ScanJob>();
+    let (job_tx, job_rx) = mpsc::channel::<ScanJob>();
+    let jobs = ScanRequests::new(job_tx);
     let (done, stopped) = mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     {
@@ -337,6 +470,7 @@ fn bind_engine(
         let index = index.clone();
         let cancel = cancel.clone();
         let searcher = searcher.clone();
+        let requests = jobs.clone();
         window.set_indexing(true);
         window.set_index_progress(-1.0);
         window.set_index_progress_label("Arama önbelleği yükleniyor…".into());
@@ -364,14 +498,9 @@ fn bind_engine(
                 });
                 let mut revision = 0;
                 while connected {
-                    let Ok(mut job) = job_rx.recv() else { break };
-                    while !matches!(job, ScanJob::Stop) {
-                        match job_rx.try_recv() {
-                            Ok(ScanJob::Scan) => {}
-                            Ok(newer) => job = newer,
-                            Err(_) => break,
-                        }
-                    }
+                    let Some((job, merged)) = next_batch(&job_rx) else {
+                        break;
+                    };
                     match job {
                         ScanJob::Scan => {}
                         ScanJob::Reload {
@@ -383,7 +512,15 @@ fn bind_engine(
                         }
                         ScanJob::Stop => break,
                     }
-                    connected = run_scan(&mut engine, &index, &weak, &searcher, &cancel, revision);
+                    connected = run_scan(
+                        &mut engine,
+                        &index,
+                        &weak,
+                        &searcher,
+                        &cancel,
+                        revision,
+                        || requests.finished(merged),
+                    );
                 }
                 let _ = done.send(());
             })?;
@@ -404,13 +541,19 @@ fn bind_engine(
         });
     }
     {
-        // Sayfa her açıldığında artımlı tarama: Explorer'dan kopyalanan dosyalar
-        // görünür; değişmeyen dosyalar önbellekten gelir, istekler kuyrukta birleşir.
+        // Sayfa açılışında artımlı tarama (032): Explorer'dan kopyalanan dosyalar
+        // görünür. 034: tarama sürüyorsa veya son tarama 30 sn'den yeniyse yeni
+        // iş eklenmez; geri çağrı yalnız atomik okur ve kanala gönderir.
         let jobs = jobs.clone();
         let weak = window.as_weak();
         window.on_search_page_opened(move || {
-            if let Some(window) = weak.upgrade() {
-                request_scan(&window, &jobs, ScanJob::Scan);
+            if jobs.page_opened() == PageScan::Closed
+                && let Some(window) = weak.upgrade()
+            {
+                let message = "Arama taraması başlatılamadı.";
+                log_failure(message);
+                window.set_indexing(false);
+                window.set_index_warning(message.into());
             }
         });
     }
@@ -427,13 +570,34 @@ fn bind_engine(
     Ok(binding)
 }
 
+/// Yeni indeksi yayımlar. Yazma kilidi yalnız `Arc` takası kadar tutulur; eski
+/// (büyük) indeks kilit dışında bırakılır, çünkü arayüz iş parçacığı aynı kilidi
+/// `deliver_scan` içinde okur (034).
 fn publish_index(index: &SharedIndex, revision: u64, updated: KjIndex) -> bool {
+    let updated = Arc::new(updated);
     let mut current = index.write().unwrap_or_else(PoisonError::into_inner);
     if current.revision != revision {
+        drop(current);
+        drop(updated);
         return false;
     }
-    current.index = Arc::new(updated);
+    let previous = std::mem::replace(&mut current.index, updated);
+    drop(current);
+    drop(previous);
     true
+}
+
+/// Büyük bir değeri arayüz iş parçacığını meşgul etmeden bırakır.
+fn drop_in_background<T: Send + 'static>(value: Option<T>) {
+    if let Some(value) = value
+        && let Err(error) = thread::Builder::new()
+            .name("kaje-arama-birak".into())
+            .spawn(move || drop(value))
+    {
+        log_failure(&format!(
+            "Arama: eski indeks arka planda bırakılamadı: {error:?}"
+        ));
+    }
 }
 
 fn deliver_scan(
@@ -461,6 +625,7 @@ fn run_scan(
     searcher: &Searcher,
     cancel: &AtomicBool,
     revision: u64,
+    finished: impl FnOnce(),
 ) -> bool {
     if !deliver_scan(weak, index, revision, |window| {
         window.set_indexing(true);
@@ -489,6 +654,9 @@ fn run_scan(
         });
     };
     let scanned = engine.scan(&progress, cancel);
+    // Arayüz `indexing = false` görmeden önce kuyruk durumu güncellenir; böylece
+    // tarama biter bitmez açılan sayfa "sürüyor" sanıp isteği atlamaz.
+    finished();
     if cancel.load(Ordering::Relaxed) {
         return false;
     }

@@ -3,7 +3,7 @@ use std::{
     path::PathBuf,
     sync::{
         Arc, Mutex, PoisonError,
-        atomic::{AtomicI32, AtomicU64, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicI32, AtomicU64, AtomicUsize, Ordering},
         mpsc,
     },
     thread,
@@ -23,7 +23,8 @@ use crate::{AppWindow, actions::log_failure, ranking_view::slint_index};
 
 enum Job {
     Command(Command),
-    Page(bool),
+    /// Sayfa görünürlüğü değişti; istenen durum `Pending::page_active`'tedir.
+    Page,
     RefreshLock,
     Stop,
 }
@@ -40,9 +41,26 @@ struct Pending {
     /// Pencerenin fiziksel boyutu (genişlik << 32 | yükseklik); PDF çözünürlüğü için.
     viewport: AtomicU64,
     files_changed: Mutex<Option<Listener>>,
+    /// Depo sayfasının istenen görünürlüğü (son değer geçerli).
+    page_active: AtomicBool,
+    /// Kuyrukta işlenmemiş bir `Job::Page` var mı (034: hızlı geçişte tek iş).
+    page_queued: AtomicBool,
 }
 
 impl Pending {
+    /// Arayüz iş parçacığından: yalnız atomik yazar; kuyrukta zaten bir sayfa
+    /// işi varsa yenisini eklemez. Gönderilmesi gerekiyorsa `true`.
+    fn page_changed(&self, active: bool) -> bool {
+        self.page_active.store(active, Ordering::SeqCst);
+        !self.page_queued.swap(true, Ordering::SeqCst)
+    }
+
+    /// İşçiden: kuyruk işaretini temizler ve en son istenen durumu döndürür.
+    fn take_page(&self) -> bool {
+        self.page_queued.store(false, Ordering::SeqCst);
+        self.page_active.load(Ordering::SeqCst)
+    }
+
     fn notify_files_changed(&self) {
         if let Some(listener) = self
             .files_changed
@@ -185,7 +203,8 @@ pub(super) fn bind_repository(
                     Ok(Job::Command(command)) => {
                         connected = run(&mut repo, &weak, &pending, command)
                     }
-                    Ok(Job::Page(active)) => {
+                    Ok(Job::Page) => {
+                        let active = pending.take_page();
                         if let Err(error) = repo.change_page(active) {
                             log_failure(&format!("Depo sayfası değişimi: {error:?}"));
                             let message = error.to_string();
@@ -393,8 +412,12 @@ fn bind_navigation(window: &AppWindow, sender: &Sender) {
     let weak = window.as_weak();
     let tx = sender.clone();
     window.on_repo_page_changed(move |active| {
-        if let Some(window) = weak.upgrade() {
-            tx.send(&window, Job::Page(active));
+        // 034: hızlı sayfa geçişlerinde kilit dosyası (ağ paylaşımı) her geçişte
+        // alınıp bırakılmaz; işçi yalnız en son durumu uygular.
+        if tx.1.page_changed(active)
+            && let Some(window) = weak.upgrade()
+        {
+            tx.send(&window, Job::Page);
         }
     });
     let weak = window.as_weak();
@@ -572,5 +595,25 @@ fn request_unit(
         if let Some(window) = weak.upgrade() {
             sender.request(&window, command());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Pending;
+
+    /// 034: hızlı sayfa geçişlerinde Depo işçisine tek iş gider ve işçi yalnız
+    /// en son durumu uygular (kilit dosyası her geçişte alınıp bırakılmaz).
+    #[test]
+    fn rapid_page_switches_queue_one_job_with_the_latest_state() {
+        let pending = Pending::default();
+        let sent = (0..1_000)
+            .filter(|step| pending.page_changed(step % 2 == 0))
+            .count();
+        assert_eq!(sent, 1);
+        assert!(!pending.take_page(), "son durum: sayfa kapalı");
+        assert!(pending.page_changed(true));
+        assert!(!pending.page_changed(true));
+        assert!(pending.take_page());
     }
 }

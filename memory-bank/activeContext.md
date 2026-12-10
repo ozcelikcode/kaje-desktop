@@ -5,7 +5,7 @@
 ## Beta.2 sonrası açık işler (2026-12-10)
 - Kullanıcıya sorulacak: "klasör eklemesi sadece ilgili klasörde olmalı" — yeniden üretilemedi; hangi işlemle olduğu öğrenilmeli.
 - DSF düzeltmesi sentetik örnekle; gerçek DSF + sıralama dosyası gelince doğrulanmalı.
-- Arama sayfası her açılışta artımlı tarama yapıyor; yavaş ağ paylaşımında maliyeti ölçülmeli.
+- 034: Arama sayfa açılışı taraması 30 sn ile sınırlandı (D24). Windows'ta gerçek ağ paylaşımıyla hızlı sayfa geçişi elle denenmeli; Slint tarafında sanallaştırılmamış uzun listeler (Depo önizleme/düzenleme satırları) ayrıca ölçülmeli (034 raporu "Açık riskler").
 - Kullanıcı tercihi: commit'ler bölüm başına tek, her işlem için değil.
 - Kullanıcı tercihi: arayüzde disiplin şart ("çorba" olmasın); her UI işi bağımsız tasarım eleştirisinden geçer.
 

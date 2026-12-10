@@ -460,6 +460,17 @@ pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
     assert_eq!(window.get_result_label(), "Tüm KJ'ler (1)");
     let copied = dir.path().join("Explorer'dan.txt");
     fs::write(&copied, "KJ: KOPYALANAN DOSYA - ARAMADA GÖRÜNÜR\n").unwrap();
+    // 034: son tarama 30 sn'den yeni; sayfa açılışı yeni tarama istemez.
+    let requests = search.scan_requests();
+    window.set_current_page(1);
+    update_timers_and_animations();
+    assert_eq!(requests.in_flight(), 0);
+    assert!(!window.get_indexing());
+    assert_eq!(window.get_results().row_count(), 1);
+    window.set_current_page(2);
+    update_timers_and_animations();
+    // 30 sn dolmuş gibi: sayfa açılışında artımlı tarama (032).
+    requests.set_page_open_interval(std::time::Duration::ZERO);
     window.set_current_page(1);
     update_timers_and_animations();
     // İlk tarama değil; ince ilerleme çubuğu yine açılır.
@@ -476,6 +487,25 @@ pub(crate) fn slint_callbacks_route_drop_edit_save_trash_and_pdf_fallback(
     wait_for_view(events, || {
         !window.get_indexing() && window.get_results().row_count() == 1
     });
+    // 034: hızlı sayfa geçişi. Sayfa değişimi geri çağrıları (Depo görünürlüğü,
+    // Arama açılışı, Ayarlar) beklemeden döner ve taramalar yığılmaz.
+    let mut slowest = std::time::Duration::ZERO;
+    for step in 0..300 {
+        let started = std::time::Instant::now();
+        window.set_current_page([1, 2, 0, 4, 1, 3][step % 6]);
+        update_timers_and_animations();
+        slowest = slowest.max(started.elapsed());
+        assert!(requests.in_flight() <= 1, "adım {step}");
+    }
+    eprintln!("034 pencere: 300 sayfa geçişi, en yavaş {slowest:?}");
+    assert!(
+        slowest < std::time::Duration::from_millis(50),
+        "en yavaş sayfa geçişi {slowest:?}"
+    );
+    wait_for_view(events, || {
+        requests.in_flight() == 0 && !window.get_indexing()
+    });
+    requests.set_page_open_interval(crate::search::PAGE_OPEN_MIN_INTERVAL);
     window.set_current_page(2);
     update_timers_and_animations();
     idle();

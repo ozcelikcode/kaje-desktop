@@ -4,7 +4,7 @@ use std::{
     io::{self, Write},
     path::PathBuf,
     rc::Rc,
-    sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc},
+    sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, mpsc},
     thread,
     time::Duration,
 };
@@ -844,24 +844,63 @@ pub(crate) fn show_notice(window: &AppWindow, notice: Notice) {
     }
 }
 
+/// Günlüğe bir satır yazar. Arayüz (ana) iş parçacığında dosyaya dokunmaz:
+/// `%APPDATA%` kurumsal Windows'ta ağ paylaşımına yönlendirilmiş olabilir ve
+/// orada açma/yazma saniyelerce bloklayabilir (034). Ana iş parçacığının
+/// satırları tek bir günlük iş parçacığına kuyruklanır; işçi iş parçacıkları
+/// (zaten arka planda) doğrudan ve kalıcı olarak yazar.
 pub(crate) fn log_failure(message: &str) {
     if cfg!(test) {
         eprintln!("{message}");
         return;
     }
+    let line = format!(
+        "{} {message}",
+        SystemClock.now().format("%Y-%m-%d %H:%M:%S")
+    );
+    if thread::current().name() == Some("main")
+        && let Some(logger) = background_logger()
+        && logger.send(line.clone()).is_ok()
+    {
+        return;
+    }
+    write_log_lines(&[line]);
+}
+
+fn background_logger() -> Option<&'static mpsc::Sender<String>> {
+    static LOGGER: OnceLock<Option<mpsc::Sender<String>>> = OnceLock::new();
+    LOGGER
+        .get_or_init(|| {
+            let (sender, lines) = mpsc::channel::<String>();
+            thread::Builder::new()
+                .name("kaje-gunluk".into())
+                .spawn(move || {
+                    while let Ok(first) = lines.recv() {
+                        let mut batch = vec![first];
+                        batch.extend(lines.try_iter());
+                        write_log_lines(&batch);
+                    }
+                })
+                .inspect_err(|error| eprintln!("Günlük iş parçacığı başlatılamadı: {error}"))
+                .ok()
+                .map(|_| sender)
+        })
+        .as_ref()
+}
+
+fn write_log_lines(lines: &[String]) {
     let result = config_dir().and_then(|dir| {
         fs::create_dir_all(&dir)?;
         let mut log = OpenOptions::new()
             .create(true)
             .append(true)
             .open(dir.join("kaje.log"))?;
-        writeln!(
-            log,
-            "{} {message}",
-            SystemClock.now().format("%Y-%m-%d %H:%M:%S")
-        )
+        for line in lines {
+            writeln!(log, "{line}")?;
+        }
+        Ok(())
     });
     if let Err(error) = result {
-        eprintln!("{message}\nKaje günlüğüne yazılamadı: {error}");
+        eprintln!("{}\nKaje günlüğüne yazılamadı: {error}", lines.join("\n"));
     }
 }

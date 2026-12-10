@@ -666,3 +666,116 @@ fn full_list_ui_timing() {
         "12.480 KJ arayüz: arka plan sorgusu {query:?}; modeli uygulama (UI iş parçacığı) {apply:?}; ilk çizim {first:?}; 4 seçim değişikliği + çizim toplam {scroll:?}"
     );
 }
+
+/// 034: Ağ kökü saniyelerce yanıt vermezken (Windows'ta UNC `metadata`) sayfa
+/// açılışı geri çağrısı beklemez, taramalar üst üste yığılmaz ve son tarama
+/// 30 sn'den yeniyse sayfa açılışı tarama istemez. Pencere gerekmez.
+#[test]
+fn page_open_returns_fast_and_does_not_pile_up_scans_while_root_is_slow() {
+    use super::{PAGE_OPEN_MIN_INTERVAL, PageScan, ScanJob, ScanRequests, next_batch};
+    use std::{sync::mpsc, thread, time::Instant};
+
+    const BUDGET: Duration = Duration::from_millis(50);
+    let (jobs, job_rx) = mpsc::channel();
+    let requests = ScanRequests::new(jobs);
+    let (started_tx, started) = mpsc::channel::<usize>();
+    let (unblock, unblock_rx) = mpsc::channel::<()>();
+    let worker_requests = requests.clone();
+    // Gerçek işçinin kuyruk mantığı (`next_batch` + `finished`); tarama yerine
+    // yavaş kök: işçi, test izin verene kadar G/Ç'de takılı kalır.
+    let worker = thread::spawn(move || {
+        let mut batches = Vec::new();
+        while let Some((job, merged)) = next_batch(&job_rx) {
+            if matches!(job, ScanJob::Stop) {
+                break;
+            }
+            started_tx.send(merged).unwrap();
+            unblock_rx.recv().unwrap();
+            worker_requests.finished(merged);
+            batches.push(merged);
+        }
+        batches
+    });
+    let timed = |requests: &ScanRequests| {
+        let at = Instant::now();
+        let outcome = requests.page_opened();
+        (outcome, at.elapsed())
+    };
+
+    let (first, took) = timed(&requests);
+    assert_eq!(first, PageScan::Queued);
+    assert!(took < BUDGET, "ilk açılış {took:?}");
+    assert_eq!(started.recv_timeout(Duration::from_secs(5)).unwrap(), 1);
+
+    // Tarama yavaş kökte takılıyken kullanıcı sayfalar arasında hızla gidip gelir;
+    // bu sırada Depo'dan beş dosya değişikliği bildirimi gelir.
+    let mut slowest = Duration::ZERO;
+    for round in 0..500 {
+        let (outcome, took) = timed(&requests);
+        assert_eq!(outcome, PageScan::Pending, "tur {round}");
+        slowest = slowest.max(took);
+        if round % 100 == 0 {
+            assert!(requests.send(ScanJob::Scan));
+        }
+    }
+    eprintln!("034 yavaş kök: 500 sayfa açılışı, en yavaş {slowest:?}");
+    assert!(slowest < BUDGET, "en yavaş sayfa açılışı {slowest:?}");
+    assert_eq!(requests.in_flight(), 6);
+
+    // Takılan tarama biter; biriken beş istek tek taramada birleşir.
+    unblock.send(()).unwrap();
+    assert_eq!(started.recv_timeout(Duration::from_secs(5)).unwrap(), 5);
+    assert_eq!(timed(&requests).0, PageScan::Pending);
+    unblock.send(()).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while requests.in_flight() != 0 {
+        assert!(Instant::now() < deadline, "tarama bitmedi");
+        thread::yield_now();
+    }
+
+    // Son tarama az önce bitti: 30 sn dolmadan sayfa açılışı tarama istemez.
+    assert_eq!(PAGE_OPEN_MIN_INTERVAL, Duration::from_secs(30));
+    assert_eq!(timed(&requests).0, PageScan::Recent);
+    assert_eq!(requests.in_flight(), 0);
+    assert!(started.recv_timeout(Duration::from_millis(50)).is_err());
+
+    // Süre dolunca (testte 0) yeniden artımlı tarama.
+    requests.set_page_open_interval(Duration::ZERO);
+    assert_eq!(timed(&requests).0, PageScan::Queued);
+    assert_eq!(started.recv_timeout(Duration::from_secs(5)).unwrap(), 1);
+    unblock.send(()).unwrap();
+
+    assert!(requests.jobs.send(ScanJob::Stop).is_ok());
+    assert_eq!(worker.join().unwrap(), vec![1, 5, 1]);
+}
+
+/// 034: `Reload` kuyrukta sonraki `Scan`'leri kapsar; `Stop` her şeyi keser.
+#[test]
+fn queued_scan_requests_merge_into_one_batch() {
+    use super::{ScanJob, next_batch};
+    use std::sync::{Arc, mpsc};
+
+    let (jobs, rx) = mpsc::channel();
+    for job in [
+        ScanJob::Scan,
+        ScanJob::Scan,
+        ScanJob::Reload {
+            revision: 3,
+            roots: Arc::default(),
+        },
+        ScanJob::Scan,
+    ] {
+        jobs.send(job).unwrap();
+    }
+    let (job, merged) = next_batch(&rx).unwrap();
+    assert!(matches!(job, ScanJob::Reload { revision: 3, .. }));
+    assert_eq!(merged, 4);
+
+    jobs.send(ScanJob::Scan).unwrap();
+    jobs.send(ScanJob::Stop).unwrap();
+    jobs.send(ScanJob::Scan).unwrap();
+    assert!(matches!(next_batch(&rx), Some((ScanJob::Stop, 1))));
+    drop(jobs);
+    assert!(matches!(next_batch(&rx), Some((ScanJob::Scan, 1))));
+    assert!(next_batch(&rx).is_none());
+}
